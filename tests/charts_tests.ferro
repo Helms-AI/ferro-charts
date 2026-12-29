@@ -137,6 +137,48 @@ priv fn make_sample_timeline() -> TimelineChart {
     tl
 }
 
+priv fn make_sample_scatter() -> ScatterChart {
+    let base: ChartBase = ChartBase.new("sc-perf", "Latency vs Binary Size")
+        .with_subtitle("Compiler targets across architectures")
+        .with_dimensions(520u32, 220u32)
+    let sc: ScatterChart = ScatterChart.new(base, "Size (KB)", "Latency (us)", true)
+    sc.points.push(ScatterPoint { label: "Ferro macOS", x: 105i64, y: 14i64, radius: 9u32, tone: ChartTone.Success })
+    sc.points.push(ScatterPoint { label: "Ferro Linux", x: 112i64, y: 16i64, radius: 8u32, tone: ChartTone.Info })
+    sc.points.push(ScatterPoint { label: "Ferro WASM", x: 64i64, y: 11i64, radius: 7u32, tone: ChartTone.Accent })
+    sc.points.push(ScatterPoint { label: "Legacy Host", x: 480i64, y: 95i64, radius: 14u32, tone: ChartTone.Warning })
+    sc
+}
+
+priv fn make_sample_radar() -> RadarChart {
+    let base: ChartBase = ChartBase.new("rd-cmp", "Platform Capability Profile")
+        .with_subtitle("Ferro vs Electron across 6 dimensions")
+        .with_dimensions(380u32, 260u32)
+    let rd: RadarChart = RadarChart.new(base)
+    rd.axes.push("Speed"); rd.axes.push("Memory"); rd.axes.push("Security")
+    rd.axes.push("Size"); rd.axes.push("Cross-OS"); rd.axes.push("DX")
+    let s1: RadarSeries = RadarSeries.new("Ferro", ChartTone.Accent)
+    s1.values.push(98u32); s1.values.push(96u32); s1.values.push(95u32)
+    s1.values.push(99u32); s1.values.push(92u32); s1.values.push(90u32)
+    let s2: RadarSeries = RadarSeries.new("Electron", ChartTone.Info)
+    s2.values.push(48u32); s2.values.push(28u32); s2.values.push(55u32)
+    s2.values.push(20u32); s2.values.push(88u32); s2.values.push(78u32)
+    rd.series.push(s1)
+    rd.series.push(s2)
+    rd
+}
+
+priv fn make_sample_funnel() -> FunnelChart {
+    let base: ChartBase = ChartBase.new("fn-ci", "CI Verification Funnel")
+        .with_subtitle("PRs passing each automated gate")
+        .with_dimensions(480u32, 220u32)
+    let fn_c: FunnelChart = FunnelChart.new(base)
+    fn_c.stages.push(FunnelStage { label: "Opened", count: 1000u64, tone: ChartTone.Info })
+    fn_c.stages.push(FunnelStage { label: "Typechecked", count: 840u64, tone: ChartTone.Accent })
+    fn_c.stages.push(FunnelStage { label: "Tests Pass", count: 720u64, tone: ChartTone.Warning })
+    fn_c.stages.push(FunnelStage { label: "QA Merged", count: 650u64, tone: ChartTone.Success })
+    fn_c
+}
+
 test "ch_01_base_css_and_escapers" {
     let css: str = emit_charts_css()
     assert css.contains("--ui-accent")
@@ -397,7 +439,7 @@ test "ch_08_heatmap_matrix_and_xss" {
     assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
 }
 
-test "ch_09_full_8_chart_dashboard_perf_gate" {
+test "ch_09_full_11_chart_dashboard_perf_gate" {
     let sp: Sparkline = make_sample_sparkline()
     let lc: LineChart = make_sample_line_chart()
     let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
@@ -406,6 +448,9 @@ test "ch_09_full_8_chart_dashboard_perf_gate" {
     let tm: Treemap = make_sample_treemap()
     let hm: Heatmap = make_sample_heatmap()
     let tl: TimelineChart = make_sample_timeline()
+    let sc: ScatterChart = make_sample_scatter()
+    let rd: RadarChart = make_sample_radar()
+    let fn_c: FunnelChart = make_sample_funnel()
 
     // Warmup
     let w: u64 = 0u64
@@ -418,6 +463,9 @@ test "ch_09_full_8_chart_dashboard_perf_gate" {
         let _6: str = tm.render_svg_html()
         let _7: str = hm.render_svg_html()
         let _8: str = tl.render_svg_html()
+        let _9: str = sc.render_svg_html()
+        let _10: str = rd.render_svg_html()
+        let _11: str = fn_c.render_svg_html()
         w = w + 1u64
     }
 
@@ -435,7 +483,10 @@ test "ch_09_full_8_chart_dashboard_perf_gate" {
             let a6: str = tm.render_svg_html()
             let a7: str = hm.render_svg_html()
             let a8: str = tl.render_svg_html()
-            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64
+            let a9: str = sc.render_svg_html()
+            let a10: str = rd.render_svg_html()
+            let a11: str = fn_c.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64
             k = k + 1u64
         }
         let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
@@ -445,8 +496,8 @@ test "ch_09_full_8_chart_dashboard_perf_gate" {
     sort_u64_ch(mut samples)
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
-    let gate_ns: u64 = if is_ci { 50000u64 } else { 25000u64 }
-    std.sys.Stdio.write_out("ch_09 8-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    let gate_ns: u64 = if is_ci { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ch_09 11-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
 
@@ -499,4 +550,105 @@ test "ch_11_fragment_wrap_zero_script_and_no_doctype" {
     assert !frag.contains("<html")
     assert !frag.contains("<body")
     assert !frag.contains("<script")
+}
+
+test "ch_12_scatter_bubble_svg_tui_ir_and_adversarial" {
+    let sc: ScatterChart = make_sample_scatter()
+    let svg: str = render_chart_svg_html(sc)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("fc-quadrant")
+    assert svg.contains("Size (KB)")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sc)
+    assert tui.contains("Latency vs Binary Size")
+    assert tui.contains("●")
+
+    let ir: str = render_chart_ir_json(sc)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"scatter_chart\"")
+    assert ir.contains("\"show_quadrants\":true")
+
+    // Adversarial: XSS, negative coords, single point, empty
+    let sc_x: ScatterChart = ScatterChart.new(ChartBase.new("sc-x", "<script>s</script>"), "<b>X</b>", "Y", true)
+    sc_x.points.push(ScatterPoint { label: "<img src=x>", x: -10i64, y: -20i64, radius: 0u32, tone: ChartTone.Danger })
+    let svg_x: str = sc_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+    assert svg_x.contains("<circle")
+
+    let sc_e: ScatterChart = ScatterChart.new(ChartBase.new("sc-e", "Empty"), "X", "Y", false)
+    assert sc_e.render_svg_html().contains("No data")
+}
+
+test "ch_13_radar_spider_svg_tui_ir_and_adversarial" {
+    let rd: RadarChart = make_sample_radar()
+    let svg: str = render_chart_svg_html(rd)
+    assert svg.contains("<svg")
+    assert svg.contains("<polygon")
+    assert svg.contains("<circle")
+    assert svg.contains("Speed")
+    assert svg.contains("Ferro")
+    assert svg.contains("Electron")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(rd)
+    assert tui.contains("Platform Capability Profile")
+    assert tui.contains("Ferro")
+    assert tui.contains("Speed")
+
+    let ir: str = render_chart_ir_json(rd)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"radar_chart\"")
+    assert ir.contains("\"axes\":[\"Speed\",\"Memory\",\"Security\",\"Size\",\"Cross-OS\",\"DX\"]")
+
+    // Adversarial: clamping >100, XSS, <3 axes
+    let rd_x: RadarChart = RadarChart.new(ChartBase.new("rd-x", "<script>r</script>"))
+    rd_x.axes.push("<b>A</b>"); rd_x.axes.push("B"); rd_x.axes.push("C")
+    let rs: RadarSeries = RadarSeries.new("<img x>", ChartTone.Warning)
+    rs.values.push(150u32); rs.values.push(0u32); rs.values.push(50u32)
+    rd_x.series.push(rs)
+    let svg_x: str = rd_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+    assert rd_x.render_ir_json().contains("[100,0,50]")
+
+    let rd_e: RadarChart = RadarChart.new(ChartBase.new("rd-e", "Empty"))
+    assert rd_e.render_svg_html().contains("No data")
+}
+
+test "ch_14_funnel_chart_svg_tui_ir_and_zero_edge" {
+    let fn_c: FunnelChart = make_sample_funnel()
+    let svg: str = render_chart_svg_html(fn_c)
+    assert svg.contains("<svg")
+    assert svg.contains("<polygon")
+    assert svg.contains("Opened")
+    assert svg.contains("QA Merged")
+    assert svg.contains("84%")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(fn_c)
+    assert tui.contains("CI Verification Funnel")
+    assert tui.contains("Opened")
+    assert tui.contains("█")
+
+    let ir: str = render_chart_ir_json(fn_c)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"funnel_chart\"")
+    assert ir.contains("\"top_count\":1000")
+
+    // Adversarial: zero counts, XSS, empty
+    let fn_z: FunnelChart = FunnelChart.new(ChartBase.new("fn-z", "<script>f</script>"))
+    fn_z.stages.push(FunnelStage { label: "<b>S0</b>", count: 0u64, tone: ChartTone.Muted })
+    fn_z.stages.push(FunnelStage { label: "S1", count: 0u64, tone: ChartTone.Muted })
+    let svg_z: str = fn_z.render_svg_html()
+    assert !svg_z.contains("<script>")
+    assert svg_z.contains("<polygon")
+
+    let fn_e: FunnelChart = FunnelChart.new(ChartBase.new("fn-e", "Empty"))
+    assert fn_e.render_svg_html().contains("No data")
 }
