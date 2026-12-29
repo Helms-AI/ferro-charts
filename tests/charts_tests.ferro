@@ -1,0 +1,433 @@
+// Ferro Charts — Comprehensive TDD Suite (Positive, Adversarial, IR JSON & Performance).
+namespace charts.tests;
+
+priv fn sort_u64_ch(mut a: Vec<u64>) {
+    let n: u64 = a.len()
+    let i: u64 = 1u64
+    while i < n {
+        let key: u64 = a[i]
+        let j: u64 = i
+        while j > 0u64 && a[j - 1u64] > key {
+            a[j] = a[j - 1u64]
+            j = j - 1u64
+        }
+        a[j] = key
+        i = i + 1u64
+    }
+}
+
+priv fn make_sample_sparkline() -> Sparkline {
+    let s: Sparkline = Sparkline.new("sp-cpu", "CPU Load", SparkKind.Area, ChartTone.Accent)
+    s.value_text = "42.8%"
+    s.delta_text = "+3.1%"
+    s.values.push(28i64)
+    s.values.push(34i64)
+    s.values.push(31i64)
+    s.values.push(45i64)
+    s.values.push(39i64)
+    s.values.push(52i64)
+    s.values.push(43i64)
+    s
+}
+
+priv fn make_sample_line_chart() -> LineChart {
+    let base: ChartBase = ChartBase.new("lc-lat", "Request Latency")
+        .with_subtitle("p50 vs p99 across edge nodes")
+        .with_dimensions(560u32, 220u32)
+    let lc: LineChart = LineChart.new(base, "ms")
+    lc.x_labels.push("00:00")
+    lc.x_labels.push("04:00")
+    lc.x_labels.push("08:00")
+    lc.x_labels.push("12:00")
+    lc.x_labels.push("16:00")
+    lc.x_labels.push("20:00")
+    let s1: ChartSeries = ChartSeries.new("p50", ChartTone.Info, true)
+    s1.values.push(12i64); s1.values.push(14i64); s1.values.push(18i64)
+    s1.values.push(15i64); s1.values.push(13i64); s1.values.push(11i64)
+    let s2: ChartSeries = ChartSeries.new("p99", ChartTone.Accent, false)
+    s2.values.push(41i64); s2.values.push(48i64); s2.values.push(62i64)
+    s2.values.push(55i64); s2.values.push(46i64); s2.values.push(39i64)
+    lc.series.push(s1)
+    lc.series.push(s2)
+    lc
+}
+
+priv fn make_sample_bar_chart(mode: BarMode) -> BarChart {
+    let base: ChartBase = ChartBase.new("bc-build", "Build Throughput")
+        .with_subtitle("Targets compiled per minute")
+        .with_dimensions(520u32, 220u32)
+    let bc: BarChart = BarChart.new(base, mode, "ops")
+    bc.categories.push("macOS")
+    bc.categories.push("Linux")
+    bc.categories.push("Win64")
+    bc.categories.push("WASM")
+    let s1: ChartSeries = ChartSeries.new("Cold", ChartTone.Info, false)
+    s1.values.push(120i64); s1.values.push(145i64); s1.values.push(98i64); s1.values.push(180i64)
+    let s2: ChartSeries = ChartSeries.new("Warm", ChartTone.Success, false)
+    s2.values.push(310i64); s2.values.push(340i64); s2.values.push(260i64); s2.values.push(420i64)
+    bc.series.push(s1)
+    bc.series.push(s2)
+    bc
+}
+
+priv fn make_sample_donut_chart() -> DonutChart {
+    let base: ChartBase = ChartBase.new("dc-mem", "Memory Footprint")
+        .with_subtitle("Resident working set by subsystem")
+        .with_dimensions(380u32, 200u32)
+    let dc: DonutChart = DonutChart.new(base, "18.4 MB", "Total RSS")
+    dc.slices.push(DonutSlice { label: "Arena", value: 840u64, tone: ChartTone.Accent })
+    dc.slices.push(DonutSlice { label: "IR Cache", value: 520u64, tone: ChartTone.Info })
+    dc.slices.push(DonutSlice { label: "Strings", value: 310u64, tone: ChartTone.Success })
+    dc.slices.push(DonutSlice { label: "Other", value: 170u64, tone: ChartTone.Muted })
+    dc
+}
+
+priv fn make_sample_radial_gauge() -> RadialGauge {
+    let base: ChartBase = ChartBase.new("rg-disk", "NVMe Saturation")
+        .with_subtitle("Queue depth utilization")
+        .with_dimensions(240u32, 200u32)
+    RadialGauge.new(base, 74u32, 100u32, 70u32, 90u32, "%", "Busy")
+}
+
+priv fn make_sample_linear_gauge() -> LinearGauge {
+    let base: ChartBase = ChartBase.new("lg-cov", "Cache Hit Ratio")
+        .with_subtitle("Target >= 90%")
+        .with_dimensions(420u32, 96u32)
+    LinearGauge.new(base, 86u32, 100u32, 90u32, 75u32, 50u32, "%", "L2 Hit Rate")
+}
+
+priv fn make_sample_treemap() -> Treemap {
+    let base: ChartBase = ChartBase.new("tm-disk", "FerroDisk Storage Map")
+        .with_subtitle("Top directories by disk allocation")
+        .with_dimensions(560u32, 240u32)
+    let tm: Treemap = Treemap.new(base)
+    tm.items.push(TreemapItem { id: "build", label: "target/release", size_label: "4.2 GB", weight: 420u64, tone: ChartTone.Accent })
+    tm.items.push(TreemapItem { id: "cache", label: ".ferro/cache", size_label: "2.8 GB", weight: 280u64, tone: ChartTone.Info })
+    tm.items.push(TreemapItem { id: "deps", label: "vendor/pkgs", size_label: "1.6 GB", weight: 160u64, tone: ChartTone.Success })
+    tm.items.push(TreemapItem { id: "logs", label: "var/logs", size_label: "900 MB", weight: 90u64, tone: ChartTone.Warning })
+    tm.items.push(TreemapItem { id: "tmp", label: "scratch", size_label: "500 MB", weight: 50u64, tone: ChartTone.Muted })
+    tm
+}
+
+priv fn make_sample_heatmap() -> Heatmap {
+    let base: ChartBase = ChartBase.new("hm-act", "Build Activity Heatmap")
+        .with_subtitle("Commits & CI runs by day/hour")
+        .with_dimensions(460u32, 200u32)
+    let hm: Heatmap = Heatmap.new(base, ChartTone.Accent)
+    hm.col_labels.push("Mon"); hm.col_labels.push("Tue"); hm.col_labels.push("Wed"); hm.col_labels.push("Thu")
+    hm.row_labels.push("AM"); hm.row_labels.push("PM"); hm.row_labels.push("Eve")
+    hm.cells.push(2u32); hm.cells.push(8u32); hm.cells.push(14u32); hm.cells.push(5u32)
+    hm.cells.push(10u32); hm.cells.push(18u32); hm.cells.push(20u32); hm.cells.push(12u32)
+    hm.cells.push(0u32); hm.cells.push(4u32); hm.cells.push(7u32); hm.cells.push(16u32)
+    hm.max_val = 20u32
+    hm
+}
+
+test "ch_01_base_css_and_escapers" {
+    let css: str = emit_charts_css()
+    assert css.contains("--ui-accent")
+    assert css.contains("--ui-bg-surface")
+    assert css.contains("--ui-border-subtle")
+    assert css.contains("--ui-font-mono")
+    assert css.contains("tabular-nums")
+    assert css.contains("data-tip")
+    assert !css.contains("<script")
+
+    let esc_h: str = ""
+    push_chart_html_esc(mut esc_h, "<script>alert(\"x&y\")</script>")
+    assert !esc_h.contains("<script>")
+    assert esc_h.contains("&lt;script&gt;")
+    assert esc_h.contains("&amp;")
+    assert esc_h.contains("&quot;")
+
+    let esc_j: str = ""
+    push_chart_json_esc(mut esc_j, "a\"b\\c\nd")
+    assert esc_j == "a\\\"b\\\\c\\nd"
+
+    let f1: str = ""
+    push_chart_x100(mut f1, 12345i64)
+    assert f1 == "123.45"
+    let f2: str = ""
+    push_chart_x100(mut f2, 12000i64)
+    assert f2 == "120"
+    let f3: str = ""
+    push_chart_x100(mut f3, -50i64)
+    assert f3 == "-0.5"
+}
+
+test "ch_02_sparkline_svg_tui_and_ir" {
+    let sp: Sparkline = make_sample_sparkline()
+    let svg: str = render_chart_svg_html(sp)
+    assert svg.contains("<svg")
+    assert svg.contains("CPU Load")
+    assert svg.contains("42.8%")
+    assert svg.contains("+3.1%")
+    assert svg.contains("<polygon")
+    assert svg.contains("<polyline")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sp)
+    assert tui.contains("CPU Load")
+    assert tui.contains("42.8%")
+    assert tui.contains("\x1b[")
+
+    let ir: str = render_chart_ir_json(sp)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"sparkline\"")
+    assert ir.contains("\"values\":[28,34,31,45,39,52,43]")
+
+    // Bar kind + empty adversarial case
+    let sp_bar: Sparkline = Sparkline.new("sp-bar", "IOPS", SparkKind.Bar, ChartTone.Info)
+    sp_bar.values.push(10i64); sp_bar.values.push(20i64); sp_bar.values.push(15i64)
+    assert sp_bar.render_svg_html().contains("<rect")
+
+    let sp_empty: Sparkline = Sparkline.new("sp-empty", "Idle", SparkKind.Line, ChartTone.Muted)
+    let svg_e: str = sp_empty.render_svg_html()
+    assert svg_e.contains("<svg")
+    assert !svg_e.contains("<script")
+}
+
+test "ch_03_line_chart_multi_series_and_negatives" {
+    let lc: LineChart = make_sample_line_chart()
+    let svg: str = lc.render_svg_html()
+    assert svg.contains("<svg")
+    assert svg.contains("Request Latency")
+    assert svg.contains("<polyline")
+    assert svg.contains("<polygon")
+    assert svg.contains("<circle")
+    assert svg.contains("data-tip=")
+    assert svg.contains("p50")
+    assert svg.contains("p99")
+    assert !svg.contains("<script")
+
+    let tui: str = lc.render_tui_ansi()
+    assert tui.contains("Request Latency")
+    assert tui.contains("p50")
+    assert tui.contains("p99")
+
+    let ir: str = lc.render_ir_json()
+    assert ir.contains("\"kind\":\"line_chart\"")
+    assert ir.contains("\"unit\":\"ms\"")
+
+    // Adversarial: negative values & empty series
+    let base_neg: ChartBase = ChartBase.new("lc-neg", "Temp <Delta>")
+    let lc_neg: LineChart = LineChart.new(base_neg, "C")
+    let sn: ChartSeries = ChartSeries.new("delta", ChartTone.Danger, false)
+    sn.values.push(-15i64); sn.values.push(0i64); sn.values.push(25i64); sn.values.push(-5i64)
+    lc_neg.series.push(sn)
+    let svg_n: str = lc_neg.render_svg_html()
+    assert svg_n.contains("Temp &lt;Delta&gt;")
+    assert svg_n.contains("<polyline")
+    assert !svg_n.contains("<script")
+
+    let lc_empty: LineChart = LineChart.new(ChartBase.new("lc-e", "Empty"), "")
+    assert lc_empty.render_svg_html().contains("No data")
+}
+
+test "ch_04_bar_chart_all_modes_and_negatives" {
+    let bc_v: BarChart = make_sample_bar_chart(BarMode.Vertical)
+    let bc_h: BarChart = make_sample_bar_chart(BarMode.Horizontal)
+    let bc_g: BarChart = make_sample_bar_chart(BarMode.Grouped)
+    let bc_s: BarChart = make_sample_bar_chart(BarMode.Stacked)
+
+    assert bc_v.render_svg_html().contains("<rect")
+    assert bc_h.render_svg_html().contains("<rect")
+    assert bc_g.render_svg_html().contains("<rect")
+    assert bc_s.render_svg_html().contains("<rect")
+
+    let tui: str = bc_g.render_tui_ansi()
+    assert tui.contains("macOS")
+    assert tui.contains("█")
+
+    let ir: str = bc_s.render_ir_json()
+    assert ir.contains("\"kind\":\"bar_chart\"")
+    assert ir.contains("\"mode\":\"stacked\"")
+
+    // Adversarial: negative values in vertical bar
+    let bc_neg: BarChart = BarChart.new(ChartBase.new("bc-neg", "PnL"), BarMode.Vertical, "$")
+    bc_neg.categories.push("Q1"); bc_neg.categories.push("Q2")
+    let sn: ChartSeries = ChartSeries.new("Net", ChartTone.Accent, false)
+    sn.values.push(-40i64); sn.values.push(80i64)
+    bc_neg.series.push(sn)
+    let svg_n: str = bc_neg.render_svg_html()
+    assert svg_n.contains("<rect")
+    assert !svg_n.contains("<script")
+}
+
+test "ch_05_donut_chart_and_zero_total" {
+    let dc: DonutChart = make_sample_donut_chart()
+    let svg: str = dc.render_svg_html()
+    assert svg.contains("<circle")
+    assert svg.contains("stroke-dasharray=")
+    assert svg.contains("stroke-dashoffset=")
+    assert svg.contains("18.4 MB")
+    assert svg.contains("Total RSS")
+    assert svg.contains("Arena")
+    assert !svg.contains("<script")
+
+    let tui: str = dc.render_tui_ansi()
+    assert tui.contains("Arena")
+    assert tui.contains("18.4 MB")
+
+    let ir: str = dc.render_ir_json()
+    assert ir.contains("\"kind\":\"donut_chart\"")
+    assert ir.contains("\"total\":1840")
+
+    // Adversarial: zero total
+    let dc_z: DonutChart = DonutChart.new(ChartBase.new("dc-z", "Empty Donut"), "0", "None")
+    dc_z.slices.push(DonutSlice { label: "Zero", value: 0u64, tone: ChartTone.Muted })
+    let svg_z: str = dc_z.render_svg_html()
+    assert svg_z.contains("<circle")
+    assert !svg_z.contains("<script")
+}
+
+test "ch_06_radial_and_linear_gauges" {
+    let rg: RadialGauge = make_sample_radial_gauge()
+    let svg_r: str = rg.render_svg_html()
+    assert svg_r.contains("<circle")
+    assert svg_r.contains("stroke-dasharray=")
+    assert svg_r.contains("74")
+    assert svg_r.contains("Busy")
+    assert svg_r.contains("--ui-warning")
+    assert !svg_r.contains("<script")
+
+    let ir_r: str = rg.render_ir_json()
+    assert ir_r.contains("\"kind\":\"radial_gauge\"")
+    assert ir_r.contains("\"status_tone\":\"warning\"")
+
+    let lg: LinearGauge = make_sample_linear_gauge()
+    let svg_l: str = lg.render_svg_html()
+    assert svg_l.contains("<rect")
+    assert svg_l.contains("<line")
+    assert svg_l.contains("86%")
+    assert !svg_l.contains("<script")
+
+    let tui_l: str = lg.render_tui_ansi()
+    assert tui_l.contains("L2 Hit Rate")
+    assert tui_l.contains("│")
+
+    let ir_l: str = lg.render_ir_json()
+    assert ir_l.contains("\"kind\":\"linear_gauge\"")
+    assert ir_l.contains("\"target\":90")
+
+    // Adversarial: max_value == 0 & value > max_value
+    let rg0: RadialGauge = RadialGauge.new(ChartBase.new("rg-0", "Zero"), 50u32, 0u32, 70u32, 90u32, "%", "Idle")
+    assert rg0.render_svg_html().contains("<svg")
+}
+
+test "ch_07_treemap_layout_and_single_item" {
+    let tm: Treemap = make_sample_treemap()
+    let rects: Vec<TreemapRect> = compute_treemap_layout(tm.items.clone(), 560u32, 240u32)
+    assert rects.len() == 5u64
+    let i: u64 = 0u64
+    while i < rects.len() {
+        assert rects[i].w_x100 > 0i64
+        assert rects[i].h_x100 > 0i64
+        assert rects[i].x_x100 >= 0i64
+        assert rects[i].y_x100 >= 0i64
+        i = i + 1u64
+    }
+
+    let svg: str = tm.render_svg_html()
+    assert svg.contains("<rect")
+    assert svg.contains("target/release")
+    assert svg.contains("4.2 GB")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let ir: str = tm.render_ir_json()
+    assert ir.contains("\"kind\":\"treemap\"")
+    assert ir.contains("\"total_weight\":1000")
+
+    // Adversarial: single item & empty treemap
+    let tm1: Treemap = Treemap.new(ChartBase.new("tm-1", "Single"))
+    tm1.items.push(TreemapItem { id: "only", label: "only.bin", size_label: "12 MB", weight: 12u64, tone: ChartTone.Info })
+    let r1: Vec<TreemapRect> = compute_treemap_layout(tm1.items.clone(), 400u32, 200u32)
+    assert r1.len() == 1u64
+    assert r1[0u64].w_x100 > 39000i64
+
+    let tm0: Treemap = Treemap.new(ChartBase.new("tm-0", "Empty"))
+    assert tm0.render_svg_html().contains("No data")
+}
+
+test "ch_08_heatmap_matrix_and_xss" {
+    let hm: Heatmap = make_sample_heatmap()
+    let svg: str = hm.render_svg_html()
+    assert svg.contains("<rect")
+    assert svg.contains("fc-hm-0")
+    assert svg.contains("fc-hm-4")
+    assert svg.contains("Mon")
+    assert svg.contains("Eve")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = hm.render_tui_ansi()
+    assert tui.contains("Mon")
+    assert tui.contains("AM")
+
+    let ir: str = hm.render_ir_json()
+    assert ir.contains("\"kind\":\"heatmap\"")
+    assert ir.contains("\"rows\":3")
+    assert ir.contains("\"cols\":4")
+
+    // Adversarial: XSS in title & labels
+    let hm_x: Heatmap = Heatmap.new(ChartBase.new("hm-x", "<img src=x onerror=alert(1)>"), ChartTone.Danger)
+    hm_x.col_labels.push("<b>C1</b>")
+    hm_x.row_labels.push("<script>R1</script>")
+    hm_x.cells.push(5u32)
+    hm_x.max_val = 5u32
+    let svg_x: str = hm_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+    assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
+}
+
+test "ch_09_full_7_chart_dashboard_perf_gate" {
+    let sp: Sparkline = make_sample_sparkline()
+    let lc: LineChart = make_sample_line_chart()
+    let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
+    let dc: DonutChart = make_sample_donut_chart()
+    let rg: RadialGauge = make_sample_radial_gauge()
+    let tm: Treemap = make_sample_treemap()
+    let hm: Heatmap = make_sample_heatmap()
+
+    // Warmup
+    let w: u64 = 0u64
+    while w < 16u64 {
+        let _1: str = sp.render_svg_html()
+        let _2: str = lc.render_svg_html()
+        let _3: str = bc.render_svg_html()
+        let _4: str = dc.render_svg_html()
+        let _5: str = rg.render_svg_html()
+        let _6: str = tm.render_svg_html()
+        let _7: str = hm.render_svg_html()
+        w = w + 1u64
+    }
+
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 16u64 {
+            let a1: str = sp.render_svg_html()
+            let a2: str = lc.render_svg_html()
+            let a3: str = bc.render_svg_html()
+            let a4: str = dc.render_svg_html()
+            let a5: str = rg.render_svg_html()
+            let a6: str = tm.render_svg_html()
+            let a7: str = hm.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64
+            k = k + 1u64
+        }
+        let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt / 16u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ch(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let is_ci: bool = std.sys.Env.var("CI") == "true"
+    let gate_ns: u64 = if is_ci { 50000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ch_09 7-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}

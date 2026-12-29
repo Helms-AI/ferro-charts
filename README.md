@@ -1,3 +1,28 @@
 # Ferro Charts (`@ferro/charts@1`)
 
-Ultra-low-memory, zero-vtable, zero-dependency pure-Ferro data visualization library (SVG + TUI ANSI + SwiftUI/GTK4 IR) designed to compose cleanly with `Helms-AI/ferro-ui` and `Helms-AI/ferro-plugger`.
+Ultra-low-memory, zero-vtable, zero-JS, zero-`unsafe` pure-Ferro data visualization library (SVG + CSS, TUI ANSI, and RFC-8259 IR JSON) designed to compose cleanly with `Helms-AI/ferro-ui` and `Helms-AI/ferro-plugger`.
+
+## Components
+
+Every visualization implements `ChartRenderer` (`render_svg_html`, `render_tui_ansi`, `render_ir_json`) and inherits `ferro-ui` Precision Workstation CSS variables (`--ui-accent`, `--ui-bg-surface`, `--ui-border-subtle`, `--ui-text-primary`, `--ui-font-mono`, `--ui-radius-md`):
+
+- **`Sparkline`** (`src/charts/sparkline.ferro`) — `Line`, `Area`, and `Bar` inline KPI sparklines + Unicode TUI blocks (`▁▂▃▄▅▆▇█`).
+- **`LineChart`** (`src/charts/line_chart.ferro`) — Multi-series polylines, optional translucent area fills, Y-axis ticks/gridlines, negative-value baselines, and pure-CSS hover tooltips.
+- **`BarChart`** (`src/charts/bar_chart.ferro`) — `Vertical`, `Horizontal`, `Grouped`, and `Stacked` multi-series bars with rounded corners and TUI block bars.
+- **`DonutChart`** (`src/charts/donut_chart.ferro`) — Zero-trig SVG `stroke-dasharray` / `stroke-dashoffset` arcs, center KPI readout, and tabular percentage legend.
+- **`RadialGauge` & `LinearGauge`** (`src/charts/gauges.ferro`) — 270-degree SVG arc gauge with threshold color bands plus BulletGraph / LinearGauge with target marker.
+- **`Treemap`** (`src/charts/treemap.ferro`) — Deterministic recursive slice-and-dice proportional layout with exact fixed-point coordinates and 2px gutters (powers FerroDisk).
+- **`Heatmap`** (`src/charts/heatmap.ferro`) — 5-intensity-step matrix with row/column headers, scale legend, and tooltips.
+
+## Verification & Gallery CLI
+
+```sh
+ferro check --json .
+CI=true ferro test .
+ferro build --plugger examples/charts_gallery/plugger.lock examples/charts_gallery/main.ferro -o /tmp/ferro-charts-gallery
+/tmp/ferro-charts-gallery --mode audit
+/tmp/ferro-charts-gallery --mode html --theme ferro --out /tmp/charts-dark.html
+/tmp/ferro-charts-gallery --mode html --theme ferro-light --out /tmp/charts-light.html
+/tmp/ferro-charts-gallery --mode tui
+/tmp/ferro-charts-gallery --mode ir
+```

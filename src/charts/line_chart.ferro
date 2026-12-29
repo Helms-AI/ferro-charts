@@ -1,0 +1,378 @@
+// Ferro Charts — Multi-Series Line & Area Chart (SVG + TUI ANSI + IR JSON).
+namespace charts;
+
+pub struct ChartSeries {
+    pub name: str,
+    pub tone: ChartTone,
+    pub values: Vec<i64>,
+    pub filled_area: bool,
+}
+
+pub fn ChartSeries.new(name: str, tone: ChartTone, filled_area: bool) -> ChartSeries {
+    ChartSeries {
+        name: name,
+        tone: tone,
+        values: Vec.new(),
+        filled_area: filled_area,
+    }
+}
+
+pub struct LineChart {
+    pub base: ChartBase,
+    pub series: Vec<ChartSeries>,
+    pub x_labels: Vec<str>,
+    pub unit: str,
+}
+
+pub fn LineChart.new(base: ChartBase, unit: str) -> LineChart {
+    LineChart {
+        base: base,
+        series: Vec.new(),
+        x_labels: Vec.new(),
+        unit: unit,
+    }
+}
+
+impl ChartRenderer for LineChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-line")
+
+        let sn: u64 = self.series.len()
+        let has_pts: bool = false
+        let vmin: i64 = 0i64
+        let vmax: i64 = 0i64
+        let max_len: u64 = 0u64
+
+        let si: u64 = 0u64
+        while si < sn {
+            let vn: u64 = self.series[si].values.len()
+            if vn > max_len { max_len = vn }
+            let vi: u64 = 0u64
+            while vi < vn {
+                let v: i64 = self.series[si].values[vi]
+                if !has_pts {
+                    vmin = v
+                    vmax = v
+                    has_pts = true
+                } else {
+                    if v < vmin { vmin = v }
+                    if v > vmax { vmax = v }
+                }
+                vi = vi + 1u64
+            }
+            si = si + 1u64
+        }
+
+        if !has_pts {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        if vmin == vmax {
+            vmin = vmin - 1i64
+            vmax = vmax + 1i64
+        }
+        let span: i64 = vmax - vmin
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_l: i64 = 48i64
+        let pad_r: i64 = 16i64
+        let pad_t: i64 = 14i64
+        let pad_b: i64 = 28i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 20i64 { plot_w = 20i64 }
+        if plot_h < 20i64 { plot_h = 20i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Y-axis ticks & subtle dashed gridlines (5 ticks: 0..4)
+        let ti: i64 = 0i64
+        while ti <= 4i64 {
+            let gy_x100: i64 = (pad_t + plot_h) * 100i64 - (ti * plot_h * 100i64) / 4i64
+            let tick_val: i64 = vmin + (ti * span) / 4i64
+            if self.base.show_grid {
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_i64(mut out, pad_l)
+                out.push("\" y1=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" x2=\"")
+                push_chart_i64(mut out, pad_l + plot_w)
+                out.push("\" y2=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" />")
+            }
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 8i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, gy_x100 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_i64(mut out, tick_val)
+            out.push("</text>")
+            ti = ti + 1i64
+        }
+
+        // Zero baseline when data crosses zero
+        if vmin < 0i64 && vmax > 0i64 {
+            let zy_x100: i64 = (pad_t + plot_h) * 100i64 - ((0i64 - vmin) * plot_h * 100i64) / span
+            out.push("<line class=\"fc-axis\" x1=\"")
+            push_chart_i64(mut out, pad_l)
+            out.push("\" y1=\"")
+            push_chart_x100(mut out, zy_x100)
+            out.push("\" x2=\"")
+            push_chart_i64(mut out, pad_l + plot_w)
+            out.push("\" y2=\"")
+            push_chart_x100(mut out, zy_x100)
+            out.push("\" />")
+        }
+
+        // X-axis labels
+        let xn: u64 = self.x_labels.len()
+        let xi: u64 = 0u64
+        while xi < xn {
+            let lx_x100: i64 = if xn == 1u64 {
+                (pad_l + plot_w / 2i64) * 100i64
+            } else {
+                pad_l * 100i64 + (xi.to_i64() * plot_w * 100i64) / (xn - 1u64).to_i64()
+            }
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, lx_x100)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, h - 8i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.x_labels[xi])
+            out.push("</text>")
+            xi = xi + 1u64
+        }
+
+        // Series polylines, optional translucent area fill, and circular data points
+        let base_y_x100: i64 = if vmin < 0i64 && vmax > 0i64 {
+            (pad_t + plot_h) * 100i64 - ((0i64 - vmin) * plot_h * 100i64) / span
+        } else {
+            (pad_t + plot_h) * 100i64
+        }
+
+        let sj: u64 = 0u64
+        while sj < sn {
+            let vn: u64 = self.series[sj].values.len()
+            if vn > 0u64 {
+                let col: str = chart_tone_css_var(self.series[sj].tone)
+                let pts: str = ""
+                let first_x_x100: i64 = pad_l * 100i64
+                let last_x_x100: i64 = pad_l * 100i64
+                let pi: u64 = 0u64
+                while pi < vn {
+                    let px_x100: i64 = if max_len <= 1u64 {
+                        (pad_l + plot_w / 2i64) * 100i64
+                    } else {
+                        pad_l * 100i64 + (pi.to_i64() * plot_w * 100i64) / (max_len - 1u64).to_i64()
+                    }
+                    let py_x100: i64 = (pad_t + plot_h) * 100i64 - ((self.series[sj].values[pi] - vmin) * plot_h * 100i64) / span
+                    if pi == 0u64 { first_x_x100 = px_x100 }
+                    last_x_x100 = px_x100
+                    if pi > 0u64 { pts.push_byte(32u8) }
+                    push_chart_x100(mut pts, px_x100)
+                    pts.push_byte(44u8)
+                    push_chart_x100(mut pts, py_x100)
+                    pi = pi + 1u64
+                }
+
+                if self.series[sj].filled_area && vn > 1u64 {
+                    out.push("<polygon fill=\"")
+                    out.push(col)
+                    out.push("\" fill-opacity=\"0.14\" points=\"")
+                    push_chart_x100(mut out, first_x_x100)
+                    out.push_byte(44u8)
+                    push_chart_x100(mut out, base_y_x100)
+                    out.push_byte(32u8)
+                    out.push(pts)
+                    out.push_byte(32u8)
+                    push_chart_x100(mut out, last_x_x100)
+                    out.push_byte(44u8)
+                    push_chart_x100(mut out, base_y_x100)
+                    out.push("\" />")
+                }
+
+                out.push("<polyline fill=\"none\" stroke=\"")
+                out.push(col)
+                out.push("\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"")
+                out.push(pts)
+                out.push("\" />")
+
+                let ci: u64 = 0u64
+                while ci < vn {
+                    let px_x100: i64 = if max_len <= 1u64 {
+                        (pad_l + plot_w / 2i64) * 100i64
+                    } else {
+                        pad_l * 100i64 + (ci.to_i64() * plot_w * 100i64) / (max_len - 1u64).to_i64()
+                    }
+                    let v: i64 = self.series[sj].values[ci]
+                    let py_x100: i64 = (pad_t + plot_h) * 100i64 - ((v - vmin) * plot_h * 100i64) / span
+                    out.push("<circle class=\"fc-pt\" cx=\"")
+                    push_chart_x100(mut out, px_x100)
+                    out.push("\" cy=\"")
+                    push_chart_x100(mut out, py_x100)
+                    out.push("\" r=\"3.5\" fill=\"")
+                    out.push(col)
+                    out.push("\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.5\" data-tip=\"")
+                    push_chart_html_esc(mut out, self.series[sj].name)
+                    if ci < xn {
+                        out.push(" · ")
+                        push_chart_html_esc(mut out, self.x_labels[ci])
+                    }
+                    out.push(": ")
+                    push_chart_i64(mut out, v)
+                    if self.unit.len() > 0u64 {
+                        out.push(" ")
+                        push_chart_html_esc(mut out, self.unit)
+                    }
+                    out.push("\"><title>")
+                    push_chart_html_esc(mut out, self.series[sj].name)
+                    out.push(": ")
+                    push_chart_i64(mut out, v)
+                    out.push("</title></circle>")
+                    ci = ci + 1u64
+                }
+            }
+            sj = sj + 1u64
+        }
+
+        out.push("</svg>")
+
+        if self.base.show_legend && sn > 0u64 {
+            out.push("<div class=\"fc-legend\">")
+            let li: u64 = 0u64
+            while li < sn {
+                out.push("<span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:")
+                out.push(chart_tone_css_var(self.series[li].tone))
+                out.push("\"></span>")
+                push_chart_html_esc(mut out, self.series[li].name)
+                out.push("</span>")
+                li = li + 1u64
+            }
+            out.push("</div>")
+        }
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let sn: u64 = self.series.len()
+        if sn == 0u64 {
+            out.push("  (no data)\n")
+            return out
+        }
+        let si: u64 = 0u64
+        while si < sn {
+            let vn: u64 = self.series[si].values.len()
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(self.series[si].tone))
+            out.push(self.series[si].name)
+            out.push(chart_ansi_reset())
+            out.push("  ")
+            if vn > 0u64 {
+                let vmin: i64 = self.series[si].values[0u64]
+                let vmax: i64 = vmin
+                let i: u64 = 1u64
+                while i < vn {
+                    let v: i64 = self.series[si].values[i]
+                    if v < vmin { vmin = v }
+                    if v > vmax { vmax = v }
+                    i = i + 1u64
+                }
+                let span: i64 = vmax - vmin
+                out.push(chart_tone_ansi_fg(self.series[si].tone))
+                let j: u64 = 0u64
+                while j < vn {
+                    let lvl: u64 = if span == 0i64 { 4u64 } else { (((self.series[si].values[j] - vmin) * 7i64) / span).to_u64() }
+                    out.push(chart_spark_glyph(lvl))
+                    j = j + 1u64
+                }
+                out.push(chart_ansi_reset())
+                out.push("  [min=")
+                push_chart_i64(mut out, vmin)
+                out.push(", max=")
+                push_chart_i64(mut out, vmax)
+                out.push(", last=")
+                push_chart_i64(mut out, self.series[si].values[vn - 1u64])
+                if self.unit.len() > 0u64 {
+                    out.push(" ")
+                    out.push(self.unit)
+                }
+                out.push("]")
+            }
+            out.push("\n")
+            si = si + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "line_chart")
+        out.push(",\"unit\":\"")
+        push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"x_labels\":[")
+        let xn: u64 = self.x_labels.len()
+        let xi: u64 = 0u64
+        while xi < xn {
+            if xi > 0u64 { out.push_byte(44u8) }
+            out.push_byte(34u8)
+            push_chart_json_esc(mut out, self.x_labels[xi])
+            out.push_byte(34u8)
+            xi = xi + 1u64
+        }
+        out.push("],\"series\":[")
+        let sn: u64 = self.series.len()
+        let has_pts: bool = false
+        let vmin: i64 = 0i64
+        let vmax: i64 = 0i64
+        let si: u64 = 0u64
+        while si < sn {
+            if si > 0u64 { out.push_byte(44u8) }
+            out.push("{\"name\":\"")
+            push_chart_json_esc(mut out, self.series[si].name)
+            out.push("\",\"tone\":\"")
+            out.push(chart_tone_name(self.series[si].tone))
+            out.push("\",\"filled_area\":")
+            out.push(if self.series[si].filled_area { "true" } else { "false" })
+            out.push(",\"values\":[")
+            let vn: u64 = self.series[si].values.len()
+            let vi: u64 = 0u64
+            while vi < vn {
+                let v: i64 = self.series[si].values[vi]
+                if !has_pts { vmin = v; vmax = v; has_pts = true }
+                else {
+                    if v < vmin { vmin = v }
+                    if v > vmax { vmax = v }
+                }
+                if vi > 0u64 { out.push_byte(44u8) }
+                push_chart_i64(mut out, v)
+                vi = vi + 1u64
+            }
+            out.push("]}")
+            si = si + 1u64
+        }
+        out.push("],\"y_min\":")
+        push_chart_i64(mut out, vmin)
+        out.push(",\"y_max\":")
+        push_chart_i64(mut out, vmax)
+        out.push("}")
+        out
+    }
+}

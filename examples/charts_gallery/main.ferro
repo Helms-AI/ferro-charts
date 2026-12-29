@@ -1,0 +1,302 @@
+// Ferro Charts — Standalone Precision Workstation Gallery CLI (100% Pure Ferro, Zero JS).
+// Supports: --mode html|tui|ir|audit, --theme ferro|ferro-light|obsidian|paper|helms|high-contrast, --out <path>.
+namespace charts.gallery;
+
+@noinline
+priv fn cg_arg(i: u64) -> str { std.sys.Env.raw_arg(i) }
+
+@noinline
+priv fn cg_spark_cpu() -> Sparkline {
+    let s: Sparkline = Sparkline.new("gal-sp-cpu", "CPU Utilization", SparkKind.Area, ChartTone.Accent)
+    s.value_text = "42.8%"
+    s.delta_text = "+3.1% vs 1h"
+    s.values.push(28i64); s.values.push(34i64); s.values.push(31i64); s.values.push(45i64)
+    s.values.push(39i64); s.values.push(52i64); s.values.push(43i64); s.values.push(42i64)
+    s
+}
+
+@noinline
+priv fn cg_spark_iops() -> Sparkline {
+    let s: Sparkline = Sparkline.new("gal-sp-iops", "NVMe IOPS", SparkKind.Bar, ChartTone.Info)
+    s.value_text = "84.2k"
+    s.delta_text = "+11.4%"
+    s.values.push(52i64); s.values.push(64i64); s.values.push(59i64); s.values.push(78i64)
+    s.values.push(72i64); s.values.push(86i64); s.values.push(81i64); s.values.push(84i64)
+    s
+}
+
+@noinline
+priv fn cg_spark_build() -> Sparkline {
+    let s: Sparkline = Sparkline.new("gal-sp-build", "Compile Time", SparkKind.Line, ChartTone.Success)
+    s.value_text = "164 ms"
+    s.delta_text = "-18 ms"
+    s.values.push(210i64); s.values.push(198i64); s.values.push(192i64); s.values.push(185i64)
+    s.values.push(179i64); s.values.push(174i64); s.values.push(168i64); s.values.push(164i64)
+    s
+}
+
+@noinline
+priv fn cg_line_chart() -> LineChart {
+    let base: ChartBase = ChartBase.new("gal-line", "Edge Request Latency")
+        .with_subtitle("p50 vs p99 response time across global PoPs")
+        .with_dimensions(560u32, 220u32)
+    let lc: LineChart = LineChart.new(base, "ms")
+    lc.x_labels.push("00:00"); lc.x_labels.push("04:00"); lc.x_labels.push("08:00")
+    lc.x_labels.push("12:00"); lc.x_labels.push("16:00"); lc.x_labels.push("20:00")
+    let s1: ChartSeries = ChartSeries.new("p50 median", ChartTone.Info, true)
+    s1.values.push(11i64); s1.values.push(13i64); s1.values.push(17i64)
+    s1.values.push(15i64); s1.values.push(12i64); s1.values.push(10i64)
+    let s2: ChartSeries = ChartSeries.new("p99 tail", ChartTone.Accent, false)
+    s2.values.push(38i64); s2.values.push(44i64); s2.values.push(59i64)
+    s2.values.push(52i64); s2.values.push(43i64); s2.values.push(36i64)
+    lc.series.push(s1)
+    lc.series.push(s2)
+    lc
+}
+
+@noinline
+priv fn cg_bar_chart() -> BarChart {
+    let base: ChartBase = ChartBase.new("gal-bar", "Cross-Target Build Throughput")
+        .with_subtitle("Cold vs incremental compilations per minute")
+        .with_dimensions(540u32, 220u32)
+    let bc: BarChart = BarChart.new(base, BarMode.Grouped, "ops/m")
+    bc.categories.push("macOS"); bc.categories.push("Linux")
+    bc.categories.push("Win64"); bc.categories.push("WASM")
+    let s1: ChartSeries = ChartSeries.new("Cold", ChartTone.Info, false)
+    s1.values.push(120i64); s1.values.push(148i64); s1.values.push(102i64); s1.values.push(190i64)
+    let s2: ChartSeries = ChartSeries.new("Incremental", ChartTone.Success, false)
+    s2.values.push(320i64); s2.values.push(355i64); s2.values.push(275i64); s2.values.push(430i64)
+    bc.series.push(s1)
+    bc.series.push(s2)
+    bc
+}
+
+@noinline
+priv fn cg_donut_chart() -> DonutChart {
+    let base: ChartBase = ChartBase.new("gal-donut", "Compiler Memory Footprint")
+        .with_subtitle("Peak RSS allocation by compiler arena")
+        .with_dimensions(380u32, 200u32)
+    let dc: DonutChart = DonutChart.new(base, "18.4 MB", "Peak RSS")
+    dc.slices.push(DonutSlice { label: "AST Arena", value: 840u64, tone: ChartTone.Accent })
+    dc.slices.push(DonutSlice { label: "IR Buffer", value: 520u64, tone: ChartTone.Info })
+    dc.slices.push(DonutSlice { label: "String Pool", value: 310u64, tone: ChartTone.Success })
+    dc.slices.push(DonutSlice { label: "Metadata", value: 170u64, tone: ChartTone.Muted })
+    dc
+}
+
+@noinline
+priv fn cg_radial_gauge() -> RadialGauge {
+    let base: ChartBase = ChartBase.new("gal-radial", "NVMe Queue Saturation")
+        .with_subtitle("Real-time I/O ring utilization")
+        .with_dimensions(240u32, 200u32)
+    RadialGauge.new(base, 74u32, 100u32, 70u32, 90u32, "%", "Busy")
+}
+
+@noinline
+priv fn cg_linear_gauge() -> LinearGauge {
+    let base: ChartBase = ChartBase.new("gal-linear", "L2 Artifact Cache Hit Ratio")
+        .with_subtitle("SLA target >= 90%")
+        .with_dimensions(420u32, 96u32)
+    LinearGauge.new(base, 86u32, 100u32, 90u32, 75u32, 50u32, "%", "Hit Ratio")
+}
+
+@noinline
+priv fn cg_treemap() -> Treemap {
+    let base: ChartBase = ChartBase.new("gal-treemap", "FerroDisk Storage Map")
+        .with_subtitle("Proportional workspace disk allocation")
+        .with_dimensions(560u32, 230u32)
+    let tm: Treemap = Treemap.new(base)
+    tm.items.push(TreemapItem { id: "build", label: "target/release", size_label: "4.2 GB", weight: 420u64, tone: ChartTone.Accent })
+    tm.items.push(TreemapItem { id: "cache", label: ".ferro/cache", size_label: "2.8 GB", weight: 280u64, tone: ChartTone.Info })
+    tm.items.push(TreemapItem { id: "deps", label: "vendor/pkgs", size_label: "1.6 GB", weight: 160u64, tone: ChartTone.Success })
+    tm.items.push(TreemapItem { id: "logs", label: "var/logs", size_label: "900 MB", weight: 90u64, tone: ChartTone.Warning })
+    tm.items.push(TreemapItem { id: "tmp", label: "scratch", size_label: "500 MB", weight: 50u64, tone: ChartTone.Muted })
+    tm
+}
+
+@noinline
+priv fn cg_heatmap() -> Heatmap {
+    let base: ChartBase = ChartBase.new("gal-heatmap", "CI Pipeline Activity Matrix")
+        .with_subtitle("Verified runs by day and shift")
+        .with_dimensions(500u32, 210u32)
+    let hm: Heatmap = Heatmap.new(base, ChartTone.Accent)
+    hm.col_labels.push("Mon"); hm.col_labels.push("Tue"); hm.col_labels.push("Wed")
+    hm.col_labels.push("Thu"); hm.col_labels.push("Fri")
+    hm.row_labels.push("AM"); hm.row_labels.push("PM"); hm.row_labels.push("Eve")
+    hm.cells.push(4u32); hm.cells.push(11u32); hm.cells.push(16u32); hm.cells.push(9u32); hm.cells.push(14u32)
+    hm.cells.push(12u32); hm.cells.push(19u32); hm.cells.push(20u32); hm.cells.push(15u32); hm.cells.push(18u32)
+    hm.cells.push(0u32); hm.cells.push(5u32); hm.cells.push(8u32); hm.cells.push(13u32); hm.cells.push(6u32)
+    hm.max_val = 20u32
+    hm
+}
+
+@noinline
+priv fn cg_build_html(theme_id: str) -> str {
+    let out: str = "<!doctype html>\n<html lang=\"en\" data-ferro-theme=\""
+    push_chart_html_esc(mut out, theme_id)
+    out.push("\">\n<head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" /><title>Ferro Charts · Precision Workstation Gallery</title>\n<style>\n")
+    out.push("[data-ferro-theme=\"ferro\"]{color-scheme:dark;--ui-bg-canvas:#0b0d12;--ui-bg-surface:#131720;--ui-bg-elevated:#1c212e;--ui-border-subtle:#272e3f;--ui-border-strong:#3e4860;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a1adbf;--ui-text-muted:#7c879b;--ui-accent:#dc2626;--ui-info:#38bdf8;--ui-success:#22c55e;--ui-warning:#f59e0b;--ui-danger:#ef4444;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,BlinkMacSystemFont,sans-serif;--ui-font-mono:ui-monospace,SFMono-Regular,Menlo,monospace}\n")
+    out.push("[data-ferro-theme=\"ferro-light\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#b91c1c;--ui-info:#0284c7;--ui-success:#16a34a;--ui-warning:#d97706;--ui-danger:#dc2626;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,BlinkMacSystemFont,sans-serif;--ui-font-mono:ui-monospace,SFMono-Regular,Menlo,monospace}\n")
+    out.push("[data-ferro-theme=\"obsidian\"]{color-scheme:dark;--ui-bg-canvas:#0b0f17;--ui-bg-surface:#121826;--ui-bg-elevated:#1b2436;--ui-border-subtle:#243047;--ui-border-strong:#3b4c6e;--ui-text-primary:#e6edf3;--ui-text-secondary:#9fb0c8;--ui-text-muted:#7c8ea8;--ui-accent:#38bdf8;--ui-info:#60a5fa;--ui-success:#34d399;--ui-warning:#fbbf24;--ui-danger:#f87171;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,sans-serif;--ui-font-mono:ui-monospace,monospace}\n")
+    out.push("[data-ferro-theme=\"paper\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#1d4ed8;--ui-info:#0284c7;--ui-success:#15803d;--ui-warning:#b45309;--ui-danger:#b91c1c;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,sans-serif;--ui-font-mono:ui-monospace,monospace}\n")
+    out.push("[data-ferro-theme=\"helms\"]{color-scheme:dark;--ui-bg-canvas:#090d16;--ui-bg-surface:#111827;--ui-bg-elevated:#1c2538;--ui-border-subtle:#263248;--ui-border-strong:#3f5273;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a5b4cf;--ui-text-muted:#7b8ba6;--ui-accent:#60a5fa;--ui-info:#38bdf8;--ui-success:#22c55e;--ui-warning:#f59e0b;--ui-danger:#ef4444;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,sans-serif;--ui-font-mono:ui-monospace,monospace}\n")
+    out.push("[data-ferro-theme=\"high-contrast\"]{color-scheme:dark;--ui-bg-canvas:#000000;--ui-bg-surface:#0a0a0a;--ui-bg-elevated:#161616;--ui-border-subtle:#767676;--ui-border-strong:#ffffff;--ui-text-primary:#ffffff;--ui-text-secondary:#e5e5e5;--ui-text-muted:#cccccc;--ui-accent:#ffd400;--ui-info:#00e5ff;--ui-success:#00ff66;--ui-warning:#ffae00;--ui-danger:#ff3333;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,sans-serif;--ui-font-mono:ui-monospace,monospace}\n")
+    out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.45 var(--ui-font-sans)}\n")
+    out.push(".gal-shell{max-width:1240px;margin:0 auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}\n")
+    out.push(".gal-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--ui-border-subtle)}\n")
+    out.push(".gal-h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-0.01em}\n")
+    out.push(".gal-meta{font-size:12px;color:var(--ui-text-secondary);font-family:var(--ui-font-mono)}\n")
+    out.push(".gal-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}\n")
+    out.push(".gal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}\n")
+    out.push(".gal-stack{display:flex;flex-direction:column;gap:14px}\n")
+    out.push(emit_charts_css())
+    out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push("<section class=\"gal-kpis\">\n")
+    out.push(cg_spark_cpu().render_svg_html())
+    out.push(cg_spark_iops().render_svg_html())
+    out.push(cg_spark_build().render_svg_html())
+    out.push("</section>\n<section class=\"gal-grid\">\n")
+    out.push(cg_line_chart().render_svg_html())
+    out.push(cg_bar_chart().render_svg_html())
+    out.push(cg_donut_chart().render_svg_html())
+    out.push("<div class=\"gal-stack\">")
+    out.push(cg_radial_gauge().render_svg_html())
+    out.push(cg_linear_gauge().render_svg_html())
+    out.push("</div>")
+    out.push(cg_treemap().render_svg_html())
+    out.push(cg_heatmap().render_svg_html())
+    out.push("</section>\n</main>\n</body>\n</html>\n")
+    out
+}
+
+@noinline
+priv fn cg_build_tui() -> str {
+    let out: str = ""
+    out.push(cg_spark_cpu().render_tui_ansi())
+    out.push(cg_spark_iops().render_tui_ansi())
+    out.push(cg_spark_build().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_line_chart().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_bar_chart().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_donut_chart().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_radial_gauge().render_tui_ansi())
+    out.push(cg_linear_gauge().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_treemap().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_heatmap().render_tui_ansi())
+    out
+}
+
+@noinline
+priv fn cg_build_ir() -> str {
+    let out: str = "{\"schema_version\":1,\"contract\":\"@ferro/charts@1\",\"charts\":["
+    out.push(cg_spark_cpu().render_ir_json())
+    out.push(",")
+    out.push(cg_line_chart().render_ir_json())
+    out.push(",")
+    out.push(cg_bar_chart().render_ir_json())
+    out.push(",")
+    out.push(cg_donut_chart().render_ir_json())
+    out.push(",")
+    out.push(cg_radial_gauge().render_ir_json())
+    out.push(",")
+    out.push(cg_linear_gauge().render_ir_json())
+    out.push(",")
+    out.push(cg_treemap().render_ir_json())
+    out.push(",")
+    out.push(cg_heatmap().render_ir_json())
+    out.push("]}\n")
+    out
+}
+
+@noinline
+priv fn cg_check_one(svg: str, tui: str, ir: str) -> u64 {
+    let v: u64 = 0u64
+    if !svg.contains("<svg") { v = v + 1u64 }
+    if svg.contains("<script") { v = v + 1u64 }
+    if tui.len() == 0u64 { v = v + 1u64 }
+    if !ir.contains("\"schema_version\":1") { v = v + 1u64 }
+    v
+}
+
+@noinline
+priv fn cg_run_audit() -> u8 {
+    let viols: u64 = 0u64
+    let sp: Sparkline = cg_spark_cpu()
+    let lc: LineChart = cg_line_chart()
+    let bc: BarChart = cg_bar_chart()
+    let dc: DonutChart = cg_donut_chart()
+    let rg: RadialGauge = cg_radial_gauge()
+    let tm: Treemap = cg_treemap()
+    let hm: Heatmap = cg_heatmap()
+    let lg: LinearGauge = cg_linear_gauge()
+
+    viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
+    viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
+    viols = viols + cg_check_one(bc.render_svg_html(), bc.render_tui_ansi(), bc.render_ir_json())
+    viols = viols + cg_check_one(dc.render_svg_html(), dc.render_tui_ansi(), dc.render_ir_json())
+    viols = viols + cg_check_one(rg.render_svg_html(), rg.render_tui_ansi(), rg.render_ir_json())
+    viols = viols + cg_check_one(lg.render_svg_html(), lg.render_tui_ansi(), lg.render_ir_json())
+    viols = viols + cg_check_one(tm.render_svg_html(), tm.render_tui_ansi(), tm.render_ir_json())
+    viols = viols + cg_check_one(hm.render_svg_html(), hm.render_tui_ansi(), hm.render_ir_json())
+
+    let html_dark: str = cg_build_html("ferro")
+    let html_light: str = cg_build_html("ferro-light")
+    if html_dark.contains("<script") { viols = viols + 1u64 }
+    if html_light.contains("<script") { viols = viols + 1u64 }
+
+    let ok: bool = viols == 0u64
+    let out: str = "{\"schema_version\":1,\"ok\":"
+    out.push(if ok { "true" } else { "false" })
+    out.push(",\"charts\":7,\"violations\":")
+    out.push_u64(viols)
+    out.push("}\n")
+    std.sys.Stdio.write_out(out)
+    if ok { 0u8 } else { 1u8 }
+}
+
+@noinline
+pub fn main() -> u8 {
+    let mode: str = "html"
+    let theme_id: str = "ferro"
+    let out_path: str = ""
+
+    let argc: u64 = std.sys.Env.raw_argc()
+    let i: u64 = 1u64
+    while i < argc {
+        let a: str = cg_arg(i)
+        if a == "--mode" && i + 1u64 < argc {
+            mode = cg_arg(i + 1u64); i = i + 2u64
+        } else if a == "--theme" && i + 1u64 < argc {
+            theme_id = cg_arg(i + 1u64); i = i + 2u64
+        } else if a == "--out" && i + 1u64 < argc {
+            out_path = cg_arg(i + 1u64); i = i + 2u64
+        } else {
+            i = i + 1u64
+        }
+    }
+
+    if mode == "audit" {
+        return cg_run_audit()
+    }
+
+    let payload: str = if mode == "tui" {
+        cg_build_tui()
+    } else if mode == "ir" {
+        cg_build_ir()
+    } else {
+        cg_build_html(theme_id)
+    }
+
+    if out_path.len() > 0u64 {
+        if !std.sys.Fs.write_str(out_path, payload) { return 1u8 }
+    } else {
+        std.sys.Stdio.write_out(payload)
+    }
+    0u8
+}

@@ -1,0 +1,259 @@
+// Ferro Charts — 5-Intensity-Step Matrix Heatmap (SVG + TUI ANSI + IR JSON).
+namespace charts;
+
+pub struct Heatmap {
+    pub base: ChartBase,
+    pub col_labels: Vec<str>,
+    pub row_labels: Vec<str>,
+    pub cells: Vec<u32>,
+    pub max_val: u32,
+    pub tone: ChartTone,
+}
+
+pub fn Heatmap.new(base: ChartBase, tone: ChartTone) -> Heatmap {
+    Heatmap {
+        base: base,
+        col_labels: Vec.new(),
+        row_labels: Vec.new(),
+        cells: Vec.new(),
+        max_val: 0u32,
+        tone: tone,
+    }
+}
+
+priv fn heatmap_level(v: u32, max_v: u32) -> u32 {
+    if v == 0u32 || max_v == 0u32 { return 0u32 }
+    let pct: u64 = (v.to_u64() * 100u64) / max_v.to_u64()
+    if pct <= 25u64 { 1u32 }
+    else if pct <= 50u64 { 2u32 }
+    else if pct <= 75u64 { 3u32 }
+    else { 4u32 }
+}
+
+priv fn heatmap_tui_glyph(lvl: u32) -> str {
+    if lvl == 0u32 { "·" }
+    else if lvl == 1u32 { "░" }
+    else if lvl == 2u32 { "▒" }
+    else if lvl == 3u32 { "▓" }
+    else { "█" }
+}
+
+impl ChartRenderer for Heatmap {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-heatmap")
+
+        let rows: u64 = self.row_labels.len()
+        let cols: u64 = self.col_labels.len()
+        if rows == 0u64 || cols == 0u64 || self.cells.len() == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let eff_max: u32 = self.max_val
+        if eff_max == 0u32 {
+            let ci: u64 = 0u64
+            while ci < self.cells.len() {
+                if self.cells[ci] > eff_max { eff_max = self.cells[ci] }
+                ci = ci + 1u64
+            }
+        }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 460i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 190i64 }
+        let pad_l: i64 = 52i64
+        let pad_t: i64 = 24i64
+        let pad_r: i64 = 12i64
+        let pad_b: i64 = 10i64
+        let grid_w: i64 = w - pad_l - pad_r
+        let grid_h: i64 = h - pad_t - pad_b
+        if grid_w < 20i64 { grid_w = 20i64 }
+        if grid_h < 20i64 { grid_h = 20i64 }
+
+        let cw_x100: i64 = (grid_w * 100i64) / cols.to_i64()
+        let ch_x100: i64 = (grid_h * 100i64) / rows.to_i64()
+        let col_css: str = chart_tone_css_var(self.tone)
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Column headers
+        let c: u64 = 0u64
+        while c < cols {
+            let cx_x100: i64 = pad_l * 100i64 + c.to_i64() * cw_x100 + cw_x100 / 2i64
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, cx_x100)
+            out.push("\" y=\"15\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.col_labels[c])
+            out.push("</text>")
+            c = c + 1u64
+        }
+
+        // Rows & cells
+        let r: u64 = 0u64
+        while r < rows {
+            let ry_x100: i64 = pad_t * 100i64 + r.to_i64() * ch_x100
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 8i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, ry_x100 + ch_x100 / 2i64 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_html_esc(mut out, self.row_labels[r])
+            out.push("</text>")
+
+            let cc: u64 = 0u64
+            while cc < cols {
+                let idx: u64 = r * cols + cc
+                let v: u32 = if idx < self.cells.len() { self.cells[idx] } else { 0u32 }
+                let lvl: u32 = heatmap_level(v, eff_max)
+                let rx_x100: i64 = pad_l * 100i64 + cc.to_i64() * cw_x100 + 150i64
+                let cy_x100: i64 = ry_x100 + 150i64
+                let rw_x100: i64 = if cw_x100 > 300i64 { cw_x100 - 300i64 } else { cw_x100 }
+                let rh_x100: i64 = if ch_x100 > 300i64 { ch_x100 - 300i64 } else { ch_x100 }
+
+                out.push("<rect class=\"fc-cell fc-hm-")
+                out.push_u64(lvl.to_u64())
+                out.push("\" x=\"")
+                push_chart_x100(mut out, rx_x100)
+                out.push("\" y=\"")
+                push_chart_x100(mut out, cy_x100)
+                out.push("\" width=\"")
+                push_chart_x100(mut out, rw_x100)
+                out.push("\" height=\"")
+                push_chart_x100(mut out, rh_x100)
+                out.push("\" rx=\"3\"")
+                if lvl > 0u32 {
+                    out.push(" fill=\"")
+                    out.push(col_css)
+                    out.push("\"")
+                }
+                out.push(" data-tip=\"")
+                push_chart_html_esc(mut out, self.row_labels[r])
+                out.push(" · ")
+                push_chart_html_esc(mut out, self.col_labels[cc])
+                out.push(": ")
+                out.push_u64(v.to_u64())
+                out.push("\"><title>")
+                push_chart_html_esc(mut out, self.row_labels[r])
+                out.push(" ")
+                push_chart_html_esc(mut out, self.col_labels[cc])
+                out.push(": ")
+                out.push_u64(v.to_u64())
+                out.push("</title></rect>")
+                cc = cc + 1u64
+            }
+            r = r + 1u64
+        }
+
+        out.push("</svg>")
+
+        if self.base.show_legend {
+            out.push("<div class=\"fc-hm-scale\"><span>Less</span>")
+            out.push("<span class=\"fc-hm-swatch\" style=\"background:var(--ui-bg-elevated,#1c212e)\"></span>")
+            out.push("<span class=\"fc-hm-swatch\" style=\"background:")
+            out.push(col_css); out.push(";opacity:.25\"></span>")
+            out.push("<span class=\"fc-hm-swatch\" style=\"background:")
+            out.push(col_css); out.push(";opacity:.48\"></span>")
+            out.push("<span class=\"fc-hm-swatch\" style=\"background:")
+            out.push(col_css); out.push(";opacity:.74\"></span>")
+            out.push("<span class=\"fc-hm-swatch\" style=\"background:")
+            out.push(col_css); out.push(";opacity:1\"></span>")
+            out.push("<span>More</span></div>")
+        }
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let rows: u64 = self.row_labels.len()
+        let cols: u64 = self.col_labels.len()
+        if rows == 0u64 || cols == 0u64 { out.push("  (no data)\n"); return out }
+        let eff_max: u32 = self.max_val
+        if eff_max == 0u32 {
+            let ci: u64 = 0u64
+            while ci < self.cells.len() {
+                if self.cells[ci] > eff_max { eff_max = self.cells[ci] }
+                ci = ci + 1u64
+            }
+        }
+        out.push("        ")
+        let c: u64 = 0u64
+        while c < cols {
+            out.push(self.col_labels[c])
+            out.push(" ")
+            c = c + 1u64
+        }
+        out.push("\n")
+        let r: u64 = 0u64
+        while r < rows {
+            out.push("  ")
+            out.push(self.row_labels[r])
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(self.tone))
+            let cc: u64 = 0u64
+            while cc < cols {
+                let idx: u64 = r * cols + cc
+                let v: u32 = if idx < self.cells.len() { self.cells[idx] } else { 0u32 }
+                let g: str = heatmap_tui_glyph(heatmap_level(v, eff_max))
+                out.push(g); out.push(g); out.push("  ")
+                cc = cc + 1u64
+            }
+            out.push(chart_ansi_reset())
+            out.push("\n")
+            r = r + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "heatmap")
+        out.push(",\"rows\":")
+        out.push_u64(self.row_labels.len())
+        out.push(",\"cols\":")
+        out.push_u64(self.col_labels.len())
+        out.push(",\"max_val\":")
+        out.push_u64(self.max_val.to_u64())
+        out.push(",\"tone\":\"")
+        out.push(chart_tone_name(self.tone))
+        out.push("\",\"col_labels\":[")
+        let c: u64 = 0u64
+        while c < self.col_labels.len() {
+            if c > 0u64 { out.push_byte(44u8) }
+            out.push_byte(34u8)
+            push_chart_json_esc(mut out, self.col_labels[c])
+            out.push_byte(34u8)
+            c = c + 1u64
+        }
+        out.push("],\"row_labels\":[")
+        let r: u64 = 0u64
+        while r < self.row_labels.len() {
+            if r > 0u64 { out.push_byte(44u8) }
+            out.push_byte(34u8)
+            push_chart_json_esc(mut out, self.row_labels[r])
+            out.push_byte(34u8)
+            r = r + 1u64
+        }
+        out.push("],\"cells\":[")
+        let i: u64 = 0u64
+        while i < self.cells.len() {
+            if i > 0u64 { out.push_byte(44u8) }
+            out.push_u64(self.cells[i].to_u64())
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}
