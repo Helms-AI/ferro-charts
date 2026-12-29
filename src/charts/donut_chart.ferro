@@ -83,7 +83,7 @@ impl ChartRenderer for DonutChart {
         }
 
         if self.center_value.len() > 0u64 {
-            out.push("<text class=\"fc-gauge-center\" x=\"80\" y=\"79\" text-anchor=\"middle\">")
+            out.push("<text class=\"fc-donut-center\" x=\"80\" y=\"78\" text-anchor=\"middle\">")
             push_chart_html_esc(mut out, self.center_value)
             out.push("</text>")
         }

@@ -1,0 +1,305 @@
+// Ferro Charts — Timeline / Gantt Schedule Chart (SVG + TUI ANSI + IR JSON).
+// Pure SVG horizontal bars with rounded caps, progress overlay, dashed Today line, zero JS.
+namespace charts;
+
+pub struct TimelineRow {
+    pub id: str,
+    pub label: str,
+    pub start_pct: u32,
+    pub span_pct: u32,
+    pub progress_pct: u32,
+    pub tone: ChartTone,
+    pub detail: str,
+}
+
+pub struct TimelineChart {
+    pub base: ChartBase,
+    pub axis_labels: Vec<str>,
+    pub today_pct: u32,
+    pub rows: Vec<TimelineRow>,
+}
+
+pub fn TimelineChart.new(base: ChartBase, today_pct: u32) -> TimelineChart {
+    TimelineChart {
+        base: base,
+        axis_labels: Vec.new(),
+        today_pct: today_pct,
+        rows: Vec.new(),
+    }
+}
+
+priv fn tl_clamp_100(v: u32) -> u32 {
+    if v > 100u32 { 100u32 } else { v }
+}
+
+priv fn tl_clamp_span(start: u32, span: u32) -> u32 {
+    let s: u32 = tl_clamp_100(start)
+    let rem: u32 = 100u32 - s
+    if span > rem { rem } else { span }
+}
+
+impl ChartRenderer for TimelineChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-timeline")
+
+        let rn: u64 = self.rows.len()
+        if rn == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 560i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_l: i64 = 96i64
+        let pad_r: i64 = 18i64
+        let pad_t: i64 = 24i64
+        let pad_b: i64 = 14i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 40i64 { plot_w = 40i64 }
+        if plot_h < 24i64 { plot_h = 24i64 }
+
+        let row_h_x100: i64 = (plot_h * 100i64) / rn.to_i64()
+        let bar_h_x100: i64 = (row_h_x100 * 56i64) / 100i64
+        if bar_h_x100 < 800i64 { bar_h_x100 = 800i64 }
+        if bar_h_x100 > 2200i64 { bar_h_x100 = 2200i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Axis labels & subtle vertical gridlines
+        let an: u64 = self.axis_labels.len()
+        if an > 0u64 {
+            let ai: u64 = 0u64
+            while ai < an {
+                let gx_x100: i64 = if an == 1u64 {
+                    (pad_l + plot_w / 2i64) * 100i64
+                } else {
+                    pad_l * 100i64 + (ai.to_i64() * plot_w * 100i64) / (an - 1u64).to_i64()
+                }
+                if self.base.show_grid {
+                    out.push("<line class=\"fc-grid\" x1=\"")
+                    push_chart_x100(mut out, gx_x100)
+                    out.push("\" y1=\"")
+                    push_chart_i64(mut out, pad_t)
+                    out.push("\" x2=\"")
+                    push_chart_x100(mut out, gx_x100)
+                    out.push("\" y2=\"")
+                    push_chart_i64(mut out, pad_t + plot_h)
+                    out.push("\" />")
+                }
+                out.push("<text class=\"fc-tick\" x=\"")
+                push_chart_x100(mut out, gx_x100)
+                out.push("\" y=\"15\" text-anchor=\"middle\">")
+                push_chart_html_esc(mut out, self.axis_labels[ai])
+                out.push("</text>")
+                ai = ai + 1u64
+            }
+        }
+
+        // Schedule rows: track + translucent span bar + solid progress overlay
+        let ri: u64 = 0u64
+        while ri < rn {
+            let row: TimelineRow = self.rows[ri]
+            let s_pct: u32 = tl_clamp_100(row.start_pct)
+            let sp_pct: u32 = tl_clamp_span(s_pct, row.span_pct)
+            let pr_pct: u32 = tl_clamp_100(row.progress_pct)
+
+            let ry_x100: i64 = pad_t * 100i64 + ri.to_i64() * row_h_x100
+            let by_x100: i64 = ry_x100 + (row_h_x100 - bar_h_x100) / 2i64
+            let bx_x100: i64 = pad_l * 100i64 + (s_pct.to_i64() * plot_w * 100i64) / 100i64
+            let bw_x100: i64 = (sp_pct.to_i64() * plot_w * 100i64) / 100i64
+            let draw_w_x100: i64 = if bw_x100 < 300i64 { 300i64 } else { bw_x100 }
+            let prog_w_x100: i64 = (draw_w_x100 * pr_pct.to_i64()) / 100i64
+            let col: str = chart_tone_css_var(row.tone)
+
+            // Row label
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 8i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, ry_x100 + row_h_x100 / 2i64 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_html_esc(mut out, row.label)
+            out.push("</text>")
+
+            // Subtle full-row background track
+            out.push("<rect x=\"")
+            push_chart_i64(mut out, pad_l)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, by_x100)
+            out.push("\" width=\"")
+            push_chart_i64(mut out, plot_w)
+            out.push("\" height=\"")
+            push_chart_x100(mut out, bar_h_x100)
+            out.push("\" rx=\"4\" fill=\"var(--ui-bg-elevated,#1c212e)\" fill-opacity=\"0.55\" />")
+
+            // Full schedule span bar (translucent) + progress overlay (solid)
+            out.push("<g class=\"fc-bar\" data-tip=\"")
+            push_chart_html_esc(mut out, row.label)
+            out.push(": ")
+            out.push_u64(pr_pct.to_u64())
+            out.push("%")
+            if row.detail.len() > 0u64 {
+                out.push(" · ")
+                push_chart_html_esc(mut out, row.detail)
+            }
+            out.push("\"><rect x=\"")
+            push_chart_x100(mut out, bx_x100)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, by_x100)
+            out.push("\" width=\"")
+            push_chart_x100(mut out, draw_w_x100)
+            out.push("\" height=\"")
+            push_chart_x100(mut out, bar_h_x100)
+            out.push("\" rx=\"4\" fill=\"")
+            out.push(col)
+            out.push("\" fill-opacity=\"0.28\" stroke=\"")
+            out.push(col)
+            out.push("\" stroke-width=\"1\"><title>")
+            push_chart_html_esc(mut out, row.label)
+            out.push(" (")
+            out.push_u64(pr_pct.to_u64())
+            out.push("%)</title></rect>")
+
+            if prog_w_x100 > 0i64 {
+                out.push("<rect x=\"")
+                push_chart_x100(mut out, bx_x100)
+                out.push("\" y=\"")
+                push_chart_x100(mut out, by_x100)
+                out.push("\" width=\"")
+                push_chart_x100(mut out, prog_w_x100)
+                out.push("\" height=\"")
+                push_chart_x100(mut out, bar_h_x100)
+                out.push("\" rx=\"4\" fill=\"")
+                out.push(col)
+                out.push("\" fill-opacity=\"0.92\" />")
+            }
+            out.push("</g>")
+            ri = ri + 1u64
+        }
+
+        // Dashed vertical Today marker line
+        let today: u32 = tl_clamp_100(self.today_pct)
+        let tx_x100: i64 = pad_l * 100i64 + (today.to_i64() * plot_w * 100i64) / 100i64
+        out.push("<line class=\"fc-tl-today\" x1=\"")
+        push_chart_x100(mut out, tx_x100)
+        out.push("\" y1=\"")
+        push_chart_i64(mut out, pad_t - 4i64)
+        out.push("\" x2=\"")
+        push_chart_x100(mut out, tx_x100)
+        out.push("\" y2=\"")
+        push_chart_i64(mut out, pad_t + plot_h + 2i64)
+        out.push("\" />")
+
+        out.push("</svg>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let rn: u64 = self.rows.len()
+        if rn == 0u64 { out.push("  (no data)\n"); return out }
+        let today_col: u64 = (tl_clamp_100(self.today_pct).to_u64() * 24u64) / 100u64
+        let ri: u64 = 0u64
+        while ri < rn {
+            let row: TimelineRow = self.rows[ri]
+            let s_pct: u32 = tl_clamp_100(row.start_pct)
+            let sp_pct: u32 = tl_clamp_span(s_pct, row.span_pct)
+            let pr_pct: u32 = tl_clamp_100(row.progress_pct)
+            let s_col: u64 = (s_pct.to_u64() * 24u64) / 100u64
+            let e_col: u64 = ((s_pct + sp_pct).to_u64() * 24u64) / 100u64
+            let p_col: u64 = s_col + (((e_col - s_col) * pr_pct.to_u64()) / 100u64)
+
+            out.push("  ")
+            out.push(row.label)
+            out.push("  [")
+            let c: u64 = 0u64
+            while c < 24u64 {
+                if c == today_col {
+                    out.push("│")
+                } else if c >= s_col && c < p_col {
+                    out.push(chart_tone_ansi_fg(row.tone))
+                    out.push("█")
+                    out.push(chart_ansi_reset())
+                } else if c >= s_col && c < e_col {
+                    out.push(chart_tone_ansi_fg(row.tone))
+                    out.push("░")
+                    out.push(chart_ansi_reset())
+                } else {
+                    out.push("·")
+                }
+                c = c + 1u64
+            }
+            out.push("] ")
+            out.push_u64(pr_pct.to_u64())
+            out.push("%")
+            if row.detail.len() > 0u64 {
+                out.push(" ")
+                out.push(chart_ansi_dim())
+                out.push(row.detail)
+                out.push(chart_ansi_reset())
+            }
+            out.push("\n")
+            ri = ri + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let today: u32 = tl_clamp_100(self.today_pct)
+        push_chart_ir_open(mut out, self.base, "timeline_chart")
+        out.push(",\"today_pct\":")
+        out.push_u64(today.to_u64())
+        out.push(",\"axis_labels\":[")
+        let an: u64 = self.axis_labels.len()
+        let ai: u64 = 0u64
+        while ai < an {
+            if ai > 0u64 { out.push_byte(44u8) }
+            out.push_byte(34u8)
+            push_chart_json_esc(mut out, self.axis_labels[ai])
+            out.push_byte(34u8)
+            ai = ai + 1u64
+        }
+        out.push("],\"rows\":[")
+        let rn: u64 = self.rows.len()
+        let ri: u64 = 0u64
+        while ri < rn {
+            let row: TimelineRow = self.rows[ri]
+            let s_pct: u32 = tl_clamp_100(row.start_pct)
+            let sp_pct: u32 = tl_clamp_span(s_pct, row.span_pct)
+            let pr_pct: u32 = tl_clamp_100(row.progress_pct)
+            if ri > 0u64 { out.push_byte(44u8) }
+            out.push("{\"id\":\"")
+            push_chart_json_esc(mut out, row.id)
+            out.push("\",\"label\":\"")
+            push_chart_json_esc(mut out, row.label)
+            out.push("\",\"start_pct\":")
+            out.push_u64(s_pct.to_u64())
+            out.push(",\"span_pct\":")
+            out.push_u64(sp_pct.to_u64())
+            out.push(",\"progress_pct\":")
+            out.push_u64(pr_pct.to_u64())
+            out.push(",\"tone\":\"")
+            out.push(chart_tone_name(row.tone))
+            out.push("\",\"detail\":\"")
+            push_chart_json_esc(mut out, row.detail)
+            out.push("\"}")
+            ri = ri + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

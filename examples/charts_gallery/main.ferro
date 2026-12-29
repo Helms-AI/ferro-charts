@@ -1,5 +1,5 @@
 // Ferro Charts — Standalone Precision Workstation Gallery CLI (100% Pure Ferro, Zero JS).
-// Supports: --mode html|tui|ir|audit, --theme ferro|ferro-light|obsidian|paper|helms|high-contrast, --out <path>.
+// Supports: --mode html|fragment|tui|ir|audit, --theme ferro|ferro-light|obsidian|paper|helms|high-contrast, --out <path>.
 namespace charts.gallery;
 
 @noinline
@@ -131,6 +131,49 @@ priv fn cg_heatmap() -> Heatmap {
 }
 
 @noinline
+priv fn cg_timeline() -> TimelineChart {
+    let base: ChartBase = ChartBase.new("gal-timeline", "Release & Milestone Schedule")
+        .with_subtitle("Q4 delivery tracks with live progress overlay")
+        .with_dimensions(560u32, 210u32)
+    let tl: TimelineChart = TimelineChart.new(base, 62u32)
+    tl.axis_labels.push("W1"); tl.axis_labels.push("W2")
+    tl.axis_labels.push("W3"); tl.axis_labels.push("W4")
+    tl.rows.push(TimelineRow { id: "t1", label: "Core IR", start_pct: 0u32, span_pct: 36u32, progress_pct: 100u32, tone: ChartTone.Success, detail: "Shipped" })
+    tl.rows.push(TimelineRow { id: "t2", label: "Charts v1", start_pct: 22u32, span_pct: 48u32, progress_pct: 85u32, tone: ChartTone.Accent, detail: "QA pass" })
+    tl.rows.push(TimelineRow { id: "t3", label: "Studio UI", start_pct: 46u32, span_pct: 40u32, progress_pct: 50u32, tone: ChartTone.Info, detail: "Active" })
+    tl.rows.push(TimelineRow { id: "t4", label: "v1.0 Cut", start_pct: 78u32, span_pct: 22u32, progress_pct: 10u32, tone: ChartTone.Warning, detail: "Planned" })
+    tl
+}
+
+@noinline
+priv fn cg_build_inner_sections() -> str {
+    let out: str = "<section class=\"gal-kpis\">\n"
+    out.push(cg_spark_cpu().render_svg_html())
+    out.push(cg_spark_iops().render_svg_html())
+    out.push(cg_spark_build().render_svg_html())
+    out.push("</section>\n<section class=\"gal-grid\">\n")
+    out.push(cg_line_chart().render_svg_html())
+    out.push(cg_bar_chart().render_svg_html())
+    out.push(cg_donut_chart().render_svg_html())
+    out.push("<div class=\"gal-stack\">")
+    out.push(cg_radial_gauge().render_svg_html())
+    out.push(cg_linear_gauge().render_svg_html())
+    out.push("</div>")
+    out.push(cg_treemap().render_svg_html())
+    out.push(cg_heatmap().render_svg_html())
+    out.push(cg_timeline().render_svg_html())
+    out.push("</section>\n")
+    out
+}
+
+@noinline
+priv fn cg_build_fragment() -> str {
+    let inner: str = "<style>.gal-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.gal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}.gal-stack{display:flex;flex-direction:column;gap:14px}</style>\n"
+    inner.push(cg_build_inner_sections())
+    render_charts_fragment_wrap(inner)
+}
+
+@noinline
 priv fn cg_build_html(theme_id: str) -> str {
     let out: str = "<!doctype html>\n<html lang=\"en\" data-ferro-theme=\""
     push_chart_html_esc(mut out, theme_id)
@@ -151,22 +194,9 @@ priv fn cg_build_html(theme_id: str) -> str {
     out.push(".gal-stack{display:flex;flex-direction:column;gap:14px}\n")
     out.push(emit_charts_css())
     out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
-    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · Pure SVG + CSS · Zero JS</span></header>\n")
-    out.push("<section class=\"gal-kpis\">\n")
-    out.push(cg_spark_cpu().render_svg_html())
-    out.push(cg_spark_iops().render_svg_html())
-    out.push(cg_spark_build().render_svg_html())
-    out.push("</section>\n<section class=\"gal-grid\">\n")
-    out.push(cg_line_chart().render_svg_html())
-    out.push(cg_bar_chart().render_svg_html())
-    out.push(cg_donut_chart().render_svg_html())
-    out.push("<div class=\"gal-stack\">")
-    out.push(cg_radial_gauge().render_svg_html())
-    out.push(cg_linear_gauge().render_svg_html())
-    out.push("</div>")
-    out.push(cg_treemap().render_svg_html())
-    out.push(cg_heatmap().render_svg_html())
-    out.push("</section>\n</main>\n</body>\n</html>\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 8 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push(cg_build_inner_sections())
+    out.push("</main>\n</body>\n</html>\n")
     out
 }
 
@@ -189,6 +219,8 @@ priv fn cg_build_tui() -> str {
     out.push(cg_treemap().render_tui_ansi())
     out.push("\n")
     out.push(cg_heatmap().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_timeline().render_tui_ansi())
     out
 }
 
@@ -210,6 +242,8 @@ priv fn cg_build_ir() -> str {
     out.push(cg_treemap().render_ir_json())
     out.push(",")
     out.push(cg_heatmap().render_ir_json())
+    out.push(",")
+    out.push(cg_timeline().render_ir_json())
     out.push("]}\n")
     out
 }
@@ -235,6 +269,7 @@ priv fn cg_run_audit() -> u8 {
     let tm: Treemap = cg_treemap()
     let hm: Heatmap = cg_heatmap()
     let lg: LinearGauge = cg_linear_gauge()
+    let tl: TimelineChart = cg_timeline()
 
     viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
     viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
@@ -244,16 +279,19 @@ priv fn cg_run_audit() -> u8 {
     viols = viols + cg_check_one(lg.render_svg_html(), lg.render_tui_ansi(), lg.render_ir_json())
     viols = viols + cg_check_one(tm.render_svg_html(), tm.render_tui_ansi(), tm.render_ir_json())
     viols = viols + cg_check_one(hm.render_svg_html(), hm.render_tui_ansi(), hm.render_ir_json())
+    viols = viols + cg_check_one(tl.render_svg_html(), tl.render_tui_ansi(), tl.render_ir_json())
 
     let html_dark: str = cg_build_html("ferro")
     let html_light: str = cg_build_html("ferro-light")
+    let frag: str = cg_build_fragment()
     if html_dark.contains("<script") { viols = viols + 1u64 }
     if html_light.contains("<script") { viols = viols + 1u64 }
+    if frag.contains("<script") || frag.contains("<!doctype") || !frag.contains("fc-fragment") { viols = viols + 1u64 }
 
     let ok: bool = viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"charts\":7,\"violations\":")
+    out.push(",\"charts\":8,\"violations\":")
     out.push_u64(viols)
     out.push("}\n")
     std.sys.Stdio.write_out(out)
@@ -289,6 +327,8 @@ pub fn main() -> u8 {
         cg_build_tui()
     } else if mode == "ir" {
         cg_build_ir()
+    } else if mode == "fragment" {
+        cg_build_fragment()
     } else {
         cg_build_html(theme_id)
     }

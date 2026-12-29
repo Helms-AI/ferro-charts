@@ -314,8 +314,11 @@ pub fn emit_charts_css() -> str {
     css.push(".fc-donut-leg{display:flex;flex-direction:column;gap:6px;flex:1;min-width:130px}\n")
     css.push(".fc-donut-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}\n")
     css.push(".fc-donut-pct{font-family:var(--ui-font-mono,ui-monospace,monospace);color:var(--ui-text-secondary,#a1adbf)}\n")
+    css.push(".fc-donut-center{fill:var(--ui-text-primary,#f1f5f9);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:15px;font-weight:700}\n")
     css.push(".fc-gauge-center{fill:var(--ui-text-primary,#f1f5f9);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:22px;font-weight:700}\n")
     css.push(".fc-gauge-lbl{fill:var(--ui-text-secondary,#a1adbf);font-size:11px}\n")
+    css.push(".fc-tl-today{stroke:var(--ui-accent,#dc2626);stroke-width:1.5;stroke-dasharray:4 3;fill:none}\n")
+    css.push(".fc-fragment{display:flex;flex-direction:column;gap:14px}\n")
     css.push(".fc-tm-lbl{fill:#ffffff;font-size:11px;font-weight:600;pointer-events:none}\n")
     css.push(".fc-tm-sz{fill:rgba(255,255,255,.82);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:10px;pointer-events:none}\n")
     css.push(".fc-hm-0{fill:var(--ui-bg-elevated,#1c212e);opacity:1}\n")
@@ -325,4 +328,14 @@ pub fn emit_charts_css() -> str {
     css.push("[data-tip]{position:relative}\n")
     css.push("[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:4px;background:var(--ui-bg-elevated,#1c212e);border:1px solid var(--ui-border-strong,#3e4860);color:var(--ui-text-primary,#f1f5f9);font:11px/1.2 var(--ui-font-mono,ui-monospace,monospace);white-space:nowrap;pointer-events:none;z-index:20}\n")
     css
+}
+
+@noinline
+pub fn render_charts_fragment_wrap(inner_html: str) -> str {
+    let out: str = "<style>\n"
+    out.push(emit_charts_css())
+    out.push("</style>\n<div class=\"fc-fragment\">\n")
+    out.push(inner_html)
+    out.push("</div>\n")
+    out
 }

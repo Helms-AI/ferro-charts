@@ -11,7 +11,8 @@
         "../../src/charts/donut_chart.ferro",
         "../../src/charts/gauges.ferro",
         "../../src/charts/treemap.ferro",
-        "../../src/charts/heatmap.ferro"
+        "../../src/charts/heatmap.ferro",
+        "../../src/charts/timeline.ferro"
       ],
       "link_flags": []
     },
@@ -25,7 +26,8 @@
         "../../src/charts/donut_chart.ferro",
         "../../src/charts/gauges.ferro",
         "../../src/charts/treemap.ferro",
-        "../../src/charts/heatmap.ferro"
+        "../../src/charts/heatmap.ferro",
+        "../../src/charts/timeline.ferro"
       ],
       "link_flags": []
     },
@@ -39,7 +41,8 @@
         "../../src/charts/donut_chart.ferro",
         "../../src/charts/gauges.ferro",
         "../../src/charts/treemap.ferro",
-        "../../src/charts/heatmap.ferro"
+        "../../src/charts/heatmap.ferro",
+        "../../src/charts/timeline.ferro"
       ],
       "link_flags": []
     },
@@ -53,7 +56,8 @@
         "../../src/charts/donut_chart.ferro",
         "../../src/charts/gauges.ferro",
         "../../src/charts/treemap.ferro",
-        "../../src/charts/heatmap.ferro"
+        "../../src/charts/heatmap.ferro",
+        "../../src/charts/timeline.ferro"
       ],
       "link_flags": []
     }
