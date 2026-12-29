@@ -14,6 +14,9 @@ Every visualization implements `ChartRenderer` (`render_svg_html`, `render_tui_a
 - **`Treemap`** (`src/charts/treemap.ferro`) — Deterministic recursive slice-and-dice proportional layout with exact fixed-point coordinates and 2px gutters (powers FerroDisk).
 - **`Heatmap`** (`src/charts/heatmap.ferro`) — 5-intensity-step matrix with row/column headers, scale legend, and tooltips.
 - **`TimelineChart`** (`src/charts/timeline.ferro`) — Pure SVG Gantt/schedule chart with rounded bars, progress overlay, dashed Today marker line, TUI schedule bars, and IR JSON.
+- **`ScatterChart`** (`src/charts/scatter_chart.ferro`) — Scatter & bubble chart with dashed quadrant median guides, translucent bubbles, and pure-CSS tooltips.
+- **`RadarChart`** (`src/charts/radar_chart.ferro`) — Spider/radar chart using a pure-integer unit-circle LUT (3–8 axes, zero `libm` trig) with concentric rings and multi-series overlays.
+- **`FunnelChart`** (`src/charts/funnel_chart.ferro`) — Centered symmetric SVG trapezoid conversion funnel with step-to-step `%` readouts.
 
 ## Verification & Gallery CLI
 

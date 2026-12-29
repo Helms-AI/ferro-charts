@@ -1,0 +1,206 @@
+// Ferro Charts — Conversion Funnel Chart (Symmetric SVG Trapezoids + TUI + IR JSON).
+namespace charts;
+
+pub struct FunnelStage {
+    pub label: str,
+    pub count: u64,
+    pub tone: ChartTone,
+}
+
+pub struct FunnelChart {
+    pub base: ChartBase,
+    pub stages: Vec<FunnelStage>,
+}
+
+pub fn FunnelChart.new(base: ChartBase) -> FunnelChart {
+    FunnelChart {
+        base: base,
+        stages: Vec.new(),
+    }
+}
+
+impl ChartRenderer for FunnelChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-funnel")
+
+        let n: u64 = self.stages.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let top_count: u64 = self.stages[0u64].count
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 480i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_x: i64 = 24i64
+        let pad_y: i64 = 12i64
+        let max_w: i64 = w - pad_x * 2i64 - 84i64
+        if max_w < 80i64 { max_w = 80i64 }
+        let cx_x100: i64 = (pad_x + max_w / 2i64) * 100i64
+        let usable_h: i64 = h - pad_y * 2i64
+        let row_h_x100: i64 = (usable_h * 100i64) / n.to_i64()
+        let gap_x100: i64 = 400i64
+        let trap_h_x100: i64 = if row_h_x100 > gap_x100 { row_h_x100 - gap_x100 } else { row_h_x100 }
+        let min_w_x100: i64 = (max_w * 18i64)
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        let i: u64 = 0u64
+        while i < n {
+            let st: FunnelStage = self.stages[i]
+            let w_top_x100: i64 = if top_count > 0u64 {
+                let raw: i64 = ((st.count * max_w.to_u64() * 100u64) / top_count).to_i64()
+                if raw < min_w_x100 { min_w_x100 } else { raw }
+            } else {
+                min_w_x100
+            }
+            let w_bot_x100: i64 = if i + 1u64 < n {
+                if top_count > 0u64 {
+                    let raw: i64 = ((self.stages[i + 1u64].count * max_w.to_u64() * 100u64) / top_count).to_i64()
+                    if raw < min_w_x100 { min_w_x100 } else { raw }
+                } else {
+                    min_w_x100
+                }
+            } else {
+                (w_top_x100 * 82i64) / 100i64
+            }
+
+            let y0_x100: i64 = pad_y * 100i64 + i.to_i64() * row_h_x100
+            let y1_x100: i64 = y0_x100 + trap_h_x100
+            let x_tl: i64 = cx_x100 - w_top_x100 / 2i64
+            let x_tr: i64 = cx_x100 + w_top_x100 / 2i64
+            let x_br: i64 = cx_x100 + w_bot_x100 / 2i64
+            let x_bl: i64 = cx_x100 - w_bot_x100 / 2i64
+            let col: str = chart_tone_css_var(st.tone)
+            let pct_top: u64 = if top_count > 0u64 { (st.count * 100u64) / top_count } else { 0u64 }
+
+            out.push("<g class=\"fc-tile\" data-tip=\"")
+            push_chart_html_esc(mut out, st.label)
+            out.push(": ")
+            out.push_u64(st.count)
+            out.push(" (")
+            out.push_u64(pct_top)
+            out.push("%)\"><polygon points=\"")
+            push_chart_x100(mut out, x_tl); out.push_byte(44u8); push_chart_x100(mut out, y0_x100); out.push_byte(32u8)
+            push_chart_x100(mut out, x_tr); out.push_byte(44u8); push_chart_x100(mut out, y0_x100); out.push_byte(32u8)
+            push_chart_x100(mut out, x_br); out.push_byte(44u8); push_chart_x100(mut out, y1_x100); out.push_byte(32u8)
+            push_chart_x100(mut out, x_bl); out.push_byte(44u8); push_chart_x100(mut out, y1_x100)
+            out.push("\" fill=\"")
+            out.push(col)
+            out.push("\" fill-opacity=\"0.86\"><title>")
+            push_chart_html_esc(mut out, st.label)
+            out.push(": ")
+            out.push_u64(st.count)
+            out.push("</title></polygon><text class=\"fc-funnel-lbl\" x=\"")
+            push_chart_x100(mut out, cx_x100)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, y0_x100 + trap_h_x100 / 2i64 + 350i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, st.label)
+            out.push(" · ")
+            out.push_u64(st.count)
+            out.push("</text></g>")
+
+            // Right-side conversion percentage readout
+            out.push("<text class=\"fc-funnel-conv\" x=\"")
+            push_chart_i64(mut out, w - 12i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, y0_x100 + trap_h_x100 / 2i64 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            if i == 0u64 {
+                out.push("100%")
+            } else {
+                let prev: u64 = self.stages[i - 1u64].count
+                let conv: u64 = if prev > 0u64 { (st.count * 100u64) / prev } else { 0u64 }
+                out.push("↓ ")
+                out.push_u64(conv)
+                out.push("%")
+            }
+            out.push("</text>")
+            i = i + 1u64
+        }
+
+        out.push("</svg>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.stages.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let top_count: u64 = self.stages[0u64].count
+        let i: u64 = 0u64
+        while i < n {
+            let st: FunnelStage = self.stages[i]
+            let pct: u64 = if top_count > 0u64 { (st.count * 100u64) / top_count } else { 0u64 }
+            let blocks: u64 = (pct * 24u64) / 100u64
+            let pad: u64 = (24u64 - blocks) / 2u64
+            out.push("  ")
+            let p: u64 = 0u64
+            while p < pad { out.push(" "); p = p + 1u64 }
+            out.push(chart_tone_ansi_fg(st.tone))
+            let b: u64 = 0u64
+            while b < blocks { out.push("█"); b = b + 1u64 }
+            if blocks == 0u64 { out.push("▏") }
+            out.push(chart_ansi_reset())
+            out.push("  ")
+            out.push(st.label)
+            out.push(" ")
+            out.push_u64(st.count)
+            out.push(" (")
+            out.push_u64(pct)
+            out.push("%)\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.stages.len()
+        let top_count: u64 = if n > 0u64 { self.stages[0u64].count } else { 0u64 }
+        push_chart_ir_open(mut out, self.base, "funnel_chart")
+        out.push(",\"top_count\":")
+        out.push_u64(top_count)
+        out.push(",\"stages\":[")
+        let i: u64 = 0u64
+        while i < n {
+            let st: FunnelStage = self.stages[i]
+            let pct_top_x100: u64 = if top_count > 0u64 { (st.count * 10000u64) / top_count } else { 0u64 }
+            let step_conv_x100: u64 = if i == 0u64 {
+                if top_count > 0u64 { 10000u64 } else { 0u64 }
+            } else {
+                let prev: u64 = self.stages[i - 1u64].count
+                if prev > 0u64 { (st.count * 10000u64) / prev } else { 0u64 }
+            }
+            if i > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\"")
+            push_chart_json_esc(mut out, st.label)
+            out.push("\",\"count\":")
+            out.push_u64(st.count)
+            out.push(",\"pct_of_top_x100\":")
+            out.push_u64(pct_top_x100)
+            out.push(",\"step_conv_x100\":")
+            out.push_u64(step_conv_x100)
+            out.push(",\"tone\":\"")
+            out.push(chart_tone_name(st.tone))
+            out.push("\"}")
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

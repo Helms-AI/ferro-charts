@@ -1,0 +1,299 @@
+// Ferro Charts — Scatter & Bubble Chart (SVG + TUI ASCII + IR JSON).
+// Zero JS, zero trig, exact fixed-point coordinates, dashed quadrant guides.
+namespace charts;
+
+pub struct ScatterPoint {
+    pub label: str,
+    pub x: i64,
+    pub y: i64,
+    pub radius: u32,
+    pub tone: ChartTone,
+}
+
+pub struct ScatterChart {
+    pub base: ChartBase,
+    pub x_label: str,
+    pub y_label: str,
+    pub points: Vec<ScatterPoint>,
+    pub show_quadrants: bool,
+}
+
+pub fn ScatterChart.new(base: ChartBase, x_label: str, y_label: str, show_quadrants: bool) -> ScatterChart {
+    ScatterChart {
+        base: base,
+        x_label: x_label,
+        y_label: y_label,
+        points: Vec.new(),
+        show_quadrants: show_quadrants,
+    }
+}
+
+priv fn sc_clamp_r(r: u32) -> u32 {
+    if r < 4u32 { 4u32 } else if r > 22u32 { 22u32 } else { r }
+}
+
+impl ChartRenderer for ScatterChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-scatter")
+
+        let n: u64 = self.points.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let xmin: i64 = self.points[0u64].x
+        let xmax: i64 = xmin
+        let ymin: i64 = self.points[0u64].y
+        let ymax: i64 = ymin
+        let i: u64 = 1u64
+        while i < n {
+            let px: i64 = self.points[i].x
+            let py: i64 = self.points[i].y
+            if px < xmin { xmin = px }
+            if px > xmax { xmax = px }
+            if py < ymin { ymin = py }
+            if py > ymax { ymax = py }
+            i = i + 1u64
+        }
+        if xmin == xmax { xmin = xmin - 10i64; xmax = xmax + 10i64 }
+        if ymin == ymax { ymin = ymin - 10i64; ymax = ymax + 10i64 }
+        let xspan: i64 = xmax - xmin
+        let yspan: i64 = ymax - ymin
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_l: i64 = 52i64
+        let pad_r: i64 = 20i64
+        let pad_t: i64 = 16i64
+        let pad_b: i64 = 34i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 24i64 { plot_w = 24i64 }
+        if plot_h < 24i64 { plot_h = 24i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Y & X gridlines + ticks (0..4)
+        let ti: i64 = 0i64
+        while ti <= 4i64 {
+            let gy_x100: i64 = (pad_t + plot_h) * 100i64 - (ti * plot_h * 100i64) / 4i64
+            let gx_x100: i64 = pad_l * 100i64 + (ti * plot_w * 100i64) / 4i64
+            if self.base.show_grid {
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_i64(mut out, pad_l)
+                out.push("\" y1=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" x2=\"")
+                push_chart_i64(mut out, pad_l + plot_w)
+                out.push("\" y2=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" />")
+            }
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 8i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, gy_x100 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_i64(mut out, ymin + (ti * yspan) / 4i64)
+            out.push("</text><text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, gx_x100)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, pad_t + plot_h + 14i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_i64(mut out, xmin + (ti * xspan) / 4i64)
+            out.push("</text>")
+            ti = ti + 1i64
+        }
+
+        // Dashed quadrant median guides
+        if self.show_quadrants {
+            let qx_x100: i64 = (pad_l + plot_w / 2i64) * 100i64
+            let qy_x100: i64 = (pad_t + plot_h / 2i64) * 100i64
+            out.push("<line class=\"fc-quadrant\" x1=\"")
+            push_chart_x100(mut out, qx_x100)
+            out.push("\" y1=\"")
+            push_chart_i64(mut out, pad_t)
+            out.push("\" x2=\"")
+            push_chart_x100(mut out, qx_x100)
+            out.push("\" y2=\"")
+            push_chart_i64(mut out, pad_t + plot_h)
+            out.push("\" /><line class=\"fc-quadrant\" x1=\"")
+            push_chart_i64(mut out, pad_l)
+            out.push("\" y1=\"")
+            push_chart_x100(mut out, qy_x100)
+            out.push("\" x2=\"")
+            push_chart_i64(mut out, pad_l + plot_w)
+            out.push("\" y2=\"")
+            push_chart_x100(mut out, qy_x100)
+            out.push("\" />")
+        }
+
+        // Axes & labels
+        out.push("<line class=\"fc-axis\" x1=\"")
+        push_chart_i64(mut out, pad_l)
+        out.push("\" y1=\"")
+        push_chart_i64(mut out, pad_t + plot_h)
+        out.push("\" x2=\"")
+        push_chart_i64(mut out, pad_l + plot_w)
+        out.push("\" y2=\"")
+        push_chart_i64(mut out, pad_t + plot_h)
+        out.push("\" /><line class=\"fc-axis\" x1=\"")
+        push_chart_i64(mut out, pad_l)
+        out.push("\" y1=\"")
+        push_chart_i64(mut out, pad_t)
+        out.push("\" x2=\"")
+        push_chart_i64(mut out, pad_l)
+        out.push("\" y2=\"")
+        push_chart_i64(mut out, pad_t + plot_h)
+        out.push("\" />")
+
+        if self.x_label.len() > 0u64 {
+            out.push("<text class=\"fc-val-lbl\" x=\"")
+            push_chart_i64(mut out, pad_l + plot_w / 2i64)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, h - 4i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.x_label)
+            out.push("</text>")
+        }
+        if self.y_label.len() > 0u64 {
+            out.push("<text class=\"fc-val-lbl\" x=\"12\" y=\"")
+            push_chart_i64(mut out, pad_t + plot_h / 2i64)
+            out.push("\" text-anchor=\"middle\" transform=\"rotate(-90 12 ")
+            push_chart_i64(mut out, pad_t + plot_h / 2i64)
+            out.push(")\">")
+            push_chart_html_esc(mut out, self.y_label)
+            out.push("</text>")
+        }
+
+        // Translucent bubbles with solid stroke rings + tooltips
+        let pi: u64 = 0u64
+        while pi < n {
+            let pt: ScatterPoint = self.points[pi]
+            let cx_x100: i64 = pad_l * 100i64 + ((pt.x - xmin) * plot_w * 100i64) / xspan
+            let cy_x100: i64 = (pad_t + plot_h) * 100i64 - ((pt.y - ymin) * plot_h * 100i64) / yspan
+            let r: u32 = sc_clamp_r(pt.radius)
+            let col: str = chart_tone_css_var(pt.tone)
+
+            out.push("<circle class=\"fc-pt\" cx=\"")
+            push_chart_x100(mut out, cx_x100)
+            out.push("\" cy=\"")
+            push_chart_x100(mut out, cy_x100)
+            out.push("\" r=\"")
+            out.push_u64(r.to_u64())
+            out.push("\" fill=\"")
+            out.push(col)
+            out.push("\" fill-opacity=\"0.32\" stroke=\"")
+            out.push(col)
+            out.push("\" stroke-width=\"2\" data-tip=\"")
+            push_chart_html_esc(mut out, pt.label)
+            out.push(" (")
+            push_chart_i64(mut out, pt.x)
+            out.push(", ")
+            push_chart_i64(mut out, pt.y)
+            out.push(")\"><title>")
+            push_chart_html_esc(mut out, pt.label)
+            out.push(": ")
+            push_chart_i64(mut out, pt.x)
+            out.push(", ")
+            push_chart_i64(mut out, pt.y)
+            out.push("</title></circle>")
+            pi = pi + 1u64
+        }
+
+        out.push("</svg>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.points.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let i: u64 = 0u64
+        while i < n {
+            let pt: ScatterPoint = self.points[i]
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(pt.tone))
+            out.push("●")
+            out.push(chart_ansi_reset())
+            out.push(" ")
+            out.push(pt.label)
+            out.push("  (")
+            push_chart_i64(mut out, pt.x)
+            out.push(", ")
+            push_chart_i64(mut out, pt.y)
+            out.push(")\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.points.len()
+        let xmin: i64 = if n > 0u64 { self.points[0u64].x } else { 0i64 }
+        let xmax: i64 = xmin
+        let ymin: i64 = if n > 0u64 { self.points[0u64].y } else { 0i64 }
+        let ymax: i64 = ymin
+        let i: u64 = 1u64
+        while i < n {
+            let px: i64 = self.points[i].x
+            let py: i64 = self.points[i].y
+            if px < xmin { xmin = px }
+            if px > xmax { xmax = px }
+            if py < ymin { ymin = py }
+            if py > ymax { ymax = py }
+            i = i + 1u64
+        }
+
+        push_chart_ir_open(mut out, self.base, "scatter_chart")
+        out.push(",\"x_label\":\"")
+        push_chart_json_esc(mut out, self.x_label)
+        out.push("\",\"y_label\":\"")
+        push_chart_json_esc(mut out, self.y_label)
+        out.push("\",\"show_quadrants\":")
+        out.push(if self.show_quadrants { "true" } else { "false" })
+        out.push(",\"x_min\":")
+        push_chart_i64(mut out, xmin)
+        out.push(",\"x_max\":")
+        push_chart_i64(mut out, xmax)
+        out.push(",\"y_min\":")
+        push_chart_i64(mut out, ymin)
+        out.push(",\"y_max\":")
+        push_chart_i64(mut out, ymax)
+        out.push(",\"points\":[")
+        let j: u64 = 0u64
+        while j < n {
+            let pt: ScatterPoint = self.points[j]
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\"")
+            push_chart_json_esc(mut out, pt.label)
+            out.push("\",\"x\":")
+            push_chart_i64(mut out, pt.x)
+            out.push(",\"y\":")
+            push_chart_i64(mut out, pt.y)
+            out.push(",\"radius\":")
+            out.push_u64(sc_clamp_r(pt.radius).to_u64())
+            out.push(",\"tone\":\"")
+            out.push(chart_tone_name(pt.tone))
+            out.push("\"}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

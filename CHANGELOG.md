@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 ### Added
+- `ScatterChart` / `BubbleChart` (`src/charts/scatter_chart.ferro`), `RadarChart` / `SpiderChart` (`src/charts/radar_chart.ferro`, pure-integer unit-circle LUT, zero `libm` trig), and `FunnelChart` (`src/charts/funnel_chart.ferro`) — expanding `@ferro/charts@1` to 11 pure-Ferro visualizations with `.gal-full` symmetric gallery layout.
 - `TimelineChart` / Gantt (`src/charts/timeline.ferro`): 8th pure-Ferro visualization with horizontal rounded schedule bars, progress overlay, dashed vertical Today marker line, pure-CSS tooltips, TUI ANSI schedule view, and RFC-8259 IR JSON.
 - Composable `--mode fragment` output in `examples/charts_gallery` and `render_charts_fragment_wrap` in `src/charts/base.ferro` (zero `<script>`, zero `<!doctype>`/`<body>` wrappers) for direct embedding inside host apps and `Ferro Forge Studio`.
 - Polished `DonutChart` center KPI typography (`.fc-donut-center` at `15px`) for generous ring breathing room across dark and light themes.

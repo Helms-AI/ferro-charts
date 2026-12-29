@@ -146,6 +146,52 @@ priv fn cg_timeline() -> TimelineChart {
 }
 
 @noinline
+priv fn cg_scatter() -> ScatterChart {
+    let base: ChartBase = ChartBase.new("gal-scatter", "Target Latency vs Binary Size")
+        .with_subtitle("Pure-Ferro native targets vs legacy host runtime")
+        .with_dimensions(520u32, 220u32)
+    let sc: ScatterChart = ScatterChart.new(base, "Binary Size (KB)", "Render Latency (us)", true)
+    sc.points.push(ScatterPoint { label: "Ferro WASM", x: 64i64, y: 11i64, radius: 7u32, tone: ChartTone.Accent })
+    sc.points.push(ScatterPoint { label: "Ferro macOS", x: 106i64, y: 14i64, radius: 9u32, tone: ChartTone.Success })
+    sc.points.push(ScatterPoint { label: "Ferro Linux", x: 114i64, y: 16i64, radius: 8u32, tone: ChartTone.Info })
+    sc.points.push(ScatterPoint { label: "Ferro Win64", x: 122i64, y: 19i64, radius: 8u32, tone: ChartTone.Info })
+    sc.points.push(ScatterPoint { label: "Legacy Host", x: 460i64, y: 92i64, radius: 14u32, tone: ChartTone.Warning })
+    sc
+}
+
+@noinline
+priv fn cg_radar() -> RadarChart {
+    let base: ChartBase = ChartBase.new("gal-radar", "Platform Capability Profile")
+        .with_subtitle("Ferro vs Electron across 6 engineering dimensions")
+        .with_dimensions(380u32, 260u32)
+    let rd: RadarChart = RadarChart.new(base)
+    rd.axes.push("Speed"); rd.axes.push("Memory"); rd.axes.push("Security")
+    rd.axes.push("Size"); rd.axes.push("Cross-OS"); rd.axes.push("DX")
+    let s1: RadarSeries = RadarSeries.new("Ferro", ChartTone.Accent)
+    s1.values.push(98u32); s1.values.push(96u32); s1.values.push(95u32)
+    s1.values.push(99u32); s1.values.push(92u32); s1.values.push(90u32)
+    let s2: RadarSeries = RadarSeries.new("Electron", ChartTone.Info)
+    s2.values.push(48u32); s2.values.push(28u32); s2.values.push(55u32)
+    s2.values.push(20u32); s2.values.push(88u32); s2.values.push(78u32)
+    rd.series.push(s1)
+    rd.series.push(s2)
+    rd
+}
+
+@noinline
+priv fn cg_funnel() -> FunnelChart {
+    let base: ChartBase = ChartBase.new("gal-funnel", "CI Verification Funnel")
+        .with_subtitle("Pull requests passing each automated quality gate")
+        .with_dimensions(480u32, 220u32)
+    let fn_c: FunnelChart = FunnelChart.new(base)
+    fn_c.stages.push(FunnelStage { label: "Opened", count: 1000u64, tone: ChartTone.Info })
+    fn_c.stages.push(FunnelStage { label: "Typechecked", count: 840u64, tone: ChartTone.Accent })
+    fn_c.stages.push(FunnelStage { label: "Tests Pass", count: 720u64, tone: ChartTone.Warning })
+    fn_c.stages.push(FunnelStage { label: "QA Merged", count: 650u64, tone: ChartTone.Success })
+    fn_c
+}
+
+@noinline
 priv fn cg_build_inner_sections() -> str {
     let out: str = "<section class=\"gal-kpis\">\n"
     out.push(cg_spark_cpu().render_svg_html())
@@ -159,16 +205,22 @@ priv fn cg_build_inner_sections() -> str {
     out.push(cg_radial_gauge().render_svg_html())
     out.push(cg_linear_gauge().render_svg_html())
     out.push("</div>")
+    out.push("<div class=\"gal-full\">")
     out.push(cg_treemap().render_svg_html())
+    out.push("</div>")
     out.push(cg_heatmap().render_svg_html())
+    out.push(cg_scatter().render_svg_html())
+    out.push(cg_radar().render_svg_html())
+    out.push(cg_funnel().render_svg_html())
+    out.push("<div class=\"gal-full\">")
     out.push(cg_timeline().render_svg_html())
-    out.push("</section>\n")
+    out.push("</div></section>\n")
     out
 }
 
 @noinline
 priv fn cg_build_fragment() -> str {
-    let inner: str = "<style>.gal-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.gal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}.gal-stack{display:flex;flex-direction:column;gap:14px}</style>\n"
+    let inner: str = "<style>.gal-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.gal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}.gal-stack{display:flex;flex-direction:column;gap:14px}.gal-full{grid-column:1 / -1}</style>\n"
     inner.push(cg_build_inner_sections())
     render_charts_fragment_wrap(inner)
 }
@@ -192,9 +244,10 @@ priv fn cg_build_html(theme_id: str) -> str {
     out.push(".gal-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}\n")
     out.push(".gal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}\n")
     out.push(".gal-stack{display:flex;flex-direction:column;gap:14px}\n")
+    out.push(".gal-full{grid-column:1 / -1}\n")
     out.push(emit_charts_css())
     out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
-    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 8 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 11 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
     out.push(cg_build_inner_sections())
     out.push("</main>\n</body>\n</html>\n")
     out
@@ -221,6 +274,12 @@ priv fn cg_build_tui() -> str {
     out.push(cg_heatmap().render_tui_ansi())
     out.push("\n")
     out.push(cg_timeline().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_scatter().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_radar().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_funnel().render_tui_ansi())
     out
 }
 
@@ -244,6 +303,12 @@ priv fn cg_build_ir() -> str {
     out.push(cg_heatmap().render_ir_json())
     out.push(",")
     out.push(cg_timeline().render_ir_json())
+    out.push(",")
+    out.push(cg_scatter().render_ir_json())
+    out.push(",")
+    out.push(cg_radar().render_ir_json())
+    out.push(",")
+    out.push(cg_funnel().render_ir_json())
     out.push("]}\n")
     out
 }
@@ -270,6 +335,9 @@ priv fn cg_run_audit() -> u8 {
     let hm: Heatmap = cg_heatmap()
     let lg: LinearGauge = cg_linear_gauge()
     let tl: TimelineChart = cg_timeline()
+    let sc: ScatterChart = cg_scatter()
+    let rd: RadarChart = cg_radar()
+    let fn_c: FunnelChart = cg_funnel()
 
     viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
     viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
@@ -280,6 +348,9 @@ priv fn cg_run_audit() -> u8 {
     viols = viols + cg_check_one(tm.render_svg_html(), tm.render_tui_ansi(), tm.render_ir_json())
     viols = viols + cg_check_one(hm.render_svg_html(), hm.render_tui_ansi(), hm.render_ir_json())
     viols = viols + cg_check_one(tl.render_svg_html(), tl.render_tui_ansi(), tl.render_ir_json())
+    viols = viols + cg_check_one(sc.render_svg_html(), sc.render_tui_ansi(), sc.render_ir_json())
+    viols = viols + cg_check_one(rd.render_svg_html(), rd.render_tui_ansi(), rd.render_ir_json())
+    viols = viols + cg_check_one(fn_c.render_svg_html(), fn_c.render_tui_ansi(), fn_c.render_ir_json())
 
     let html_dark: str = cg_build_html("ferro")
     let html_light: str = cg_build_html("ferro-light")
@@ -291,7 +362,7 @@ priv fn cg_run_audit() -> u8 {
     let ok: bool = viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"charts\":8,\"violations\":")
+    out.push(",\"charts\":11,\"violations\":")
     out.push_u64(viols)
     out.push("}\n")
     std.sys.Stdio.write_out(out)
