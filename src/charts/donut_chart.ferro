@@ -1,0 +1,195 @@
+// Ferro Charts — Donut Chart (Zero-Trig SVG stroke-dasharray Arcs + Tabular Legend).
+namespace charts;
+
+pub struct DonutSlice {
+    pub label: str,
+    pub value: u64,
+    pub tone: ChartTone,
+}
+
+pub struct DonutChart {
+    pub base: ChartBase,
+    pub slices: Vec<DonutSlice>,
+    pub center_value: str,
+    pub center_label: str,
+}
+
+pub fn DonutChart.new(base: ChartBase, center_value: str, center_label: str) -> DonutChart {
+    DonutChart {
+        base: base,
+        slices: Vec.new(),
+        center_value: center_value,
+        center_label: center_label,
+    }
+}
+
+impl ChartRenderer for DonutChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-donut")
+
+        let n: u64 = self.slices.len()
+        let total: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            total = total + self.slices[i].value
+            i = i + 1u64
+        }
+
+        // r = 56, circumference = 2 * pi * 56 = 351.858 -> x100 = 35186
+        let circ_x100: i64 = 35186i64
+
+        out.push("<div class=\"fc-donut-wrap\"><svg class=\"fc-svg\" style=\"width:160px;height:160px;flex-shrink:0\" viewBox=\"0 0 160 160\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\"><circle cx=\"80\" cy=\"80\" r=\"56\" fill=\"none\" stroke=\"var(--ui-bg-elevated,#1c212e)\" stroke-width=\"16\" />")
+
+        if total > 0u64 {
+            let acc_x100: i64 = 0i64
+            let si: u64 = 0u64
+            while si < n {
+                let v: u64 = self.slices[si].value
+                if v > 0u64 {
+                    let seg_x100: i64 = ((v * circ_x100.to_u64()) / total).to_i64()
+                    let gap_x100: i64 = if seg_x100 > 180i64 { 150i64 } else { 0i64 }
+                    let draw_x100: i64 = seg_x100 - gap_x100
+                    let rem_x100: i64 = circ_x100 - draw_x100
+                    let pct_x10: u64 = (v * 1000u64) / total
+
+                    out.push("<circle class=\"fc-arc\" cx=\"80\" cy=\"80\" r=\"56\" fill=\"none\" stroke=\"")
+                    out.push(chart_tone_css_var(self.slices[si].tone))
+                    out.push("\" stroke-width=\"16\" stroke-dasharray=\"")
+                    push_chart_x100(mut out, draw_x100)
+                    out.push(" ")
+                    push_chart_x100(mut out, rem_x100)
+                    out.push("\" stroke-dashoffset=\"")
+                    push_chart_x100(mut out, 0i64 - acc_x100)
+                    out.push("\" transform=\"rotate(-90 80 80)\" data-tip=\"")
+                    push_chart_html_esc(mut out, self.slices[si].label)
+                    out.push(": ")
+                    out.push_u64(pct_x10 / 10u64)
+                    out.push_byte(46u8)
+                    out.push_u64(pct_x10 % 10u64)
+                    out.push("%\"><title>")
+                    push_chart_html_esc(mut out, self.slices[si].label)
+                    out.push(": ")
+                    out.push_u64(v)
+                    out.push("</title></circle>")
+
+                    acc_x100 = acc_x100 + seg_x100
+                }
+                si = si + 1u64
+            }
+        }
+
+        if self.center_value.len() > 0u64 {
+            out.push("<text class=\"fc-gauge-center\" x=\"80\" y=\"79\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.center_value)
+            out.push("</text>")
+        }
+        if self.center_label.len() > 0u64 {
+            out.push("<text class=\"fc-gauge-lbl\" x=\"80\" y=\"96\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.center_label)
+            out.push("</text>")
+        }
+        out.push("</svg>")
+
+        if self.base.show_legend && n > 0u64 {
+            out.push("<div class=\"fc-donut-leg\">")
+            let li: u64 = 0u64
+            while li < n {
+                let pct_x10: u64 = if total > 0u64 { (self.slices[li].value * 1000u64) / total } else { 0u64 }
+                out.push("<div class=\"fc-donut-row\"><span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:")
+                out.push(chart_tone_css_var(self.slices[li].tone))
+                out.push("\"></span>")
+                push_chart_html_esc(mut out, self.slices[li].label)
+                out.push("</span><span class=\"fc-donut-pct\">")
+                out.push_u64(pct_x10 / 10u64)
+                out.push_byte(46u8)
+                out.push_u64(pct_x10 % 10u64)
+                out.push("%</span></div>")
+                li = li + 1u64
+            }
+            out.push("</div>")
+        }
+
+        out.push("</div>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.slices.len()
+        let total: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n { total = total + self.slices[i].value; i = i + 1u64 }
+        if self.center_value.len() > 0u64 {
+            out.push("  ")
+            out.push(chart_ansi_bold())
+            out.push(self.center_value)
+            out.push(chart_ansi_reset())
+            if self.center_label.len() > 0u64 {
+                out.push(" (")
+                out.push(self.center_label)
+                out.push(")")
+            }
+            out.push("\n")
+        }
+        let j: u64 = 0u64
+        while j < n {
+            let pct: u64 = if total > 0u64 { (self.slices[j].value * 100u64) / total } else { 0u64 }
+            let blocks: u64 = (pct * 20u64) / 100u64
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(self.slices[j].tone))
+            let k: u64 = 0u64
+            while k < blocks { out.push("█"); k = k + 1u64 }
+            if blocks == 0u64 { out.push("▏") }
+            out.push(chart_ansi_reset())
+            out.push(" ")
+            out.push(self.slices[j].label)
+            out.push(" ")
+            out.push_u64(pct)
+            out.push("%\n")
+            j = j + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.slices.len()
+        let total: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n { total = total + self.slices[i].value; i = i + 1u64 }
+
+        push_chart_ir_open(mut out, self.base, "donut_chart")
+        out.push(",\"total\":")
+        out.push_u64(total)
+        out.push(",\"center_value\":\"")
+        push_chart_json_esc(mut out, self.center_value)
+        out.push("\",\"center_label\":\"")
+        push_chart_json_esc(mut out, self.center_label)
+        out.push("\",\"slices\":[")
+        let j: u64 = 0u64
+        while j < n {
+            let pct_x100: u64 = if total > 0u64 { (self.slices[j].value * 10000u64) / total } else { 0u64 }
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\"")
+            push_chart_json_esc(mut out, self.slices[j].label)
+            out.push("\",\"value\":")
+            out.push_u64(self.slices[j].value)
+            out.push(",\"pct_x100\":")
+            out.push_u64(pct_x100)
+            out.push(",\"tone\":\"")
+            out.push(chart_tone_name(self.slices[j].tone))
+            out.push("\"}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

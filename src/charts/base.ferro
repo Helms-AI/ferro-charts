@@ -1,0 +1,328 @@
+// Ferro Charts — Base Chart Engine, Precision Workstation Tokens & Escapers.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero unsafe, Zero libm.
+namespace charts;
+
+@derive(Copy)
+pub enum ChartTone { Accent, Info, Success, Warning, Danger, Muted }
+
+@derive(Copy)
+pub enum ChartSize { Sm, Md, Lg }
+
+pub struct ChartBase {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub aria_label: str,
+    pub width: u32,
+    pub height: u32,
+    pub show_legend: bool,
+    pub show_grid: bool,
+    pub compact: bool,
+}
+
+pub fn ChartBase.new(id: str, title: str) -> ChartBase {
+    ChartBase {
+        id: id,
+        title: title,
+        subtitle: "",
+        aria_label: title,
+        width: 520u32,
+        height: 220u32,
+        show_legend: true,
+        show_grid: true,
+        compact: false,
+    }
+}
+
+impl ChartBase {
+    pub fn with_subtitle(self, subtitle: str) -> ChartBase {
+        ChartBase {
+            id: self.id, title: self.title, subtitle: subtitle,
+            aria_label: self.aria_label, width: self.width, height: self.height,
+            show_legend: self.show_legend, show_grid: self.show_grid, compact: self.compact,
+        }
+    }
+
+    pub fn with_aria_label(self, aria: str) -> ChartBase {
+        ChartBase {
+            id: self.id, title: self.title, subtitle: self.subtitle,
+            aria_label: aria, width: self.width, height: self.height,
+            show_legend: self.show_legend, show_grid: self.show_grid, compact: self.compact,
+        }
+    }
+
+    pub fn with_size(self, size: ChartSize) -> ChartBase {
+        let w: u32 = match size { .Sm => 320u32, .Md => 520u32, .Lg => 760u32 }
+        let h: u32 = match size { .Sm => 160u32, .Md => 220u32, .Lg => 300u32 }
+        ChartBase {
+            id: self.id, title: self.title, subtitle: self.subtitle,
+            aria_label: self.aria_label, width: w, height: h,
+            show_legend: self.show_legend, show_grid: self.show_grid, compact: self.compact,
+        }
+    }
+
+    pub fn with_dimensions(self, width: u32, height: u32) -> ChartBase {
+        ChartBase {
+            id: self.id, title: self.title, subtitle: self.subtitle,
+            aria_label: self.aria_label, width: width, height: height,
+            show_legend: self.show_legend, show_grid: self.show_grid, compact: self.compact,
+        }
+    }
+
+    pub fn with_legend(self, on: bool) -> ChartBase {
+        ChartBase {
+            id: self.id, title: self.title, subtitle: self.subtitle,
+            aria_label: self.aria_label, width: self.width, height: self.height,
+            show_legend: on, show_grid: self.show_grid, compact: self.compact,
+        }
+    }
+
+    pub fn with_grid(self, on: bool) -> ChartBase {
+        ChartBase {
+            id: self.id, title: self.title, subtitle: self.subtitle,
+            aria_label: self.aria_label, width: self.width, height: self.height,
+            show_legend: self.show_legend, show_grid: on, compact: self.compact,
+        }
+    }
+
+    pub fn with_compact(self, on: bool) -> ChartBase {
+        ChartBase {
+            id: self.id, title: self.title, subtitle: self.subtitle,
+            aria_label: self.aria_label, width: self.width, height: self.height,
+            show_legend: self.show_legend, show_grid: self.show_grid, compact: on,
+        }
+    }
+}
+
+pub trait ChartRenderer {
+    fn render_svg_html(self) -> str
+    fn render_tui_ansi(self) -> str
+    fn render_ir_json(self) -> str
+}
+
+pub fn render_chart_svg_html<T: ChartRenderer>(chart: T) -> str { chart.render_svg_html() }
+pub fn render_chart_tui_ansi<T: ChartRenderer>(chart: T) -> str { chart.render_tui_ansi() }
+pub fn render_chart_ir_json<T: ChartRenderer>(chart: T) -> str { chart.render_ir_json() }
+
+// ---- Semantic Tone Resolution ----
+
+pub fn chart_tone_css_var(t: ChartTone) -> str {
+    match t {
+        .Accent => "var(--ui-accent,#dc2626)",
+        .Info => "var(--ui-info,#38bdf8)",
+        .Success => "var(--ui-success,#22c55e)",
+        .Warning => "var(--ui-warning,#f59e0b)",
+        .Danger => "var(--ui-danger,#ef4444)",
+        .Muted => "var(--ui-text-muted,#7c879b)",
+    }
+}
+
+pub fn chart_tone_name(t: ChartTone) -> str {
+    match t {
+        .Accent => "accent",
+        .Info => "info",
+        .Success => "success",
+        .Warning => "warning",
+        .Danger => "danger",
+        .Muted => "muted",
+    }
+}
+
+pub fn chart_tone_ansi_fg(t: ChartTone) -> str {
+    match t {
+        .Accent => "\x1b[31m",
+        .Info => "\x1b[36m",
+        .Success => "\x1b[32m",
+        .Warning => "\x1b[33m",
+        .Danger => "\x1b[91m",
+        .Muted => "\x1b[90m",
+    }
+}
+
+pub fn chart_ansi_reset() -> str { "\x1b[0m" }
+pub fn chart_ansi_bold() -> str { "\x1b[1m" }
+pub fn chart_ansi_dim() -> str { "\x1b[2m" }
+
+// ---- Escapers & Fixed-Point Integer Formatters ----
+
+@noinline
+priv fn push_chart_esc_impl(mut out: str, s: str, is_json: bool) {
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = s.byte(i)
+        if is_json {
+            if b == 34u8 { out.push("\\\"") }
+            else if b == 92u8 { out.push("\\\\") }
+            else if b == 10u8 { out.push("\\n") }
+            else if b == 13u8 { out.push("\\r") }
+            else if b == 9u8 { out.push("\\t") }
+            else if b < 32u8 { out.push(" ") }
+            else { out.push_byte(b) }
+        } else {
+            if b == 60u8 { out.push("&lt;") }
+            else if b == 62u8 { out.push("&gt;") }
+            else if b == 38u8 { out.push("&amp;") }
+            else if b == 34u8 { out.push("&quot;") }
+            else if b == 39u8 { out.push("&#39;") }
+            else { out.push_byte(b) }
+        }
+        i = i + 1u64
+    }
+}
+
+@noinline
+pub fn push_chart_html_esc(mut out: str, s: str) { push_chart_esc_impl(mut out, s, false) }
+
+@noinline
+pub fn push_chart_json_esc(mut out: str, s: str) { push_chart_esc_impl(mut out, s, true) }
+
+@noinline
+pub fn push_chart_i64(mut out: str, v: i64) {
+    if v < 0i64 {
+        out.push_byte(45u8)
+        let mag: u64 = (0i64 - v).to_u64()
+        out.push_u64(mag)
+    } else {
+        out.push_u64(v.to_u64())
+    }
+}
+
+// Formats an integer scaled by 100 (e.g. 12345 -> "123.45", 12000 -> "120", -50 -> "-0.5").
+@noinline
+pub fn push_chart_x100(mut out: str, v: i64) {
+    let neg: bool = v < 0i64
+    let mag: u64 = if neg { (0i64 - v).to_u64() } else { v.to_u64() }
+    if neg && mag > 0u64 { out.push_byte(45u8) }
+    let whole: u64 = mag / 100u64
+    let frac: u64 = mag % 100u64
+    out.push_u64(whole)
+    if frac > 0u64 {
+        out.push_byte(46u8)
+        let d1: u64 = frac / 10u64
+        let d2: u64 = frac % 10u64
+        out.push_byte((48u64 + d1).to_u8())
+        if d2 > 0u64 {
+            out.push_byte((48u64 + d2).to_u8())
+        }
+    }
+}
+
+// ---- Shared Card, TUI & IR Helpers ----
+
+@noinline
+pub fn push_chart_card_open(mut out: str, base: ChartBase, kind_cls: str) {
+    out.push("<figure class=\"fc-card ")
+    out.push(kind_cls)
+    if base.compact { out.push(" fc-compact") }
+    out.push("\" id=\"")
+    push_chart_html_esc(mut out, base.id)
+    out.push("\" role=\"figure\" aria-label=\"")
+    push_chart_html_esc(mut out, if base.aria_label.len() > 0u64 { base.aria_label } else { base.title })
+    out.push("\">")
+    if base.title.len() > 0u64 || base.subtitle.len() > 0u64 {
+        out.push("<figcaption class=\"fc-hdr\"><div class=\"fc-hdr-text\">")
+        if base.title.len() > 0u64 {
+            out.push("<div class=\"fc-title\">")
+            push_chart_html_esc(mut out, base.title)
+            out.push("</div>")
+        }
+        if base.subtitle.len() > 0u64 {
+            out.push("<div class=\"fc-sub\">")
+            push_chart_html_esc(mut out, base.subtitle)
+            out.push("</div>")
+        }
+        out.push("</div></figcaption>")
+    }
+}
+
+@noinline
+pub fn push_chart_card_close(mut out: str) {
+    out.push("</figure>")
+}
+
+@noinline
+pub fn push_chart_ir_open(mut out: str, base: ChartBase, kind: str) {
+    out.push("{\"schema_version\":1,\"kind\":\"")
+    out.push(kind)
+    out.push("\",\"id\":\"")
+    push_chart_json_esc(mut out, base.id)
+    out.push("\",\"title\":\"")
+    push_chart_json_esc(mut out, base.title)
+    out.push("\",\"subtitle\":\"")
+    push_chart_json_esc(mut out, base.subtitle)
+    out.push("\",\"width\":")
+    out.push_u64(base.width.to_u64())
+    out.push(",\"height\":")
+    out.push_u64(base.height.to_u64())
+}
+
+@noinline
+pub fn push_chart_tui_header(mut out: str, base: ChartBase) {
+    out.push(chart_ansi_bold())
+    out.push(base.title)
+    out.push(chart_ansi_reset())
+    if base.subtitle.len() > 0u64 {
+        out.push(" ")
+        out.push(chart_ansi_dim())
+        out.push("· ")
+        out.push(base.subtitle)
+        out.push(chart_ansi_reset())
+    }
+    out.push("\n")
+}
+
+pub fn chart_spark_glyph(level: u64) -> str {
+    if level == 0u64 { "▁" }
+    else if level == 1u64 { "▂" }
+    else if level == 2u64 { "▃" }
+    else if level == 3u64 { "▄" }
+    else if level == 4u64 { "▅" }
+    else if level == 5u64 { "▆" }
+    else if level == 6u64 { "▇" }
+    else { "█" }
+}
+
+// ---- Precision Workstation Shared Stylesheet (ZERO <script>) ----
+
+@noinline
+pub fn emit_charts_css() -> str {
+    let css: str = ""
+    css.push(".fc-card{margin:0;padding:14px 16px;background:var(--ui-bg-surface,#131720);border:1px solid var(--ui-border-subtle,#272e3f);border-radius:var(--ui-radius-md,8px);color:var(--ui-text-primary,#f1f5f9);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:10px;position:relative;box-sizing:border-box}\n")
+    css.push(".fc-card:focus-within{border-color:var(--ui-accent,#dc2626)}\n")
+    css.push(".fc-card.fc-compact{padding:10px 12px;gap:6px}\n")
+    css.push(".fc-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:8px}\n")
+    css.push(".fc-title{font-size:13px;font-weight:600;color:var(--ui-text-primary,#f1f5f9);line-height:1.3}\n")
+    css.push(".fc-sub{font-size:11px;color:var(--ui-text-secondary,#a1adbf);margin-top:2px}\n")
+    css.push(".fc-svg{width:100%;height:auto;display:block;overflow:visible}\n")
+    css.push(".fc-grid{stroke:var(--ui-border-subtle,#272e3f);stroke-width:1;stroke-dasharray:3 3;fill:none}\n")
+    css.push(".fc-axis{stroke:var(--ui-border-strong,#3e4860);stroke-width:1;fill:none}\n")
+    css.push(".fc-tick{fill:var(--ui-text-muted,#7c879b);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:10px}\n")
+    css.push(".fc-val-lbl{fill:var(--ui-text-secondary,#a1adbf);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:10px;font-weight:500}\n")
+    css.push(".fc-empty{padding:24px 12px;text-align:center;font-size:12px;color:var(--ui-text-muted,#7c879b);border:1px dashed var(--ui-border-subtle,#272e3f);border-radius:var(--ui-radius-sm,4px)}\n")
+    css.push(".fc-legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11px;color:var(--ui-text-secondary,#a1adbf)}\n")
+    css.push(".fc-leg-item{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}\n")
+    css.push(".fc-leg-dot{width:8px;height:8px;border-radius:2px;display:inline-block;flex-shrink:0}\n")
+    css.push(".fc-pt,.fc-bar,.fc-tile,.fc-cell,.fc-arc{transition:opacity .12s ease,filter .12s ease;cursor:default}\n")
+    css.push(".fc-pt:hover,.fc-bar:hover,.fc-tile:hover,.fc-cell:hover,.fc-arc:hover{filter:brightness(1.18);opacity:1}\n")
+    css.push(".fc-spark-row{display:flex;align-items:center;justify-content:space-between;gap:12px}\n")
+    css.push(".fc-spark-meta{display:flex;flex-direction:column;gap:2px;min-width:96px}\n")
+    css.push(".fc-spark-lbl{font-size:11px;color:var(--ui-text-secondary,#a1adbf)}\n")
+    css.push(".fc-spark-val{font-size:20px;font-weight:700;font-family:var(--ui-font-mono,ui-monospace,monospace);line-height:1.15}\n")
+    css.push(".fc-spark-delta{font-size:11px;font-family:var(--ui-font-mono,ui-monospace,monospace);color:var(--ui-text-muted,#7c879b)}\n")
+    css.push(".fc-donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}\n")
+    css.push(".fc-donut-leg{display:flex;flex-direction:column;gap:6px;flex:1;min-width:130px}\n")
+    css.push(".fc-donut-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}\n")
+    css.push(".fc-donut-pct{font-family:var(--ui-font-mono,ui-monospace,monospace);color:var(--ui-text-secondary,#a1adbf)}\n")
+    css.push(".fc-gauge-center{fill:var(--ui-text-primary,#f1f5f9);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:22px;font-weight:700}\n")
+    css.push(".fc-gauge-lbl{fill:var(--ui-text-secondary,#a1adbf);font-size:11px}\n")
+    css.push(".fc-tm-lbl{fill:#ffffff;font-size:11px;font-weight:600;pointer-events:none}\n")
+    css.push(".fc-tm-sz{fill:rgba(255,255,255,.82);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:10px;pointer-events:none}\n")
+    css.push(".fc-hm-0{fill:var(--ui-bg-elevated,#1c212e);opacity:1}\n")
+    css.push(".fc-hm-1{opacity:.25}.fc-hm-2{opacity:.48}.fc-hm-3{opacity:.74}.fc-hm-4{opacity:1}\n")
+    css.push(".fc-hm-scale{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:10px;color:var(--ui-text-muted,#7c879b)}\n")
+    css.push(".fc-hm-swatch{width:10px;height:10px;border-radius:2px;display:inline-block}\n")
+    css.push("[data-tip]{position:relative}\n")
+    css.push("[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:4px;background:var(--ui-bg-elevated,#1c212e);border:1px solid var(--ui-border-strong,#3e4860);color:var(--ui-text-primary,#f1f5f9);font:11px/1.2 var(--ui-font-mono,ui-monospace,monospace);white-space:nowrap;pointer-events:none;z-index:20}\n")
+    css
+}

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "targets": {
+    "macos-arm64": {
+      "sources": [
+        "../../src/charts/version.ferro",
+        "../../src/charts/base.ferro",
+        "../../src/charts/sparkline.ferro",
+        "../../src/charts/line_chart.ferro",
+        "../../src/charts/bar_chart.ferro",
+        "../../src/charts/donut_chart.ferro",
+        "../../src/charts/gauges.ferro",
+        "../../src/charts/treemap.ferro",
+        "../../src/charts/heatmap.ferro"
+      ],
+      "link_flags": []
+    },
+    "linux-x86_64": {
+      "sources": [
+        "../../src/charts/version.ferro",
+        "../../src/charts/base.ferro",
+        "../../src/charts/sparkline.ferro",
+        "../../src/charts/line_chart.ferro",
+        "../../src/charts/bar_chart.ferro",
+        "../../src/charts/donut_chart.ferro",
+        "../../src/charts/gauges.ferro",
+        "../../src/charts/treemap.ferro",
+        "../../src/charts/heatmap.ferro"
+      ],
+      "link_flags": []
+    },
+    "linux-aarch64": {
+      "sources": [
+        "../../src/charts/version.ferro",
+        "../../src/charts/base.ferro",
+        "../../src/charts/sparkline.ferro",
+        "../../src/charts/line_chart.ferro",
+        "../../src/charts/bar_chart.ferro",
+        "../../src/charts/donut_chart.ferro",
+        "../../src/charts/gauges.ferro",
+        "../../src/charts/treemap.ferro",
+        "../../src/charts/heatmap.ferro"
+      ],
+      "link_flags": []
+    },
+    "windows-x86_64": {
+      "sources": [
+        "../../src/charts/version.ferro",
+        "../../src/charts/base.ferro",
+        "../../src/charts/sparkline.ferro",
+        "../../src/charts/line_chart.ferro",
+        "../../src/charts/bar_chart.ferro",
+        "../../src/charts/donut_chart.ferro",
+        "../../src/charts/gauges.ferro",
+        "../../src/charts/treemap.ferro",
+        "../../src/charts/heatmap.ferro"
+      ],
+      "link_flags": []
+    }
+  }
+}

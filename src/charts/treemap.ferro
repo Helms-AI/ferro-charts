@@ -1,0 +1,270 @@
+// Ferro Charts — Deterministic Recursive Slice-and-Dice Proportional Treemap.
+// Powers FerroDisk storage maps with exact x100 sub-pixel layout, 2px gutters, zero trig.
+namespace charts;
+
+pub struct TreemapItem {
+    pub id: str,
+    pub label: str,
+    pub size_label: str,
+    pub weight: u64,
+    pub tone: ChartTone,
+}
+
+pub struct TreemapRect {
+    pub id: str,
+    pub label: str,
+    pub size_label: str,
+    pub weight: u64,
+    pub tone: ChartTone,
+    pub x_x100: i64,
+    pub y_x100: i64,
+    pub w_x100: i64,
+    pub h_x100: i64,
+}
+
+pub struct Treemap {
+    pub base: ChartBase,
+    pub items: Vec<TreemapItem>,
+}
+
+pub fn Treemap.new(base: ChartBase) -> Treemap {
+    Treemap {
+        base: base,
+        items: Vec.new(),
+    }
+}
+
+priv fn tm_slice_range(
+    items: Vec<TreemapItem>,
+    start: u64,
+    end: u64,
+    x: i64,
+    y: i64,
+    w: i64,
+    h: i64,
+    mut out: Vec<TreemapRect>,
+) {
+    if start >= end || w <= 0i64 || h <= 0i64 { return }
+    let count: u64 = end - start
+    if count == 1u64 {
+        let it: TreemapItem = items[start]
+        let gx: i64 = x + 100i64
+        let gy: i64 = y + 100i64
+        let gw: i64 = if w > 200i64 { w - 200i64 } else { w }
+        let gh: i64 = if h > 200i64 { h - 200i64 } else { h }
+        out.push(TreemapRect {
+            id: it.id,
+            label: it.label,
+            size_label: it.size_label,
+            weight: it.weight,
+            tone: it.tone,
+            x_x100: gx,
+            y_x100: gy,
+            w_x100: gw,
+            h_x100: gh,
+        })
+        return
+    }
+
+    let total: u64 = 0u64
+    let i: u64 = start
+    while i < end {
+        let wt: u64 = if items[i].weight > 0u64 { items[i].weight } else { 1u64 }
+        total = total + wt
+        i = i + 1u64
+    }
+
+    // Partition into two balanced halves by cumulative weight
+    let half: u64 = total / 2u64
+    let acc: u64 = 0u64
+    let mid: u64 = start + 1u64
+    let j: u64 = start
+    while j < end - 1u64 {
+        let wt: u64 = if items[j].weight > 0u64 { items[j].weight } else { 1u64 }
+        acc = acc + wt
+        mid = j + 1u64
+        if acc >= half { break }
+        j = j + 1u64
+    }
+
+    if w >= h {
+        let w1: i64 = ((acc * w.to_u64()) / total).to_i64()
+        let w2: i64 = w - w1
+        tm_slice_range(items, start, mid, x, y, w1, h, mut out)
+        tm_slice_range(items, mid, end, x + w1, y, w2, h, mut out)
+    } else {
+        let h1: i64 = ((acc * h.to_u64()) / total).to_i64()
+        let h2: i64 = h - h1
+        tm_slice_range(items, start, mid, x, y, w, h1, mut out)
+        tm_slice_range(items, mid, end, x, y + h1, w, h2, mut out)
+    }
+}
+
+@noinline
+pub fn compute_treemap_layout(items: Vec<TreemapItem>, width: u32, height: u32) -> Vec<TreemapRect> {
+    let rects: Vec<TreemapRect> = Vec.new()
+    let n: u64 = items.len()
+    if n == 0u64 { return rects }
+    let w_x100: i64 = (if width > 0u32 { width.to_i64() } else { 520i64 }) * 100i64
+    let h_x100: i64 = (if height > 0u32 { height.to_i64() } else { 220i64 }) * 100i64
+    tm_slice_range(items, 0u64, n, 0i64, 0i64, w_x100, h_x100, mut rects)
+    rects
+}
+
+impl ChartRenderer for Treemap {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-treemap")
+
+        let n: u64 = self.items.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let w: u32 = if self.base.width > 0u32 { self.base.width } else { 520u32 }
+        let h: u32 = if self.base.height > 0u32 { self.base.height } else { 220u32 }
+        let rects: Vec<TreemapRect> = compute_treemap_layout(self.items.clone(), w, h)
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        out.push_u64(w.to_u64())
+        out.push(" ")
+        out.push_u64(h.to_u64())
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        let i: u64 = 0u64
+        while i < rects.len() {
+            let r: TreemapRect = rects[i]
+            out.push("<g class=\"fc-tile\" data-tip=\"")
+            push_chart_html_esc(mut out, r.label)
+            if r.size_label.len() > 0u64 {
+                out.push(" · ")
+                push_chart_html_esc(mut out, r.size_label)
+            }
+            out.push("\"><rect x=\"")
+            push_chart_x100(mut out, r.x_x100)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, r.y_x100)
+            out.push("\" width=\"")
+            push_chart_x100(mut out, r.w_x100)
+            out.push("\" height=\"")
+            push_chart_x100(mut out, r.h_x100)
+            out.push("\" rx=\"4\" fill=\"")
+            out.push(chart_tone_css_var(r.tone))
+            out.push("\" fill-opacity=\"0.86\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1\"><title>")
+            push_chart_html_esc(mut out, r.label)
+            if r.size_label.len() > 0u64 {
+                out.push(" (")
+                push_chart_html_esc(mut out, r.size_label)
+                out.push(")")
+            }
+            out.push("</title></rect>")
+
+            // Render text only when tile has comfortable room
+            if r.w_x100 >= 6400i64 && r.h_x100 >= 2800i64 {
+                out.push("<text class=\"fc-tm-lbl\" x=\"")
+                push_chart_x100(mut out, r.x_x100 + 800i64)
+                out.push("\" y=\"")
+                push_chart_x100(mut out, r.y_x100 + 1800i64)
+                out.push("\">")
+                push_chart_html_esc(mut out, r.label)
+                out.push("</text>")
+                if r.size_label.len() > 0u64 && r.h_x100 >= 4400i64 {
+                    out.push("<text class=\"fc-tm-sz\" x=\"")
+                    push_chart_x100(mut out, r.x_x100 + 800i64)
+                    out.push("\" y=\"")
+                    push_chart_x100(mut out, r.y_x100 + 3400i64)
+                    out.push("\">")
+                    push_chart_html_esc(mut out, r.size_label)
+                    out.push("</text>")
+                }
+            }
+            out.push("</g>")
+            i = i + 1u64
+        }
+
+        out.push("</svg>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.items.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let total: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n { total = total + self.items[i].weight; i = i + 1u64 }
+        if total == 0u64 { total = 1u64 }
+        let j: u64 = 0u64
+        while j < n {
+            let pct: u64 = (self.items[j].weight * 100u64) / total
+            let blocks: u64 = (pct * 24u64) / 100u64
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(self.items[j].tone))
+            let k: u64 = 0u64
+            while k < blocks { out.push("█"); k = k + 1u64 }
+            if blocks == 0u64 { out.push("▏") }
+            out.push(chart_ansi_reset())
+            out.push(" ")
+            out.push(self.items[j].label)
+            if self.items[j].size_label.len() > 0u64 {
+                out.push(" [")
+                out.push(self.items[j].size_label)
+                out.push("]")
+            }
+            out.push("\n")
+            j = j + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let w: u32 = if self.base.width > 0u32 { self.base.width } else { 520u32 }
+        let h: u32 = if self.base.height > 0u32 { self.base.height } else { 220u32 }
+        let rects: Vec<TreemapRect> = compute_treemap_layout(self.items.clone(), w, h)
+        let total: u64 = 0u64
+        let ti: u64 = 0u64
+        while ti < self.items.len() { total = total + self.items[ti].weight; ti = ti + 1u64 }
+
+        push_chart_ir_open(mut out, self.base, "treemap")
+        out.push(",\"total_weight\":")
+        out.push_u64(total)
+        out.push(",\"rects\":[")
+        let i: u64 = 0u64
+        while i < rects.len() {
+            let r: TreemapRect = rects[i]
+            if i > 0u64 { out.push_byte(44u8) }
+            out.push("{\"id\":\"")
+            push_chart_json_esc(mut out, r.id)
+            out.push("\",\"label\":\"")
+            push_chart_json_esc(mut out, r.label)
+            out.push("\",\"size_label\":\"")
+            push_chart_json_esc(mut out, r.size_label)
+            out.push("\",\"weight\":")
+            out.push_u64(r.weight)
+            out.push(",\"tone\":\"")
+            out.push(chart_tone_name(r.tone))
+            out.push("\",\"x\":")
+            push_chart_x100(mut out, r.x_x100)
+            out.push(",\"y\":")
+            push_chart_x100(mut out, r.y_x100)
+            out.push(",\"w\":")
+            push_chart_x100(mut out, r.w_x100)
+            out.push(",\"h\":")
+            push_chart_x100(mut out, r.h_x100)
+            out.push("}")
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}
