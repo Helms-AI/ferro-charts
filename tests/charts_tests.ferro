@@ -123,6 +123,20 @@ priv fn make_sample_heatmap() -> Heatmap {
     hm
 }
 
+priv fn make_sample_timeline() -> TimelineChart {
+    let base: ChartBase = ChartBase.new("tl-rel", "Release Roadmap")
+        .with_subtitle("Compiler, UI & Charts milestones")
+        .with_dimensions(560u32, 220u32)
+    let tl: TimelineChart = TimelineChart.new(base, 62u32)
+    tl.axis_labels.push("W1"); tl.axis_labels.push("W2")
+    tl.axis_labels.push("W3"); tl.axis_labels.push("W4")
+    tl.rows.push(TimelineRow { id: "r1", label: "Core IR", start_pct: 0u32, span_pct: 35u32, progress_pct: 100u32, tone: ChartTone.Success, detail: "Merged" })
+    tl.rows.push(TimelineRow { id: "r2", label: "Charts v1", start_pct: 25u32, span_pct: 45u32, progress_pct: 80u32, tone: ChartTone.Accent, detail: "In QA" })
+    tl.rows.push(TimelineRow { id: "r3", label: "Studio UI", start_pct: 50u32, span_pct: 40u32, progress_pct: 45u32, tone: ChartTone.Info, detail: "Active" })
+    tl.rows.push(TimelineRow { id: "r4", label: "Release", start_pct: 80u32, span_pct: 20u32, progress_pct: 0u32, tone: ChartTone.Muted, detail: "Planned" })
+    tl
+}
+
 test "ch_01_base_css_and_escapers" {
     let css: str = emit_charts_css()
     assert css.contains("--ui-accent")
@@ -263,6 +277,7 @@ test "ch_05_donut_chart_and_zero_total" {
     assert svg.contains("18.4 MB")
     assert svg.contains("Total RSS")
     assert svg.contains("Arena")
+    assert svg.contains("fc-donut-center")
     assert !svg.contains("<script")
 
     let tui: str = dc.render_tui_ansi()
@@ -382,7 +397,7 @@ test "ch_08_heatmap_matrix_and_xss" {
     assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
 }
 
-test "ch_09_full_7_chart_dashboard_perf_gate" {
+test "ch_09_full_8_chart_dashboard_perf_gate" {
     let sp: Sparkline = make_sample_sparkline()
     let lc: LineChart = make_sample_line_chart()
     let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
@@ -390,6 +405,7 @@ test "ch_09_full_7_chart_dashboard_perf_gate" {
     let rg: RadialGauge = make_sample_radial_gauge()
     let tm: Treemap = make_sample_treemap()
     let hm: Heatmap = make_sample_heatmap()
+    let tl: TimelineChart = make_sample_timeline()
 
     // Warmup
     let w: u64 = 0u64
@@ -401,6 +417,7 @@ test "ch_09_full_7_chart_dashboard_perf_gate" {
         let _5: str = rg.render_svg_html()
         let _6: str = tm.render_svg_html()
         let _7: str = hm.render_svg_html()
+        let _8: str = tl.render_svg_html()
         w = w + 1u64
     }
 
@@ -417,7 +434,8 @@ test "ch_09_full_7_chart_dashboard_perf_gate" {
             let a5: str = rg.render_svg_html()
             let a6: str = tm.render_svg_html()
             let a7: str = hm.render_svg_html()
-            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64
+            let a8: str = tl.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64
             k = k + 1u64
         }
         let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
@@ -428,6 +446,57 @@ test "ch_09_full_7_chart_dashboard_perf_gate" {
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
     let gate_ns: u64 = if is_ci { 50000u64 } else { 25000u64 }
-    std.sys.Stdio.write_out("ch_09 7-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    std.sys.Stdio.write_out("ch_09 8-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
+}
+
+test "ch_10_timeline_gantt_svg_tui_ir_clamping_and_xss" {
+    let tl: TimelineChart = make_sample_timeline()
+    let svg: str = render_chart_svg_html(tl)
+    assert svg.contains("<svg")
+    assert svg.contains("Release Roadmap")
+    assert svg.contains("Core IR")
+    assert svg.contains("Charts v1")
+    assert svg.contains("fc-tl-today")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(tl)
+    assert tui.contains("Release Roadmap")
+    assert tui.contains("Core IR")
+    assert tui.contains("│")
+
+    let ir: str = render_chart_ir_json(tl)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"timeline_chart\"")
+    assert ir.contains("\"today_pct\":62")
+
+    // Adversarial: clamping start_pct/span_pct/progress_pct > 100 + XSS escaping + empty rows
+    let tl_adv: TimelineChart = TimelineChart.new(ChartBase.new("tl-adv", "<script>x</script>"), 150u32)
+    tl_adv.axis_labels.push("<b>Q1</b>")
+    tl_adv.rows.push(TimelineRow { id: "o1", label: "<img onerror=1>", start_pct: 90u32, span_pct: 40u32, progress_pct: 140u32, tone: ChartTone.Warning, detail: "\"quoted\"" })
+    let svg_a: str = tl_adv.render_svg_html()
+    assert !svg_a.contains("<script>")
+    assert !svg_a.contains("<img ")
+    assert svg_a.contains("&lt;script&gt;x&lt;/script&gt;")
+    let ir_a: str = tl_adv.render_ir_json()
+    assert ir_a.contains("\"today_pct\":100")
+    assert ir_a.contains("\"span_pct\":10")
+    assert ir_a.contains("\"progress_pct\":100")
+
+    let tl_empty: TimelineChart = TimelineChart.new(ChartBase.new("tl-empty", "Empty"), 0u32)
+    assert tl_empty.render_svg_html().contains("No data")
+}
+
+test "ch_11_fragment_wrap_zero_script_and_no_doctype" {
+    let body: str = make_sample_sparkline().render_svg_html()
+    body.push(make_sample_timeline().render_svg_html())
+    let frag: str = render_charts_fragment_wrap(body)
+    assert frag.contains("<style>")
+    assert frag.contains("fc-fragment")
+    assert frag.contains("fc-donut-center")
+    assert !frag.contains("<!doctype")
+    assert !frag.contains("<html")
+    assert !frag.contains("<body")
+    assert !frag.contains("<script")
 }

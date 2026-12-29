@@ -13,6 +13,7 @@ Every visualization implements `ChartRenderer` (`render_svg_html`, `render_tui_a
 - **`RadialGauge` & `LinearGauge`** (`src/charts/gauges.ferro`) — 270-degree SVG arc gauge with threshold color bands plus BulletGraph / LinearGauge with target marker.
 - **`Treemap`** (`src/charts/treemap.ferro`) — Deterministic recursive slice-and-dice proportional layout with exact fixed-point coordinates and 2px gutters (powers FerroDisk).
 - **`Heatmap`** (`src/charts/heatmap.ferro`) — 5-intensity-step matrix with row/column headers, scale legend, and tooltips.
+- **`TimelineChart`** (`src/charts/timeline.ferro`) — Pure SVG Gantt/schedule chart with rounded bars, progress overlay, dashed Today marker line, TUI schedule bars, and IR JSON.
 
 ## Verification & Gallery CLI
 
@@ -21,6 +22,7 @@ ferro check --json .
 CI=true ferro test .
 ferro build --plugger examples/charts_gallery/plugger.lock examples/charts_gallery/main.ferro -o /tmp/ferro-charts-gallery
 /tmp/ferro-charts-gallery --mode audit
+/tmp/ferro-charts-gallery --mode fragment --out /tmp/charts-fragment.html
 /tmp/ferro-charts-gallery --mode html --theme ferro --out /tmp/charts-dark.html
 /tmp/ferro-charts-gallery --mode html --theme ferro-light --out /tmp/charts-light.html
 /tmp/ferro-charts-gallery --mode tui
