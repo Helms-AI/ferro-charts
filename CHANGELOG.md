@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 ### Added
+- `StackedBarChart` (`src/charts/stacked_bar_chart.ferro`, 100%-normalized & absolute stacked columns + `data-feed-out="chart.stack"`) and `ParallelCoordsChart` (`src/charts/parallel_coords_chart.ferro`, multi-axis normalized polylines) — expanding `@ferro/charts@1` from 21 → 23 pure-Ferro enterprise visualizations.
 - `HistogramChart` (`src/charts/histogram_chart.ferro`, contiguous bins + dashed Mean & p95 markers) and `ChordChart` (`src/charts/chord_chart.ferro`, quadratic Bézier chords + pure-integer LUT + `data-feed-out="chart.chord"`) plus distinct 6-tone `PolarAreaChart` palette — expanding `@ferro/charts@1` from 19 → 21 pure-Ferro enterprise visualizations.
 - `AreaRangeChart` (`src/charts/area_range_chart.ferro`), `PolarAreaChart` (`src/charts/polar_area_chart.ferro`, zero-`libm` integer LUT + `data-feed-out="chart.polar"`), and `src/charts/export.ferro` (RFC-4180 formula-safe CSV + standalone `<svg xmlns>` serializer + `--mode csv` CLI) — expanding `@ferro/charts@1` from 17 → 19 pure-Ferro enterprise visualizations.
 - `BoxPlotChart` (`src/charts/boxplot_chart.ferro`), `BulletChart` (`src/charts/bullet_chart.ferro`), and `SunburstChart` (`src/charts/sunburst_chart.ferro`, 2-ring concentric hierarchy with `[data-feed-out="chart.segment"]` / `data-feed-value` reactive hooks) — expanding `@ferro/charts@1` from 14 → 17 pure-Ferro enterprise visualizations.
