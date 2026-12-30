@@ -1,0 +1,116 @@
+// Ferro Charts — 360-Degree Dual-Track Circular Telemetry Ring Gauge (Zero-libm).
+namespace charts;
+
+pub struct CircularGauge {
+    pub base: ChartBase,
+    pub value: u32,
+    pub max_value: u32,
+    pub secondary_pct: u32,
+    pub tone: ChartTone,
+    pub sub_label: str,
+}
+
+pub fn CircularGauge.new(
+    base: ChartBase,
+    value: u32,
+    max_value: u32,
+    secondary_pct: u32,
+    tone: ChartTone,
+    sub_label: str,
+) -> CircularGauge {
+    CircularGauge {
+        base: base,
+        value: value,
+        max_value: max_value,
+        secondary_pct: secondary_pct,
+        tone: tone,
+        sub_label: sub_label,
+    }
+}
+
+impl ChartRenderer for CircularGauge {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-circular-gauge")
+
+        let safe_max: u64 = if self.max_value > 0u32 { self.max_value.to_u64() } else { 100u64 }
+        let clamped: u64 = if self.value.to_u64() > safe_max { safe_max } else { self.value.to_u64() }
+        let pct: u64 = (clamped * 100u64) / safe_max
+        let sec: u64 = if self.secondary_pct > 100u32 { 100u64 } else { self.secondary_pct.to_u64() }
+
+        // Outer r=60 (circ=37699), Inner r=45 (circ=28274)
+        let c_out: i64 = 37699i64
+        let c_in: i64 = 28274i64
+        let d_out: i64 = ((pct * c_out.to_u64()) / 100u64).to_i64()
+        let d_in: i64 = ((sec * c_in.to_u64()) / 100u64).to_i64()
+        let col: str = chart_tone_css_var(self.tone)
+
+        out.push("<svg class=\"fc-svg\" style=\"max-width:184px;margin:0 auto\" viewBox=\"0 0 180 180\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Outer & inner tracks
+        out.push("<circle cx=\"90\" cy=\"90\" r=\"60\" fill=\"none\" stroke=\"var(--ui-bg-elevated,#1c212e)\" stroke-width=\"12\" />")
+        out.push("<circle cx=\"90\" cy=\"90\" r=\"45\" fill=\"none\" stroke=\"var(--ui-bg-elevated,#1c212e)\" stroke-width=\"6\" />")
+
+        // Active outer primary 360-deg ring
+        out.push("<circle class=\"fc-arc\" cx=\"90\" cy=\"90\" r=\"60\" fill=\"none\" stroke=\"")
+        out.push(col)
+        out.push("\" stroke-width=\"12\" stroke-linecap=\"round\" stroke-dasharray=\"")
+        push_chart_x100(mut out, d_out); out.push(" "); push_chart_x100(mut out, c_out - d_out)
+        out.push("\" transform=\"rotate(-90 90 90)\" data-tip=\"Primary: ")
+        out.push_u64(pct); out.push("%\"><title>Primary: "); out.push_u64(pct); out.push("%</title></circle>")
+
+        // Active inner secondary ring
+        out.push("<circle class=\"fc-arc\" cx=\"90\" cy=\"90\" r=\"45\" fill=\"none\" stroke=\"var(--ui-success,#22c55e)\" stroke-opacity=\"0.78\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-dasharray=\"")
+        push_chart_x100(mut out, d_in); out.push(" "); push_chart_x100(mut out, c_in - d_in)
+        out.push("\" transform=\"rotate(-90 90 90)\" data-tip=\"Secondary: ")
+        out.push_u64(sec); out.push("%\"><title>Secondary: "); out.push_u64(sec); out.push("%</title></circle>")
+
+        // Center readout
+        out.push("<text class=\"fc-gauge-center\" x=\"90\" y=\"92\" text-anchor=\"middle\">")
+        out.push_u64(pct); out.push("%</text>")
+        if self.sub_label.len() > 0u64 {
+            out.push("<text class=\"fc-gauge-lbl\" x=\"90\" y=\"109\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.sub_label)
+            out.push("</text>")
+        }
+        out.push("</svg>")
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let safe_max: u64 = if self.max_value > 0u32 { self.max_value.to_u64() } else { 100u64 }
+        let clamped: u64 = if self.value.to_u64() > safe_max { safe_max } else { self.value.to_u64() }
+        let pct: u64 = (clamped * 100u64) / safe_max
+        let sec: u64 = if self.secondary_pct > 100u32 { 100u64 } else { self.secondary_pct.to_u64() }
+        out.push("  Primary: "); out.push(chart_tone_ansi_fg(self.tone))
+        out.push_u64(pct); out.push("%"); out.push(chart_ansi_reset())
+        out.push("  Secondary: "); out.push_u64(sec); out.push("%")
+        if self.sub_label.len() > 0u64 { out.push(" ("); out.push(self.sub_label); out.push(")") }
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let safe_max: u64 = if self.max_value > 0u32 { self.max_value.to_u64() } else { 100u64 }
+        let clamped: u64 = if self.value.to_u64() > safe_max { safe_max } else { self.value.to_u64() }
+        let pct: u64 = (clamped * 100u64) / safe_max
+        let sec: u64 = if self.secondary_pct > 100u32 { 100u64 } else { self.secondary_pct.to_u64() }
+        push_chart_ir_open(mut out, self.base, "circular_gauge")
+        out.push(",\"pct\":"); out.push_u64(pct)
+        out.push(",\"secondary_pct\":"); out.push_u64(sec)
+        out.push(",\"tone\":\""); out.push(chart_tone_name(self.tone))
+        out.push("\",\"sub_label\":\""); push_chart_json_esc(mut out, self.sub_label)
+        out.push("\"}")
+        out
+    }
+}

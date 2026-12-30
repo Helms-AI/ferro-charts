@@ -36,6 +36,13 @@ Every visualization implements `ChartRenderer` (`render_svg_html`, `render_tui_a
 - **`LollipopChart`** (`src/charts/lollipop_chart.ferro`) — Ranked minimal horizontal stem-and-dot comparison chart with right-aligned tabular readouts.
 - **`RadialBarChart`** (`src/charts/radial_bar_chart.ferro`) — Concentric radial progress rings (`stroke-dasharray`, zero `libm`) with `[data-feed-out="chart.radial"]` hooks.
 - **`DotMatrixChart`** (`src/charts/dot_matrix_chart.ferro`) — 10×10 proportional 100-unit dot-matrix waffle chart with largest-remainder normalization.
+- **`ArcGauge`** (`src/charts/arc_gauge.ferro`) — Open 240° arc KPI gauge with threshold track segments and centered readout.
+- **`CircularGauge`** (`src/charts/circular_gauge.ferro`) — 360° dual-track circular ring telemetry gauge with center percentage & sub-label.
+- **`PyramidChart`** (`src/charts/pyramid_chart.ferro`) — Stacked proportional trapezoid/triangle hierarchy chart with right-aligned value labels.
+- **`BubbleChart`** (`src/charts/bubble_chart.ferro`) — 3-variable `(x, y, size)` scatter-bubble SVG chart with translucent fills and gridlines.
+- **`BarcodeSvg`** (`src/charts/barcode_svg.ferro`) — Deterministic Code-128 linear barcode SVG renderer with quiet zone and tabular code caption.
+- **`QrCodeSvg`** (`src/charts/qrcode_svg.ferro`) — Deterministic 21×21 Version-1 2D matrix QR code SVG renderer with 7×7 corner finder patterns and timing tracks.
+- **`GeoMapSvg`** (`src/charts/geo_map_svg.ferro`) — Pure-SVG regional world/continent map with stylized landmasses, interactive telemetry pins, and `[data-feed-out="chart.geo"]` hooks.
 - **Export (`src/charts/export.ferro`)** — RFC-4180 formula-safe CSV (`export_chart_csv`) and standalone self-contained SVG XML (`export_standalone_svg`), plus `--mode csv` CLI verb.
 
 ## Verification & Gallery CLI

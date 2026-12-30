@@ -35,7 +35,14 @@
         "../../src/charts/dumbbell_chart.ferro",
         "../../src/charts/lollipop_chart.ferro",
         "../../src/charts/radial_bar_chart.ferro",
-        "../../src/charts/dot_matrix_chart.ferro"
+        "../../src/charts/dot_matrix_chart.ferro",
+        "../../src/charts/arc_gauge.ferro",
+        "../../src/charts/circular_gauge.ferro",
+        "../../src/charts/pyramid_chart.ferro",
+        "../../src/charts/bubble_chart.ferro",
+        "../../src/charts/barcode_svg.ferro",
+        "../../src/charts/qrcode_svg.ferro",
+        "../../src/charts/geo_map_svg.ferro"
       ],
       "link_flags": []
     },
@@ -73,7 +80,14 @@
         "../../src/charts/dumbbell_chart.ferro",
         "../../src/charts/lollipop_chart.ferro",
         "../../src/charts/radial_bar_chart.ferro",
-        "../../src/charts/dot_matrix_chart.ferro"
+        "../../src/charts/dot_matrix_chart.ferro",
+        "../../src/charts/arc_gauge.ferro",
+        "../../src/charts/circular_gauge.ferro",
+        "../../src/charts/pyramid_chart.ferro",
+        "../../src/charts/bubble_chart.ferro",
+        "../../src/charts/barcode_svg.ferro",
+        "../../src/charts/qrcode_svg.ferro",
+        "../../src/charts/geo_map_svg.ferro"
       ],
       "link_flags": []
     },
@@ -111,7 +125,14 @@
         "../../src/charts/dumbbell_chart.ferro",
         "../../src/charts/lollipop_chart.ferro",
         "../../src/charts/radial_bar_chart.ferro",
-        "../../src/charts/dot_matrix_chart.ferro"
+        "../../src/charts/dot_matrix_chart.ferro",
+        "../../src/charts/arc_gauge.ferro",
+        "../../src/charts/circular_gauge.ferro",
+        "../../src/charts/pyramid_chart.ferro",
+        "../../src/charts/bubble_chart.ferro",
+        "../../src/charts/barcode_svg.ferro",
+        "../../src/charts/qrcode_svg.ferro",
+        "../../src/charts/geo_map_svg.ferro"
       ],
       "link_flags": []
     },
@@ -149,7 +170,14 @@
         "../../src/charts/dumbbell_chart.ferro",
         "../../src/charts/lollipop_chart.ferro",
         "../../src/charts/radial_bar_chart.ferro",
-        "../../src/charts/dot_matrix_chart.ferro"
+        "../../src/charts/dot_matrix_chart.ferro",
+        "../../src/charts/arc_gauge.ferro",
+        "../../src/charts/circular_gauge.ferro",
+        "../../src/charts/pyramid_chart.ferro",
+        "../../src/charts/bubble_chart.ferro",
+        "../../src/charts/barcode_svg.ferro",
+        "../../src/charts/qrcode_svg.ferro",
+        "../../src/charts/geo_map_svg.ferro"
       ],
       "link_flags": []
     }

@@ -490,6 +490,77 @@ priv fn cg_dot_matrix() -> DotMatrixChart {
 }
 
 @noinline
+priv fn cg_arc_gauge() -> ArcGauge {
+    let base: ChartBase = ChartBase.new("gal-arc-gauge", "Core Saturation Arc")
+        .with_subtitle("240-deg open arc KPI with threshold bands")
+        .with_dimensions(240u32, 200u32)
+    ArcGauge.new(base, 68u32, 100u32, 65u32, 85u32, "%", "Load")
+}
+
+@noinline
+priv fn cg_circular_gauge() -> CircularGauge {
+    let base: ChartBase = ChartBase.new("gal-circ-gauge", "Throughput Ring Gauge")
+        .with_subtitle("360-deg dual-track telemetry ring")
+        .with_dimensions(240u32, 200u32)
+    CircularGauge.new(base, 84u32, 100u32, 72u32, ChartTone.Info, "SLA Met")
+}
+
+@noinline
+priv fn cg_pyramid() -> PyramidChart {
+    let base: ChartBase = ChartBase.new("gal-pyramid", "Storage Tier Hierarchy")
+        .with_subtitle("Proportional hot-to-cold capacity tiers (GB)")
+        .with_dimensions(480u32, 220u32)
+    let py: PyramidChart = PyramidChart.new(base, "GB")
+    py.tiers.push(PyramidTier { label: "L1 SRAM", value: 120u64, tone: ChartTone.Accent })
+    py.tiers.push(PyramidTier { label: "NVMe Hot", value: 340u64, tone: ChartTone.Info })
+    py.tiers.push(PyramidTier { label: "SSD Warm", value: 620u64, tone: ChartTone.Success })
+    py.tiers.push(PyramidTier { label: "Object Cold", value: 1120u64, tone: ChartTone.Muted })
+    py
+}
+
+@noinline
+priv fn cg_bubble() -> BubbleChart {
+    let base: ChartBase = ChartBase.new("gal-bubble", "Cluster Node Matrix")
+        .with_subtitle("Throughput vs Latency sized by Memory (GB)")
+        .with_dimensions(520u32, 220u32)
+    let bb: BubbleChart = BubbleChart.new(base, "Throughput (k/s)", "Latency (ms)", "GB")
+    bb.bubbles.push(BubbleDatum { label: "edge-us1", x: 42i64, y: 12i64, size: 16u64, tone: ChartTone.Success })
+    bb.bubbles.push(BubbleDatum { label: "edge-eu1", x: 68i64, y: 19i64, size: 32u64, tone: ChartTone.Info })
+    bb.bubbles.push(BubbleDatum { label: "core-ap1", x: 95i64, y: 28i64, size: 64u64, tone: ChartTone.Accent })
+    bb.bubbles.push(BubbleDatum { label: "batch-01", x: 24i64, y: 44i64, size: 48u64, tone: ChartTone.Warning })
+    bb
+}
+
+@noinline
+priv fn cg_barcode() -> BarcodeSvg {
+    let base: ChartBase = ChartBase.new("gal-barcode", "Artifact Checksum Barcode")
+        .with_subtitle("Deterministic Code-128 linear vector")
+        .with_dimensions(380u32, 130u32)
+    BarcodeSvg.new(base, "FERRO-020-A94F", "Verified Build Tag", ChartTone.Accent)
+}
+
+@noinline
+priv fn cg_qrcode() -> QrCodeSvg {
+    let base: ChartBase = ChartBase.new("gal-qrcode", "Release Manifest QR")
+        .with_subtitle("Deterministic 21x21 Version-1 vector matrix")
+        .with_dimensions(240u32, 220u32)
+    QrCodeSvg.new(base, "ferro://charts/v1/manifest", "Scan Manifest", ChartTone.Info)
+}
+
+@noinline
+priv fn cg_geomap() -> GeoMapSvg {
+    let base: ChartBase = ChartBase.new("gal-geomap", "Global Edge PoP Topology")
+        .with_subtitle("Pure-SVG regional map with live telemetry pins")
+        .with_dimensions(560u32, 250u32)
+    let gm: GeoMapSvg = GeoMapSvg.new(base)
+    gm.pins.push(GeoPin { id: "us-w", label: "US-West", x_pct: 17u32, y_pct: 38u32, metric: "11 ms", tone: ChartTone.Success })
+    gm.pins.push(GeoPin { id: "us-e", label: "US-East", x_pct: 27u32, y_pct: 39u32, metric: "14 ms", tone: ChartTone.Info })
+    gm.pins.push(GeoPin { id: "eu-c", label: "EU-Central", x_pct: 52u32, y_pct: 31u32, metric: "16 ms", tone: ChartTone.Accent })
+    gm.pins.push(GeoPin { id: "ap-t", label: "AP-Tokyo", x_pct: 83u32, y_pct: 40u32, metric: "19 ms", tone: ChartTone.Warning })
+    gm
+}
+
+@noinline
 priv fn cg_build_csv() -> str {
     let hdrs: Vec<str> = Vec.new()
     hdrs.push("Chart"); hdrs.push("Series"); hdrs.push("Value"); hdrs.push("Unit")
@@ -543,7 +614,15 @@ priv fn cg_build_inner_sections() -> str {
     out.push(cg_lollipop().render_svg_html())
     out.push(cg_radial_bar().render_svg_html())
     out.push(cg_dot_matrix().render_svg_html())
+    out.push(cg_arc_gauge().render_svg_html())
+    out.push(cg_circular_gauge().render_svg_html())
+    out.push(cg_pyramid().render_svg_html())
+    out.push(cg_bubble().render_svg_html())
+    out.push(cg_barcode().render_svg_html())
+    out.push(cg_qrcode().render_svg_html())
     out.push("<div class=\"gal-full\">")
+    out.push(cg_geomap().render_svg_html())
+    out.push("</div><div class=\"gal-full\">")
     out.push(cg_timeline().render_svg_html())
     out.push("</div></section>\n")
     out
@@ -578,7 +657,7 @@ priv fn cg_build_html(theme_id: str) -> str {
     out.push(".gal-full{grid-column:1 / -1}\n")
     out.push(emit_charts_css())
     out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
-    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 30 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 37 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
     out.push(cg_build_inner_sections())
     out.push("</main>\n</body>\n</html>\n")
     out
@@ -649,6 +728,20 @@ priv fn cg_build_tui() -> str {
     out.push(cg_radial_bar().render_tui_ansi())
     out.push("\n")
     out.push(cg_dot_matrix().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_arc_gauge().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_circular_gauge().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_pyramid().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_bubble().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_barcode().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_qrcode().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_geomap().render_tui_ansi())
     out
 }
 
@@ -716,6 +809,20 @@ priv fn cg_build_ir() -> str {
     out.push(cg_radial_bar().render_ir_json())
     out.push(",")
     out.push(cg_dot_matrix().render_ir_json())
+    out.push(",")
+    out.push(cg_arc_gauge().render_ir_json())
+    out.push(",")
+    out.push(cg_circular_gauge().render_ir_json())
+    out.push(",")
+    out.push(cg_pyramid().render_ir_json())
+    out.push(",")
+    out.push(cg_bubble().render_ir_json())
+    out.push(",")
+    out.push(cg_barcode().render_ir_json())
+    out.push(",")
+    out.push(cg_qrcode().render_ir_json())
+    out.push(",")
+    out.push(cg_geomap().render_ir_json())
     out.push("]}\n")
     out
 }
@@ -764,6 +871,13 @@ priv fn cg_run_audit() -> u8 {
     let lp: LollipopChart = cg_lollipop()
     let rb: RadialBarChart = cg_radial_bar()
     let dm: DotMatrixChart = cg_dot_matrix()
+    let ag: ArcGauge = cg_arc_gauge()
+    let cg: CircularGauge = cg_circular_gauge()
+    let py: PyramidChart = cg_pyramid()
+    let bb: BubbleChart = cg_bubble()
+    let br: BarcodeSvg = cg_barcode()
+    let qr: QrCodeSvg = cg_qrcode()
+    let gm: GeoMapSvg = cg_geomap()
 
     viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
     viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
@@ -796,6 +910,13 @@ priv fn cg_run_audit() -> u8 {
     viols = viols + cg_check_one(lp.render_svg_html(), lp.render_tui_ansi(), lp.render_ir_json())
     viols = viols + cg_check_one(rb.render_svg_html(), rb.render_tui_ansi(), rb.render_ir_json())
     viols = viols + cg_check_one(dm.render_svg_html(), dm.render_tui_ansi(), dm.render_ir_json())
+    viols = viols + cg_check_one(ag.render_svg_html(), ag.render_tui_ansi(), ag.render_ir_json())
+    viols = viols + cg_check_one(cg.render_svg_html(), cg.render_tui_ansi(), cg.render_ir_json())
+    viols = viols + cg_check_one(py.render_svg_html(), py.render_tui_ansi(), py.render_ir_json())
+    viols = viols + cg_check_one(bb.render_svg_html(), bb.render_tui_ansi(), bb.render_ir_json())
+    viols = viols + cg_check_one(br.render_svg_html(), br.render_tui_ansi(), br.render_ir_json())
+    viols = viols + cg_check_one(qr.render_svg_html(), qr.render_tui_ansi(), qr.render_ir_json())
+    viols = viols + cg_check_one(gm.render_svg_html(), gm.render_tui_ansi(), gm.render_ir_json())
 
     let html_dark: str = cg_build_html("ferro")
     let html_light: str = cg_build_html("ferro-light")
@@ -807,7 +928,7 @@ priv fn cg_run_audit() -> u8 {
     let ok: bool = viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"charts\":30,\"violations\":")
+    out.push(",\"charts\":37,\"violations\":")
     out.push_u64(viols)
     out.push("}\n")
     std.sys.Stdio.write_out(out)

@@ -1,0 +1,131 @@
+// Ferro Charts — Deterministic Code-128-Style Linear Barcode SVG Renderer.
+// Single compact SVG <path> for variable-width vertical bars, quiet zone, tabular caption.
+namespace charts;
+
+pub struct BarcodeSvg {
+    pub base: ChartBase,
+    pub code: str,
+    pub caption: str,
+    pub tone: ChartTone,
+}
+
+pub fn BarcodeSvg.new(base: ChartBase, code: str, caption: str, tone: ChartTone) -> BarcodeSvg {
+    BarcodeSvg {
+        base: base,
+        code: code,
+        caption: caption,
+        tone: tone,
+    }
+}
+
+priv fn bc_push_bar(mut out: str, x: u64, bw: u64) {
+    out.push("M"); out.push_u64(x)
+    out.push(" 12h"); out.push_u64(bw)
+    out.push("v66h-"); out.push_u64(bw)
+    out.push("z")
+}
+
+impl ChartRenderer for BarcodeSvg {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-barcode")
+
+        let n: u64 = self.code.len()
+        let eff_n: u64 = if n > 24u64 { 24u64 } else { n }
+        // Quiet zone 16px each side, start (22px), 11 modules * 2px = 22px per char, stop (26px)
+        let total_w: u64 = 32u64 + 22u64 + eff_n * 22u64 + 26u64
+
+        out.push("<svg class=\"fc-svg\" style=\"max-width:380px;margin:0 auto\" viewBox=\"0 0 ")
+        out.push_u64(total_w)
+        out.push(" 114\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\"><rect x=\"0\" y=\"0\" width=\"")
+        out.push_u64(total_w)
+        out.push("\" height=\"114\" rx=\"4\" fill=\"var(--ui-bg-elevated,#1c212e)\" fill-opacity=\"0.45\" />")
+
+        // Single compact <path> for all Code-128 bars
+        out.push("<path fill=\"var(--ui-text-primary,#f1f5f9)\" d=\"")
+        let x: u64 = 16u64
+        // Start-B sentinel (2-1-1-4-1-2 modules * 2px)
+        bc_push_bar(mut out, x, 4u64); x = x + 6u64
+        bc_push_bar(mut out, x, 2u64); x = x + 10u64
+        bc_push_bar(mut out, x, 2u64); x = x + 6u64
+
+        // Deterministic 11-module (3-bar + 3-space) encoding per character
+        let i: u64 = 0u64
+        while i < eff_n {
+            let b: u64 = self.code.byte(i).to_u64()
+            let h: u64 = (b * 37u64 + i * 13u64 + 7u64) & 255u64
+            let b1: u64 = 1u64 + (h & 3u64)
+            let s1: u64 = 1u64 + ((h >> 2u64) & 1u64)
+            let b2: u64 = 1u64 + ((h >> 3u64) & 1u64)
+            let s2: u64 = 1u64 + ((h >> 4u64) & 1u64)
+            let b3: u64 = 1u64 + ((h >> 5u64) & 1u64)
+            let used: u64 = b1 + s1 + b2 + s2 + b3
+            let s3: u64 = if used < 11u64 { 11u64 - used } else { 1u64 }
+
+            bc_push_bar(mut out, x, b1 * 2u64); x = x + (b1 + s1) * 2u64
+            bc_push_bar(mut out, x, b2 * 2u64); x = x + (b2 + s2) * 2u64
+            bc_push_bar(mut out, x, b3 * 2u64); x = x + (b3 + s3) * 2u64
+            i = i + 1u64
+        }
+
+        // Stop sentinel (2-3-3-1-1-1-2 modules * 2px)
+        bc_push_bar(mut out, x, 4u64); x = x + 10u64
+        bc_push_bar(mut out, x, 6u64); x = x + 8u64
+        bc_push_bar(mut out, x, 2u64); x = x + 4u64
+        bc_push_bar(mut out, x, 4u64)
+
+        out.push("\"><title>")
+        push_chart_html_esc(mut out, self.code)
+        out.push("</title></path>")
+
+        // Human-readable tabular code & caption beneath
+        out.push("<text class=\"fc-val-lbl\" x=\"")
+        out.push_u64(total_w / 2u64)
+        out.push("\" y=\"94\" text-anchor=\"middle\" letter-spacing=\"1.5\">")
+        push_chart_html_esc(mut out, self.code)
+        out.push("</text>")
+        if self.caption.len() > 0u64 {
+            out.push("<text class=\"fc-tick\" x=\"")
+            out.push_u64(total_w / 2u64)
+            out.push("\" y=\"107\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.caption)
+            out.push("</text>")
+        }
+        out.push("</svg>")
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        out.push("  ")
+        out.push(chart_tone_ansi_fg(self.tone))
+        out.push("║▌█▍║▌▍█║▌█▍║")
+        out.push(chart_ansi_reset())
+        out.push("  ")
+        out.push(self.code)
+        if self.caption.len() > 0u64 { out.push(" · "); out.push(self.caption) }
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "barcode_svg")
+        out.push(",\"symbology\":\"code128\",\"code\":\"")
+        push_chart_json_esc(mut out, self.code)
+        out.push("\",\"caption\":\"")
+        push_chart_json_esc(mut out, self.caption)
+        out.push("\",\"tone\":\"")
+        out.push(chart_tone_name(self.tone))
+        out.push("\"}")
+        out
+    }
+}

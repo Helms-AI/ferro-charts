@@ -458,6 +458,70 @@ priv fn make_sample_dot_matrix() -> DotMatrixChart {
     dm
 }
 
+priv fn make_sample_arc_gauge() -> ArcGauge {
+    let base: ChartBase = ChartBase.new("ag-cpu", "Core Saturation Arc")
+        .with_subtitle("240-deg open arc KPI with threshold bands")
+        .with_dimensions(240u32, 200u32)
+    ArcGauge.new(base, 68u32, 100u32, 65u32, 85u32, "%", "Load")
+}
+
+priv fn make_sample_circular_gauge() -> CircularGauge {
+    let base: ChartBase = ChartBase.new("cg-ring", "Throughput Ring Gauge")
+        .with_subtitle("360-deg dual-track telemetry ring")
+        .with_dimensions(240u32, 200u32)
+    CircularGauge.new(base, 84u32, 100u32, 72u32, ChartTone.Info, "SLA Met")
+}
+
+priv fn make_sample_pyramid() -> PyramidChart {
+    let base: ChartBase = ChartBase.new("py-tier", "Storage Tier Hierarchy")
+        .with_subtitle("Proportional hot-to-cold capacity tiers (GB)")
+        .with_dimensions(480u32, 220u32)
+    let py: PyramidChart = PyramidChart.new(base, "GB")
+    py.tiers.push(PyramidTier { label: "L1 SRAM", value: 120u64, tone: ChartTone.Accent })
+    py.tiers.push(PyramidTier { label: "NVMe Hot", value: 340u64, tone: ChartTone.Info })
+    py.tiers.push(PyramidTier { label: "SSD Warm", value: 620u64, tone: ChartTone.Success })
+    py.tiers.push(PyramidTier { label: "Object Cold", value: 1120u64, tone: ChartTone.Muted })
+    py
+}
+
+priv fn make_sample_bubble() -> BubbleChart {
+    let base: ChartBase = ChartBase.new("bb-node", "Cluster Node Matrix")
+        .with_subtitle("Throughput vs Latency sized by Memory (GB)")
+        .with_dimensions(520u32, 220u32)
+    let bb: BubbleChart = BubbleChart.new(base, "Throughput (k/s)", "Latency (ms)", "GB")
+    bb.bubbles.push(BubbleDatum { label: "edge-us1", x: 42i64, y: 12i64, size: 16u64, tone: ChartTone.Success })
+    bb.bubbles.push(BubbleDatum { label: "edge-eu1", x: 68i64, y: 19i64, size: 32u64, tone: ChartTone.Info })
+    bb.bubbles.push(BubbleDatum { label: "core-ap1", x: 95i64, y: 28i64, size: 64u64, tone: ChartTone.Accent })
+    bb.bubbles.push(BubbleDatum { label: "batch-01", x: 24i64, y: 44i64, size: 48u64, tone: ChartTone.Warning })
+    bb
+}
+
+priv fn make_sample_barcode() -> BarcodeSvg {
+    let base: ChartBase = ChartBase.new("bc-128", "Artifact Checksum Barcode")
+        .with_subtitle("Deterministic Code-128 linear vector")
+        .with_dimensions(380u32, 130u32)
+    BarcodeSvg.new(base, "FERRO-020-A94F", "Verified Build Tag", ChartTone.Accent)
+}
+
+priv fn make_sample_qrcode() -> QrCodeSvg {
+    let base: ChartBase = ChartBase.new("qr-v1", "Release Manifest QR")
+        .with_subtitle("Deterministic 21x21 Version-1 vector matrix")
+        .with_dimensions(240u32, 220u32)
+    QrCodeSvg.new(base, "ferro://charts/v1/manifest", "Scan Manifest", ChartTone.Info)
+}
+
+priv fn make_sample_geomap() -> GeoMapSvg {
+    let base: ChartBase = ChartBase.new("gm-edge", "Global Edge PoP Topology")
+        .with_subtitle("Pure-SVG regional map with live telemetry pins")
+        .with_dimensions(560u32, 250u32)
+    let gm: GeoMapSvg = GeoMapSvg.new(base)
+    gm.pins.push(GeoPin { id: "us-w", label: "US-West", x_pct: 17u32, y_pct: 38u32, metric: "11 ms", tone: ChartTone.Success })
+    gm.pins.push(GeoPin { id: "us-e", label: "US-East", x_pct: 27u32, y_pct: 39u32, metric: "14 ms", tone: ChartTone.Info })
+    gm.pins.push(GeoPin { id: "eu-c", label: "EU-Central", x_pct: 52u32, y_pct: 31u32, metric: "16 ms", tone: ChartTone.Accent })
+    gm.pins.push(GeoPin { id: "ap-t", label: "AP-Tokyo", x_pct: 83u32, y_pct: 40u32, metric: "19 ms", tone: ChartTone.Warning })
+    gm
+}
+
 test "ch_01_base_css_and_escapers" {
     let css: str = emit_charts_css()
     assert css.contains("--ui-accent")
@@ -718,7 +782,7 @@ test "ch_08_heatmap_matrix_and_xss" {
     assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
 }
 
-test "ch_09_full_30_chart_dashboard_perf_gate" {
+test "ch_09_full_37_chart_dashboard_perf_gate" {
     let sp: Sparkline = make_sample_sparkline()
     let lc: LineChart = make_sample_line_chart()
     let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
@@ -749,6 +813,13 @@ test "ch_09_full_30_chart_dashboard_perf_gate" {
     let lp: LollipopChart = make_sample_lollipop()
     let rb: RadialBarChart = make_sample_radial_bar()
     let dm: DotMatrixChart = make_sample_dot_matrix()
+    let ag: ArcGauge = make_sample_arc_gauge()
+    let cg: CircularGauge = make_sample_circular_gauge()
+    let py: PyramidChart = make_sample_pyramid()
+    let bb: BubbleChart = make_sample_bubble()
+    let br: BarcodeSvg = make_sample_barcode()
+    let qr: QrCodeSvg = make_sample_qrcode()
+    let gm: GeoMapSvg = make_sample_geomap()
 
     // Warmup
     let w: u64 = 0u64
@@ -783,6 +854,13 @@ test "ch_09_full_30_chart_dashboard_perf_gate" {
         let _28: str = lp.render_svg_html()
         let _29: str = rb.render_svg_html()
         let _30: str = dm.render_svg_html()
+        let _31: str = ag.render_svg_html()
+        let _32: str = cg.render_svg_html()
+        let _33: str = py.render_svg_html()
+        let _34: str = bb.render_svg_html()
+        let _35: str = br.render_svg_html()
+        let _36: str = qr.render_svg_html()
+        let _37: str = gm.render_svg_html()
         w = w + 1u64
     }
 
@@ -822,7 +900,14 @@ test "ch_09_full_30_chart_dashboard_perf_gate" {
             let a28: str = lp.render_svg_html()
             let a29: str = rb.render_svg_html()
             let a30: str = dm.render_svg_html()
-            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64 && a20.len() > 0u64 && a21.len() > 0u64 && a22.len() > 0u64 && a23.len() > 0u64 && a24.len() > 0u64 && a25.len() > 0u64 && a26.len() > 0u64 && a27.len() > 0u64 && a28.len() > 0u64 && a29.len() > 0u64 && a30.len() > 0u64
+            let a31: str = ag.render_svg_html()
+            let a32: str = cg.render_svg_html()
+            let a33: str = py.render_svg_html()
+            let a34: str = bb.render_svg_html()
+            let a35: str = br.render_svg_html()
+            let a36: str = qr.render_svg_html()
+            let a37: str = gm.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64 && a20.len() > 0u64 && a21.len() > 0u64 && a22.len() > 0u64 && a23.len() > 0u64 && a24.len() > 0u64 && a25.len() > 0u64 && a26.len() > 0u64 && a27.len() > 0u64 && a28.len() > 0u64 && a29.len() > 0u64 && a30.len() > 0u64 && a31.len() > 0u64 && a32.len() > 0u64 && a33.len() > 0u64 && a34.len() > 0u64 && a35.len() > 0u64 && a36.len() > 0u64 && a37.len() > 0u64
             k = k + 1u64
         }
         let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
@@ -832,8 +917,8 @@ test "ch_09_full_30_chart_dashboard_perf_gate" {
     sort_u64_ch(mut samples)
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
-    let gate_ns: u64 = if is_ci { 250000u64 } else { 98000u64 }
-    std.sys.Stdio.write_out("ch_09 30-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    let gate_ns: u64 = if is_ci { 300000u64 } else { 120000u64 }
+    std.sys.Stdio.write_out("ch_09 37-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
 
@@ -1643,4 +1728,187 @@ test "ch_34_dot_matrix_100_unit_waffle_and_xss" {
 
     let dm_e: DotMatrixChart = DotMatrixChart.new(ChartBase.new("dm-e", "Empty"))
     assert dm_e.render_svg_html().contains("No data")
+}
+
+test "ch_35_arc_gauge_240deg_thresholds_and_xss" {
+    let ag: ArcGauge = make_sample_arc_gauge()
+    let svg: str = render_chart_svg_html(ag)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("rotate(150 90 90)")
+    assert svg.contains("68%")
+    assert svg.contains("--ui-warning")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(ag)
+    assert tui.contains("Core Saturation Arc")
+    assert tui.contains("68%")
+
+    let ir: str = render_chart_ir_json(ag)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"arc_gauge\"")
+    assert ir.contains("\"sweep_deg\":240")
+
+    let ag_x: ArcGauge = ArcGauge.new(ChartBase.new("ag-x", "<script>a</script>"), 20u32, 0u32, 50u32, 80u32, "%", "<img x>")
+    let svg_x: str = ag_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+}
+
+test "ch_36_circular_gauge_360deg_dual_track_and_xss" {
+    let cg: CircularGauge = make_sample_circular_gauge()
+    let svg: str = render_chart_svg_html(cg)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("84%")
+    assert svg.contains("SLA Met")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(cg)
+    assert tui.contains("Throughput Ring Gauge")
+    assert tui.contains("84%")
+
+    let ir: str = render_chart_ir_json(cg)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"circular_gauge\"")
+    assert ir.contains("\"secondary_pct\":72")
+
+    let cg_x: CircularGauge = CircularGauge.new(ChartBase.new("cg-x", "<script>c</script>"), 10u32, 0u32, 150u32, ChartTone.Muted, "<img x>")
+    let svg_x: str = cg_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+}
+
+test "ch_37_pyramid_hierarchy_and_xss" {
+    let py: PyramidChart = make_sample_pyramid()
+    let svg: str = render_chart_svg_html(py)
+    assert svg.contains("<svg")
+    assert svg.contains("<polygon")
+    assert svg.contains("L1 SRAM")
+    assert svg.contains("Object Cold")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(py)
+    assert tui.contains("Storage Tier Hierarchy")
+    assert tui.contains("L1 SRAM")
+
+    let ir: str = render_chart_ir_json(py)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"pyramid_chart\"")
+    assert ir.contains("\"total\":2200")
+
+    let py_x: PyramidChart = PyramidChart.new(ChartBase.new("py-x", "<script>p</script>"), "GB")
+    py_x.tiers.push(PyramidTier { label: "<img p>", value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = py_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let py_e: PyramidChart = PyramidChart.new(ChartBase.new("py-e", "Empty"), "GB")
+    assert py_e.render_svg_html().contains("No data")
+}
+
+test "ch_38_bubble_chart_3var_and_xss" {
+    let bb: BubbleChart = make_sample_bubble()
+    let svg: str = render_chart_svg_html(bb)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("Throughput (k/s)")
+    assert svg.contains("edge-us1")
+    assert svg.contains("data-tip=")
+    // Domain padding keeps bubbles strictly clear of raw min/max axis lines
+    assert !svg.contains("cx=\"52\"")
+    assert !svg.contains("cy=\"186\"")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(bb)
+    assert tui.contains("Cluster Node Matrix")
+    assert tui.contains("core-ap1")
+
+    let ir: str = render_chart_ir_json(bb)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"bubble_chart\"")
+    assert ir.contains("\"size_unit\":\"GB\"")
+
+    let bb_x: BubbleChart = BubbleChart.new(ChartBase.new("bb-x", "<script>b</script>"), "<b>X</b>", "Y", "MB")
+    bb_x.bubbles.push(BubbleDatum { label: "<img b>", x: 0i64, y: 0i64, size: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = bb_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let bb_e: BubbleChart = BubbleChart.new(ChartBase.new("bb-e", "Empty"), "X", "Y", "MB")
+    assert bb_e.render_svg_html().contains("No data")
+}
+
+test "ch_39_barcode_svg_code128_and_xss" {
+    let br: BarcodeSvg = make_sample_barcode()
+    let svg: str = render_chart_svg_html(br)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains("FERRO-020-A94F")
+    assert svg.contains("Verified Build Tag")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(br)
+    assert tui.contains("FERRO-020-A94F")
+
+    let ir: str = render_chart_ir_json(br)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"barcode_svg\"")
+    assert ir.contains("\"symbology\":\"code128\"")
+
+    let br_x: BarcodeSvg = BarcodeSvg.new(ChartBase.new("br-x", "<script>k</script>"), "<img c>", "<b>cap</b>", ChartTone.Muted)
+    let svg_x: str = br_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+}
+
+test "ch_40_qrcode_svg_21x21_matrix_and_xss" {
+    let qr: QrCodeSvg = make_sample_qrcode()
+    let svg: str = render_chart_svg_html(qr)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains("Scan Manifest")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(qr)
+    assert tui.contains("Release Manifest QR")
+
+    let ir: str = render_chart_ir_json(qr)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"qrcode_svg\"")
+    assert ir.contains("\"modules\":21")
+
+    let qr_x: QrCodeSvg = QrCodeSvg.new(ChartBase.new("qr-x", "<script>q</script>"), "<img q>", "<b>c</b>", ChartTone.Info)
+    let svg_x: str = qr_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+}
+
+test "ch_41_geomap_svg_continents_pins_and_xss" {
+    let gm: GeoMapSvg = make_sample_geomap()
+    let svg: str = render_chart_svg_html(gm)
+    assert svg.contains("<svg")
+    assert svg.contains("<polygon")
+    assert svg.contains("<circle")
+    assert svg.contains("US-West")
+    assert svg.contains("AP-Tokyo")
+    assert svg.contains("data-feed-out=\"chart.geo\"")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(gm)
+    assert tui.contains("Global Edge PoP Topology")
+    assert tui.contains("EU-Central")
+
+    let ir: str = render_chart_ir_json(gm)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"geo_map_svg\"")
+    assert ir.contains("\"label\":\"AP-Tokyo\"")
+
+    let gm_x: GeoMapSvg = GeoMapSvg.new(ChartBase.new("gm-x", "<script>g</script>"))
+    gm_x.pins.push(GeoPin { id: "x", label: "<img g>", x_pct: 200u32, y_pct: 200u32, metric: "<b>0</b>", tone: ChartTone.Danger })
+    let svg_x: str = gm_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
 }

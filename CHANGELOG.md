@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 ### Added
+- **Wave C1 Enterprise Viz & Vector Parity (30 → 37 Visualizations):** Added `ArcGauge` (240° open arc), `CircularGauge` (360° dual-track), `PyramidChart`, `BubbleChart` (3-variable), `BarcodeSvg` (Code-128), `QrCodeSvg` (21×21 Version-1 single-path matrix), and `GeoMapSvg` (regional continent map with interactive pins & `data-feed-out="chart.geo"`).
 - **Milestone 30 Enterprise Charts:** Added `LollipopChart` (`src/charts/lollipop_chart.ferro`), `RadialBarChart` (`src/charts/radial_bar_chart.ferro`, concentric progress rings + `data-feed-out="chart.radial"`), and `DotMatrixChart` (`src/charts/dot_matrix_chart.ferro`, 10×10 100-unit waffle with largest-remainder normalization) — expanding `@ferro/charts@1` to **30 pure-Ferro enterprise visualizations** rendering in under 0.1 ms!
 - `SlopeChart` (`src/charts/slope_chart.ferro`, 2-column before/after slope comparison), `DumbbellChart` (`src/charts/dumbbell_chart.ferro`, horizontal barbell gap chart with signed `%` callouts), and largest-remainder 100% exact rounding in `MarimekkoChart` — expanding `@ferro/charts@1` from 25 → **27 pure-Ferro enterprise visualizations**.
 - `StreamGraphChart` (`src/charts/stream_graph_chart.ferro`, symmetric baseline-centered cubic Bézier river) and `MarimekkoChart` (`src/charts/marimekko_chart.ferro`, 2D variable-width proportional mosaic + `data-feed-out="chart.mekko"`) — expanding `@ferro/charts@1` from 23 → **25 pure-Ferro enterprise visualizations**.

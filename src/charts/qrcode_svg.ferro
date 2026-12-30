@@ -1,0 +1,123 @@
+// Ferro Charts — Deterministic 21x21 Version-1 QR Code Vector Renderer (Zero JS).
+// Crisp 7x7 corner finder patterns, timing tracks, hash-seeded modules, single <path>.
+namespace charts;
+
+pub struct QrCodeSvg {
+    pub base: ChartBase,
+    pub payload: str,
+    pub caption: str,
+    pub tone: ChartTone,
+}
+
+pub fn QrCodeSvg.new(base: ChartBase, payload: str, caption: str, tone: ChartTone) -> QrCodeSvg {
+    QrCodeSvg {
+        base: base,
+        payload: payload,
+        caption: caption,
+        tone: tone,
+    }
+}
+
+priv fn qr_in_finder(r: u64, c: u64) -> bool {
+    (r < 8u64 && c < 8u64) || (r < 8u64 && c >= 13u64) || (r >= 13u64 && c < 8u64)
+}
+
+priv fn qr_finder_on(r: u64, c: u64) -> bool {
+    let lr: u64 = if r >= 14u64 { r - 14u64 } else { r }
+    let lc: u64 = if c >= 14u64 { c - 14u64 } else { c }
+    if lr >= 7u64 || lc >= 7u64 { return false }
+    if lr == 0u64 || lr == 6u64 || lc == 0u64 || lc == 6u64 { return true }
+    if lr >= 2u64 && lr <= 4u64 && lc >= 2u64 && lc <= 4u64 { return true }
+    false
+}
+
+priv fn qr_hash_payload(s: str) -> u64 {
+    let h: u64 = 2166136261u64
+    let i: u64 = 0u64
+    while i < s.len() {
+        h = (h ^ s.byte(i).to_u64()).wrapping_mul(16777619u64)
+        i = i + 1u64
+    }
+    h
+}
+
+priv fn qr_module_on(r: u64, c: u64, seed: u64) -> bool {
+    if qr_in_finder(r, c) { return qr_finder_on(r, c) }
+    if r == 6u64 { return (c & 1u64) == 0u64 }
+    if c == 6u64 { return (r & 1u64) == 0u64 }
+    if r == 13u64 && c == 8u64 { return true }
+    let mix: u64 = (seed ^ (r * 31u64 + c * 17u64)).wrapping_mul(2654435761u64)
+    ((mix >> 16u64) & 1u64) == 1u64
+}
+
+impl ChartRenderer for QrCodeSvg {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-qrcode")
+
+        let seed: u64 = qr_hash_payload(self.payload)
+
+        // 21x21 modules * 8px + 2-module (16px) quiet zone each side = 200px wide; +20px caption
+        out.push("<svg class=\"fc-svg\" style=\"max-width:196px;margin:0 auto\" viewBox=\"0 0 200 220\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\"><rect x=\"4\" y=\"4\" width=\"192\" height=\"192\" rx=\"6\" fill=\"var(--ui-bg-elevated,#1c212e)\" fill-opacity=\"0.5\" />")
+
+        // Emit all active 21x21 modules in ONE single compact <path> for ultra-fast rendering!
+        out.push("<path fill=\"var(--ui-text-primary,#f1f5f9)\" d=\"")
+        let r: u64 = 0u64
+        while r < 21u64 {
+            let y: u64 = 16u64 + r * 8u64
+            let c: u64 = 0u64
+            while c < 21u64 {
+                if qr_module_on(r, c, seed) {
+                    let x: u64 = 16u64 + c * 8u64
+                    out.push("M"); out.push_u64(x); out.push(" "); out.push_u64(y); out.push("h8v8h-8z")
+                }
+                c = c + 1u64
+            }
+            r = r + 1u64
+        }
+        out.push("\"><title>")
+        push_chart_html_esc(mut out, self.payload)
+        out.push("</title></path>")
+
+        if self.caption.len() > 0u64 {
+            out.push("<text class=\"fc-tick\" x=\"100\" y=\"212\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.caption)
+            out.push("</text>")
+        }
+        out.push("</svg>")
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        out.push("  ")
+        out.push(chart_tone_ansi_fg(self.tone))
+        out.push("█▀█ ▀▄ █▀█")
+        out.push(chart_ansi_reset())
+        out.push("  ")
+        out.push(self.payload)
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "qrcode_svg")
+        out.push(",\"version\":1,\"modules\":21,\"payload\":\"")
+        push_chart_json_esc(mut out, self.payload)
+        out.push("\",\"caption\":\"")
+        push_chart_json_esc(mut out, self.caption)
+        out.push("\",\"tone\":\"")
+        out.push(chart_tone_name(self.tone))
+        out.push("\"}")
+        out
+    }
+}
