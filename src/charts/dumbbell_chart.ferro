@@ -1,0 +1,206 @@
+// Ferro Charts — Horizontal Barbell / Dumbbell Gap Chart (SVG + TUI ANSI + IR JSON).
+// Visualizes baseline -> optimized reductions with signed % improvement callouts.
+namespace charts;
+
+pub struct DumbbellRow {
+    pub label: str,
+    pub start_val: i64,
+    pub end_val: i64,
+    pub unit: str,
+    pub tone: ChartTone,
+}
+
+pub struct DumbbellChart {
+    pub base: ChartBase,
+    pub start_label: str,
+    pub end_label: str,
+    pub rows: Vec<DumbbellRow>,
+}
+
+pub fn DumbbellChart.new(base: ChartBase, start_label: str, end_label: str) -> DumbbellChart {
+    DumbbellChart {
+        base: base,
+        start_label: start_label,
+        end_label: end_label,
+        rows: Vec.new(),
+    }
+}
+
+priv fn db_pct_change(start_v: i64, end_v: i64) -> i64 {
+    if start_v == 0i64 { return 0i64 }
+    ((end_v - start_v) * 100i64) / start_v
+}
+
+impl ChartRenderer for DumbbellChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-dumbbell")
+
+        let n: u64 = self.rows.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let row_h: i64 = 42i64
+        let h: i64 = n.to_i64() * row_h + 24i64
+        let pad_l: i64 = 96i64
+        let pad_r: i64 = 64i64
+        let pad_t: i64 = 12i64
+        let plot_w: i64 = w - pad_l - pad_r
+        if plot_w < 60i64 { plot_w = 60i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Subtle vertical reference gridlines (0%, 25%, 50%, 75%, 100% normalized per row)
+        if self.base.show_grid {
+            let g: i64 = 0i64
+            while g <= 4i64 {
+                let gx: i64 = pad_l * 100i64 + (g * plot_w * 100i64) / 4i64
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_x100(mut out, gx)
+                out.push("\" y1=\""); push_chart_i64(mut out, pad_t)
+                out.push("\" x2=\""); push_chart_x100(mut out, gx)
+                out.push("\" y2=\""); push_chart_i64(mut out, h - 12i64)
+                out.push("\" />")
+                g = g + 1i64
+            }
+        }
+
+        let i: u64 = 0u64
+        while i < n {
+            let r: DumbbellRow = self.rows[i]
+            let col: str = chart_tone_css_var(r.tone)
+            let row_max: i64 = if r.start_val >= r.end_val { r.start_val } else { r.end_val }
+            if row_max <= 0i64 { row_max = 1i64 }
+            let s_cl: i64 = if r.start_val < 0i64 { 0i64 } else { r.start_val }
+            let e_cl: i64 = if r.end_val < 0i64 { 0i64 } else { r.end_val }
+            let x0: i64 = pad_l * 100i64 + (s_cl * plot_w * 100i64) / row_max
+            let x1: i64 = pad_l * 100i64 + (e_cl * plot_w * 100i64) / row_max
+            let cy: i64 = pad_t + i.to_i64() * row_h + row_h / 2i64
+            let pct: i64 = db_pct_change(r.start_val, r.end_val)
+
+            // Row label
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 10i64)
+            out.push("\" y=\""); push_chart_i64(mut out, cy + 4i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_html_esc(mut out, r.label)
+            out.push("</text>")
+
+            // Barbell gap line + start/end circles
+            out.push("<g class=\"fc-bar\" data-tip=\"")
+            push_chart_html_esc(mut out, r.label)
+            out.push(": "); push_chart_i64(mut out, r.start_val)
+            out.push(" -> "); push_chart_i64(mut out, r.end_val)
+            if r.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, r.unit) }
+            out.push(" (")
+            if pct > 0i64 { out.push_byte(43u8) }
+            push_chart_i64(mut out, pct)
+            out.push("%)\"><line x1=\""); push_chart_x100(mut out, x0)
+            out.push("\" y1=\""); push_chart_i64(mut out, cy)
+            out.push("\" x2=\""); push_chart_x100(mut out, x1)
+            out.push("\" y2=\""); push_chart_i64(mut out, cy)
+            out.push("\" stroke=\""); out.push(col)
+            out.push("\" stroke-width=\"4\" stroke-opacity=\"0.42\" stroke-linecap=\"round\"><title>")
+            push_chart_html_esc(mut out, r.label)
+            out.push(": "); push_chart_i64(mut out, r.start_val)
+            out.push(" -> "); push_chart_i64(mut out, r.end_val)
+            out.push("</title></line><circle cx=\""); push_chart_x100(mut out, x0)
+            out.push("\" cy=\""); push_chart_i64(mut out, cy)
+            out.push("\" r=\"4.5\" fill=\"var(--ui-bg-surface,#131720)\" stroke=\"var(--ui-text-muted,#7c879b)\" stroke-width=\"2\" /><circle cx=\"")
+            push_chart_x100(mut out, x1)
+            out.push("\" cy=\""); push_chart_i64(mut out, cy)
+            out.push("\" r=\"5\" fill=\""); out.push(col)
+            out.push("\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.2\" /></g>")
+
+            // Signed % improvement callout
+            out.push("<text class=\"fc-val-lbl\" x=\"")
+            push_chart_i64(mut out, w - 8i64)
+            out.push("\" y=\""); push_chart_i64(mut out, cy + 4i64)
+            out.push("\" text-anchor=\"end\">")
+            if pct > 0i64 { out.push_byte(43u8) }
+            push_chart_i64(mut out, pct)
+            out.push("%</text>")
+
+            i = i + 1u64
+        }
+
+        out.push("</svg>")
+
+        if self.base.show_legend {
+            out.push("<div class=\"fc-legend\"><span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:var(--ui-text-muted,#7c879b)\"></span>")
+            push_chart_html_esc(mut out, self.start_label)
+            out.push("</span><span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:var(--ui-success,#22c55e)\"></span>")
+            push_chart_html_esc(mut out, self.end_label)
+            out.push("</span></div>")
+        }
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.rows.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let i: u64 = 0u64
+        while i < n {
+            let r: DumbbellRow = self.rows[i]
+            let pct: i64 = db_pct_change(r.start_val, r.end_val)
+            out.push("  ")
+            out.push(r.label)
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(r.tone))
+            out.push("○━━━━●")
+            out.push(chart_ansi_reset())
+            out.push(" ")
+            push_chart_i64(mut out, r.start_val)
+            out.push(" -> ")
+            push_chart_i64(mut out, r.end_val)
+            if r.unit.len() > 0u64 { out.push(" "); out.push(r.unit) }
+            out.push(" (")
+            if pct > 0i64 { out.push("+") }
+            push_chart_i64(mut out, pct)
+            out.push("%)\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "dumbbell_chart")
+        out.push(",\"start_label\":\""); push_chart_json_esc(mut out, self.start_label)
+        out.push("\",\"end_label\":\""); push_chart_json_esc(mut out, self.end_label)
+        out.push("\",\"rows\":[")
+        let i: u64 = 0u64
+        while i < self.rows.len() {
+            let r: DumbbellRow = self.rows[i]
+            if i > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, r.label)
+            out.push("\",\"start_val\":"); push_chart_i64(mut out, r.start_val)
+            out.push(",\"end_val\":"); push_chart_i64(mut out, r.end_val)
+            out.push(",\"delta\":"); push_chart_i64(mut out, r.end_val - r.start_val)
+            out.push(",\"pct_change\":"); push_chart_i64(mut out, db_pct_change(r.start_val, r.end_val))
+            out.push(",\"unit\":\""); push_chart_json_esc(mut out, r.unit)
+            out.push("\",\"tone\":\""); out.push(chart_tone_name(r.tone))
+            out.push("\"}")
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

@@ -1,0 +1,309 @@
+// Ferro Charts — OHLC Candlestick Chart with Optional SMA & Volume Bars.
+// 100% Pure Ferro, Zero JS, Zero trig, Fixed-Point SVG + TUI ANSI + IR JSON.
+namespace charts;
+
+pub struct OhlcCandle {
+    pub label: str,
+    pub open: i64,
+    pub high: i64,
+    pub low: i64,
+    pub close: i64,
+    pub volume: u64,
+}
+
+pub struct CandlestickChart {
+    pub base: ChartBase,
+    pub unit: str,
+    pub candles: Vec<OhlcCandle>,
+    pub show_sma: bool,
+    pub show_volume: bool,
+}
+
+pub fn CandlestickChart.new(base: ChartBase, unit: str, show_sma: bool, show_volume: bool) -> CandlestickChart {
+    CandlestickChart {
+        base: base,
+        unit: unit,
+        candles: Vec.new(),
+        show_sma: show_sma,
+        show_volume: show_volume,
+    }
+}
+
+impl ChartRenderer for CandlestickChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-candlestick")
+
+        let n: u64 = self.candles.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let pmin: i64 = self.candles[0u64].low
+        let pmax: i64 = self.candles[0u64].high
+        let vmax: u64 = self.candles[0u64].volume
+        let i: u64 = 1u64
+        while i < n {
+            let c: OhlcCandle = self.candles[i]
+            if c.low < pmin { pmin = c.low }
+            if c.high > pmax { pmax = c.high }
+            if c.volume > vmax { vmax = c.volume }
+            i = i + 1u64
+        }
+        if pmin == pmax { pmin = pmin - 5i64; pmax = pmax + 5i64 }
+        let pspan: i64 = pmax - pmin
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 230i64 }
+        let pad_l: i64 = 48i64
+        let pad_r: i64 = 16i64
+        let pad_t: i64 = 14i64
+        let pad_b: i64 = 26i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let total_h: i64 = h - pad_t - pad_b
+        if plot_w < 24i64 { plot_w = 24i64 }
+        if total_h < 32i64 { total_h = 32i64 }
+
+        let price_h: i64 = if self.show_volume { (total_h * 74i64) / 100i64 } else { total_h }
+        let vol_top: i64 = pad_t + price_h + 6i64
+        let vol_h: i64 = total_h - price_h - 6i64
+        if vol_h < 8i64 { vol_h = 8i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Price gridlines & ticks (0..3)
+        let ti: i64 = 0i64
+        while ti <= 3i64 {
+            let gy_x100: i64 = (pad_t + price_h) * 100i64 - (ti * price_h * 100i64) / 3i64
+            let tv: i64 = pmin + (ti * pspan) / 3i64
+            if self.base.show_grid {
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_i64(mut out, pad_l)
+                out.push("\" y1=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" x2=\"")
+                push_chart_i64(mut out, pad_l + plot_w)
+                out.push("\" y2=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" />")
+            }
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 8i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, gy_x100 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_i64(mut out, tv)
+            out.push("</text>")
+            ti = ti + 1i64
+        }
+
+        let step_x100: i64 = (plot_w * 100i64) / n.to_i64()
+        let body_w_x100: i64 = (step_x100 * 52i64) / 100i64
+        if body_w_x100 < 400i64 { body_w_x100 = 400i64 }
+        if body_w_x100 > 2400i64 { body_w_x100 = 2400i64 }
+
+        // Candles + volume bars + X labels
+        let ci: u64 = 0u64
+        while ci < n {
+            let c: OhlcCandle = self.candles[ci]
+            let bull: bool = c.close >= c.open
+            let col: str = if bull { chart_tone_css_var(ChartTone.Success) } else { chart_tone_css_var(ChartTone.Danger) }
+            let cx_x100: i64 = pad_l * 100i64 + ci.to_i64() * step_x100 + step_x100 / 2i64
+            let y_hi: i64 = (pad_t + price_h) * 100i64 - ((c.high - pmin) * price_h * 100i64) / pspan
+            let y_lo: i64 = (pad_t + price_h) * 100i64 - ((c.low - pmin) * price_h * 100i64) / pspan
+            let top_p: i64 = if c.close >= c.open { c.close } else { c.open }
+            let bot_p: i64 = if c.close >= c.open { c.open } else { c.close }
+            let y_top: i64 = (pad_t + price_h) * 100i64 - ((top_p - pmin) * price_h * 100i64) / pspan
+            let y_bot: i64 = (pad_t + price_h) * 100i64 - ((bot_p - pmin) * price_h * 100i64) / pspan
+            let bh: i64 = if y_bot - y_top < 200i64 { 200i64 } else { y_bot - y_top }
+
+            // Volume bar
+            if self.show_volume && vmax > 0u64 && c.volume > 0u64 {
+                let vh_x100: i64 = ((c.volume * vol_h.to_u64() * 100u64) / vmax).to_i64()
+                let vy_x100: i64 = (vol_top + vol_h) * 100i64 - vh_x100
+                out.push("<rect x=\"")
+                push_chart_x100(mut out, cx_x100 - body_w_x100 / 2i64)
+                out.push("\" y=\"")
+                push_chart_x100(mut out, vy_x100)
+                out.push("\" width=\"")
+                push_chart_x100(mut out, body_w_x100)
+                out.push("\" height=\"")
+                push_chart_x100(mut out, if vh_x100 < 100i64 { 100i64 } else { vh_x100 })
+                out.push("\" rx=\"1\" fill=\"")
+                out.push(col)
+                out.push("\" fill-opacity=\"0.28\" />")
+            }
+
+            // High-low wick + body
+            out.push("<g class=\"fc-bar\" data-tip=\"")
+            push_chart_html_esc(mut out, c.label)
+            out.push(" · O:")
+            push_chart_i64(mut out, c.open)
+            out.push(" H:")
+            push_chart_i64(mut out, c.high)
+            out.push(" L:")
+            push_chart_i64(mut out, c.low)
+            out.push(" C:")
+            push_chart_i64(mut out, c.close)
+            out.push("\"><line x1=\"")
+            push_chart_x100(mut out, cx_x100)
+            out.push("\" y1=\"")
+            push_chart_x100(mut out, y_hi)
+            out.push("\" x2=\"")
+            push_chart_x100(mut out, cx_x100)
+            out.push("\" y2=\"")
+            push_chart_x100(mut out, y_lo)
+            out.push("\" stroke=\"")
+            out.push(col)
+            out.push("\" stroke-width=\"1.5\" /><rect x=\"")
+            push_chart_x100(mut out, cx_x100 - body_w_x100 / 2i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, y_top)
+            out.push("\" width=\"")
+            push_chart_x100(mut out, body_w_x100)
+            out.push("\" height=\"")
+            push_chart_x100(mut out, bh)
+            out.push("\" rx=\"1.5\" fill=\"")
+            out.push(col)
+            out.push("\"><title>")
+            push_chart_html_esc(mut out, c.label)
+            out.push(": ")
+            push_chart_i64(mut out, c.close)
+            out.push("</title></rect></g>")
+
+            // X label
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, cx_x100)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, h - 6i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, c.label)
+            out.push("</text>")
+            ci = ci + 1u64
+        }
+
+        // Optional 3-period Simple Moving Average polyline
+        if self.show_sma && n >= 2u64 {
+            out.push("<polyline fill=\"none\" stroke=\"")
+            out.push(chart_tone_css_var(ChartTone.Info))
+            out.push("\" stroke-width=\"1.75\" stroke-dasharray=\"4 2\" points=\"")
+            let si: u64 = 0u64
+            while si < n {
+                let sum: i64 = self.candles[si].close
+                let cnt: i64 = 1i64
+                if si >= 1u64 { sum = sum + self.candles[si - 1u64].close; cnt = cnt + 1i64 }
+                if si >= 2u64 { sum = sum + self.candles[si - 2u64].close; cnt = cnt + 1i64 }
+                let avg: i64 = sum / cnt
+                let sx_x100: i64 = pad_l * 100i64 + si.to_i64() * step_x100 + step_x100 / 2i64
+                let sy_x100: i64 = (pad_t + price_h) * 100i64 - ((avg - pmin) * price_h * 100i64) / pspan
+                if si > 0u64 { out.push_byte(32u8) }
+                push_chart_x100(mut out, sx_x100)
+                out.push_byte(44u8)
+                push_chart_x100(mut out, sy_x100)
+                si = si + 1u64
+            }
+            out.push("\" />")
+        }
+
+        out.push("</svg>")
+
+        if self.base.show_legend {
+            out.push("<div class=\"fc-legend\"><span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:var(--ui-success,#22c55e)\"></span>Bullish</span><span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:var(--ui-danger,#ef4444)\"></span>Bearish</span>")
+            if self.show_sma {
+                out.push("<span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:var(--ui-info,#38bdf8)\"></span>SMA-3</span>")
+            }
+            out.push("</div>")
+        }
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.candles.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let i: u64 = 0u64
+        while i < n {
+            let c: OhlcCandle = self.candles[i]
+            let bull: bool = c.close >= c.open
+            out.push("  ")
+            out.push(c.label)
+            out.push(" ")
+            out.push(chart_tone_ansi_fg(if bull { ChartTone.Success } else { ChartTone.Danger }))
+            out.push(if bull { "▲" } else { "▼" })
+            out.push(chart_ansi_reset())
+            out.push(" O:")
+            push_chart_i64(mut out, c.open)
+            out.push(" H:")
+            push_chart_i64(mut out, c.high)
+            out.push(" L:")
+            push_chart_i64(mut out, c.low)
+            out.push(" C:")
+            push_chart_i64(mut out, c.close)
+            out.push(" V:")
+            out.push_u64(c.volume)
+            out.push("\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.candles.len()
+        let pmin: i64 = if n > 0u64 { self.candles[0u64].low } else { 0i64 }
+        let pmax: i64 = if n > 0u64 { self.candles[0u64].high } else { 0i64 }
+        let i: u64 = 1u64
+        while i < n {
+            if self.candles[i].low < pmin { pmin = self.candles[i].low }
+            if self.candles[i].high > pmax { pmax = self.candles[i].high }
+            i = i + 1u64
+        }
+        push_chart_ir_open(mut out, self.base, "candlestick_chart")
+        out.push(",\"unit\":\"")
+        push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"show_sma\":")
+        out.push(if self.show_sma { "true" } else { "false" })
+        out.push(",\"show_volume\":")
+        out.push(if self.show_volume { "true" } else { "false" })
+        out.push(",\"price_min\":")
+        push_chart_i64(mut out, pmin)
+        out.push(",\"price_max\":")
+        push_chart_i64(mut out, pmax)
+        out.push(",\"candles\":[")
+        let j: u64 = 0u64
+        while j < n {
+            let c: OhlcCandle = self.candles[j]
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\"")
+            push_chart_json_esc(mut out, c.label)
+            out.push("\",\"open\":")
+            push_chart_i64(mut out, c.open)
+            out.push(",\"high\":")
+            push_chart_i64(mut out, c.high)
+            out.push(",\"low\":")
+            push_chart_i64(mut out, c.low)
+            out.push(",\"close\":")
+            push_chart_i64(mut out, c.close)
+            out.push(",\"volume\":")
+            out.push_u64(c.volume)
+            out.push("}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

@@ -1,0 +1,258 @@
+// Ferro Charts — Statistical Box-and-Whisker Plot (SVG + TUI ANSI + IR JSON).
+// Crisp IQR box, median bar, min/max whiskers + caps, optional outlier dot, zero JS.
+namespace charts;
+
+pub struct BoxPlotGroup {
+    pub label: str,
+    pub min: i64,
+    pub q1: i64,
+    pub median: i64,
+    pub q3: i64,
+    pub max: i64,
+    pub has_outlier: bool,
+    pub outlier: i64,
+    pub tone: ChartTone,
+}
+
+pub struct BoxPlotChart {
+    pub base: ChartBase,
+    pub unit: str,
+    pub groups: Vec<BoxPlotGroup>,
+}
+
+pub fn BoxPlotChart.new(base: ChartBase, unit: str) -> BoxPlotChart {
+    BoxPlotChart {
+        base: base,
+        unit: unit,
+        groups: Vec.new(),
+    }
+}
+
+impl ChartRenderer for BoxPlotChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-boxplot")
+
+        let n: u64 = self.groups.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let ymin: i64 = self.groups[0u64].min
+        let ymax: i64 = self.groups[0u64].max
+        let i: u64 = 0u64
+        while i < n {
+            let g: BoxPlotGroup = self.groups[i]
+            if g.min < ymin { ymin = g.min }
+            if g.max > ymax { ymax = g.max }
+            if g.has_outlier {
+                if g.outlier < ymin { ymin = g.outlier }
+                if g.outlier > ymax { ymax = g.outlier }
+            }
+            i = i + 1u64
+        }
+        if ymin == ymax { ymin = ymin - 5i64; ymax = ymax + 5i64 }
+        let span: i64 = ymax - ymin
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_l: i64 = 48i64
+        let pad_r: i64 = 16i64
+        let pad_t: i64 = 16i64
+        let pad_b: i64 = 28i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 24i64 { plot_w = 24i64 }
+        if plot_h < 24i64 { plot_h = 24i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Horizontal gridlines & Y ticks (0..4)
+        let ti: i64 = 0i64
+        while ti <= 4i64 {
+            let gy_x100: i64 = (pad_t + plot_h) * 100i64 - (ti * plot_h * 100i64) / 4i64
+            let tv: i64 = ymin + (ti * span) / 4i64
+            if self.base.show_grid {
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_i64(mut out, pad_l)
+                out.push("\" y1=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" x2=\"")
+                push_chart_i64(mut out, pad_l + plot_w)
+                out.push("\" y2=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" />")
+            }
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 8i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, gy_x100 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_i64(mut out, tv)
+            out.push("</text>")
+            ti = ti + 1i64
+        }
+
+        let step_x100: i64 = (plot_w * 100i64) / n.to_i64()
+        let box_w_x100: i64 = (step_x100 * 38i64) / 100i64
+        if box_w_x100 < 1200i64 { box_w_x100 = 1200i64 }
+        if box_w_x100 > 4400i64 { box_w_x100 = 4400i64 }
+        let cap_half_x100: i64 = box_w_x100 / 3i64
+
+        let gi: u64 = 0u64
+        while gi < n {
+            let g: BoxPlotGroup = self.groups[gi]
+            let col: str = chart_tone_css_var(g.tone)
+            let cx: i64 = pad_l * 100i64 + gi.to_i64() * step_x100 + step_x100 / 2i64
+            let y_min: i64 = (pad_t + plot_h) * 100i64 - ((g.min - ymin) * plot_h * 100i64) / span
+            let y_q1: i64 = (pad_t + plot_h) * 100i64 - ((g.q1 - ymin) * plot_h * 100i64) / span
+            let y_med: i64 = (pad_t + plot_h) * 100i64 - ((g.median - ymin) * plot_h * 100i64) / span
+            let y_q3: i64 = (pad_t + plot_h) * 100i64 - ((g.q3 - ymin) * plot_h * 100i64) / span
+            let y_max: i64 = (pad_t + plot_h) * 100i64 - ((g.max - ymin) * plot_h * 100i64) / span
+            let bh: i64 = if y_q1 - y_q3 < 200i64 { 200i64 } else { y_q1 - y_q3 }
+
+            out.push("<g class=\"fc-bar\" data-tip=\"")
+            push_chart_html_esc(mut out, g.label)
+            out.push(" · Min:")
+            push_chart_i64(mut out, g.min)
+            out.push(" Q1:")
+            push_chart_i64(mut out, g.q1)
+            out.push(" Med:")
+            push_chart_i64(mut out, g.median)
+            out.push(" Q3:")
+            push_chart_i64(mut out, g.q3)
+            out.push(" Max:")
+            push_chart_i64(mut out, g.max)
+            out.push("\">")
+
+            // Vertical whiskers (min->q1, q3->max) & horizontal caps
+            out.push("<line x1=\""); push_chart_x100(mut out, cx); out.push("\" y1=\""); push_chart_x100(mut out, y_min)
+            out.push("\" x2=\""); push_chart_x100(mut out, cx); out.push("\" y2=\""); push_chart_x100(mut out, y_q1)
+            out.push("\" stroke=\""); out.push(col); out.push("\" stroke-width=\"1.5\" />")
+
+            out.push("<line x1=\""); push_chart_x100(mut out, cx); out.push("\" y1=\""); push_chart_x100(mut out, y_q3)
+            out.push("\" x2=\""); push_chart_x100(mut out, cx); out.push("\" y2=\""); push_chart_x100(mut out, y_max)
+            out.push("\" stroke=\""); out.push(col); out.push("\" stroke-width=\"1.5\" />")
+
+            out.push("<line x1=\""); push_chart_x100(mut out, cx - cap_half_x100); out.push("\" y1=\""); push_chart_x100(mut out, y_min)
+            out.push("\" x2=\""); push_chart_x100(mut out, cx + cap_half_x100); out.push("\" y2=\""); push_chart_x100(mut out, y_min)
+            out.push("\" stroke=\""); out.push(col); out.push("\" stroke-width=\"1.5\" />")
+
+            out.push("<line x1=\""); push_chart_x100(mut out, cx - cap_half_x100); out.push("\" y1=\""); push_chart_x100(mut out, y_max)
+            out.push("\" x2=\""); push_chart_x100(mut out, cx + cap_half_x100); out.push("\" y2=\""); push_chart_x100(mut out, y_max)
+            out.push("\" stroke=\""); out.push(col); out.push("\" stroke-width=\"1.5\" />")
+
+            // IQR box + median line
+            out.push("<rect x=\""); push_chart_x100(mut out, cx - box_w_x100 / 2i64)
+            out.push("\" y=\""); push_chart_x100(mut out, y_q3)
+            out.push("\" width=\""); push_chart_x100(mut out, box_w_x100)
+            out.push("\" height=\""); push_chart_x100(mut out, bh)
+            out.push("\" rx=\"3\" fill=\""); out.push(col)
+            out.push("\" fill-opacity=\"0.28\" stroke=\""); out.push(col)
+            out.push("\" stroke-width=\"1.75\"><title>")
+            push_chart_html_esc(mut out, g.label)
+            out.push(" median: ")
+            push_chart_i64(mut out, g.median)
+            out.push("</title></rect>")
+
+            out.push("<line x1=\""); push_chart_x100(mut out, cx - box_w_x100 / 2i64); out.push("\" y1=\""); push_chart_x100(mut out, y_med)
+            out.push("\" x2=\""); push_chart_x100(mut out, cx + box_w_x100 / 2i64); out.push("\" y2=\""); push_chart_x100(mut out, y_med)
+            out.push("\" stroke=\""); out.push(col); out.push("\" stroke-width=\"2.5\" />")
+
+            // Optional outlier dot
+            if g.has_outlier {
+                let y_out: i64 = (pad_t + plot_h) * 100i64 - ((g.outlier - ymin) * plot_h * 100i64) / span
+                out.push("<circle class=\"fc-pt\" cx=\""); push_chart_x100(mut out, cx)
+                out.push("\" cy=\""); push_chart_x100(mut out, y_out)
+                out.push("\" r=\"3.5\" fill=\"var(--ui-warning,#f59e0b)\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.2\"><title>Outlier: ")
+                push_chart_i64(mut out, g.outlier)
+                out.push("</title></circle>")
+            }
+
+            out.push("</g><text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, cx)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, h - 8i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, g.label)
+            out.push("</text>")
+            gi = gi + 1u64
+        }
+
+        out.push("</svg>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.groups.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let i: u64 = 0u64
+        while i < n {
+            let g: BoxPlotGroup = self.groups[i]
+            out.push("  ")
+            out.push(g.label)
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(g.tone))
+            out.push("├──[━━┃━━]──┤")
+            out.push(chart_ansi_reset())
+            out.push(" min="); push_chart_i64(mut out, g.min)
+            out.push(" med="); push_chart_i64(mut out, g.median)
+            out.push(" max="); push_chart_i64(mut out, g.max)
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push("\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.groups.len()
+        let ymin: i64 = if n > 0u64 { self.groups[0u64].min } else { 0i64 }
+        let ymax: i64 = if n > 0u64 { self.groups[0u64].max } else { 0i64 }
+        let i: u64 = 0u64
+        while i < n {
+            if self.groups[i].min < ymin { ymin = self.groups[i].min }
+            if self.groups[i].max > ymax { ymax = self.groups[i].max }
+            i = i + 1u64
+        }
+        push_chart_ir_open(mut out, self.base, "boxplot_chart")
+        out.push(",\"unit\":\"")
+        push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"y_min\":"); push_chart_i64(mut out, ymin)
+        out.push(",\"y_max\":"); push_chart_i64(mut out, ymax)
+        out.push(",\"groups\":[")
+        let j: u64 = 0u64
+        while j < n {
+            let g: BoxPlotGroup = self.groups[j]
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, g.label)
+            out.push("\",\"min\":"); push_chart_i64(mut out, g.min)
+            out.push(",\"q1\":"); push_chart_i64(mut out, g.q1)
+            out.push(",\"median\":"); push_chart_i64(mut out, g.median)
+            out.push(",\"q3\":"); push_chart_i64(mut out, g.q3)
+            out.push(",\"max\":"); push_chart_i64(mut out, g.max)
+            out.push(",\"has_outlier\":"); out.push(if g.has_outlier { "true" } else { "false" })
+            out.push(",\"outlier\":"); push_chart_i64(mut out, g.outlier)
+            out.push(",\"tone\":\""); out.push(chart_tone_name(g.tone))
+            out.push("\"}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

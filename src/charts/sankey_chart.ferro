@@ -1,0 +1,318 @@
+// Ferro Charts — 3-Column Sankey Flow Diagram (Cubic Bezier Ribbons, Zero JS).
+namespace charts;
+
+pub struct SankeyNode {
+    pub id: str,
+    pub label: str,
+    pub column: u32,
+    pub tone: ChartTone,
+}
+
+pub struct SankeyLink {
+    pub source: str,
+    pub target: str,
+    pub value: u64,
+    pub tone: ChartTone,
+}
+
+pub struct SankeyChart {
+    pub base: ChartBase,
+    pub unit: str,
+    pub nodes: Vec<SankeyNode>,
+    pub links: Vec<SankeyLink>,
+}
+
+pub fn SankeyChart.new(base: ChartBase, unit: str) -> SankeyChart {
+    SankeyChart {
+        base: base,
+        unit: unit,
+        nodes: Vec.new(),
+        links: Vec.new(),
+    }
+}
+
+priv fn sk_find_node(nodes: Vec<SankeyNode>, id: str) -> i64 {
+    let i: u64 = 0u64
+    while i < nodes.len() {
+        if nodes[i].id == id { return i.to_i64() }
+        i = i + 1u64
+    }
+    -1i64
+}
+
+impl ChartRenderer for SankeyChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-sankey")
+
+        let nn: u64 = self.nodes.len()
+        if nn == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 560i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 230i64 }
+        let pad_x: i64 = 16i64
+        let pad_y: i64 = 14i64
+        let node_w: i64 = 14i64
+        let plot_h: i64 = h - pad_y * 2i64
+        if plot_h < 40i64 { plot_h = 40i64 }
+
+        let col_x0: i64 = pad_x
+        let col_x1: i64 = (w - node_w) / 2i64
+        let col_x2: i64 = w - pad_x - node_w
+
+        // Compute per-node total flow: max(in_sum, out_sum), min 1
+        let node_val: Vec<u64> = Vec.new()
+        let src_off: Vec<i64> = Vec.new()
+        let tgt_off: Vec<i64> = Vec.new()
+        let node_x: Vec<i64> = Vec.new()
+        let node_y: Vec<i64> = Vec.new()
+        let node_h: Vec<i64> = Vec.new()
+        let ni: u64 = 0u64
+        while ni < nn {
+            let nid: str = self.nodes[ni].id
+            let sum_in: u64 = 0u64
+            let sum_out: u64 = 0u64
+            let li: u64 = 0u64
+            while li < self.links.len() {
+                if self.links[li].source == nid { sum_out = sum_out + self.links[li].value }
+                if self.links[li].target == nid { sum_in = sum_in + self.links[li].value }
+                li = li + 1u64
+            }
+            let nv: u64 = if sum_out >= sum_in { sum_out } else { sum_in }
+            node_val.push(if nv == 0u64 { 1u64 } else { nv })
+            src_off.push(0i64)
+            tgt_off.push(0i64)
+            node_x.push(0i64)
+            node_y.push(0i64)
+            node_h.push(0i64)
+            ni = ni + 1u64
+        }
+
+        // Layout each of the 3 columns (0, 1, 2)
+        let col: u32 = 0u32
+        while col <= 2u32 {
+            let col_tot: u64 = 0u64
+            let col_cnt: u64 = 0u64
+            let i: u64 = 0u64
+            while i < nn {
+                let c: u32 = if self.nodes[i].column > 2u32 { 2u32 } else { self.nodes[i].column }
+                if c == col {
+                    col_tot = col_tot + node_val[i]
+                    col_cnt = col_cnt + 1u64
+                }
+                i = i + 1u64
+            }
+            if col_cnt > 0u64 {
+                let gap_x100: i64 = 1200i64
+                let avail_x100: i64 = plot_h * 100i64 - (col_cnt - 1u64).to_i64() * gap_x100
+                if avail_x100 < 1000i64 { avail_x100 = 1000i64 }
+                let cur_y: i64 = pad_y * 100i64
+                let cx: i64 = if col == 0u32 { col_x0 } else if col == 1u32 { col_x1 } else { col_x2 }
+                let j: u64 = 0u64
+                while j < nn {
+                    let c: u32 = if self.nodes[j].column > 2u32 { 2u32 } else { self.nodes[j].column }
+                    if c == col {
+                        let nh: i64 = ((node_val[j] * avail_x100.to_u64()) / col_tot).to_i64()
+                        if nh < 800i64 { nh = 800i64 }
+                        node_x[j] = cx * 100i64
+                        node_y[j] = cur_y
+                        node_h[j] = nh
+                        cur_y = cur_y + nh + gap_x100
+                    }
+                    j = j + 1u64
+                }
+            }
+            col = col + 1u32
+        }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Smooth cubic Bezier flow ribbons
+        let li: u64 = 0u64
+        while li < self.links.len() {
+            let lk: SankeyLink = self.links[li]
+            if lk.value > 0u64 {
+                let si_i: i64 = -1i64
+                let ti_i: i64 = -1i64
+                let fi: u64 = 0u64
+                while fi < nn {
+                    if self.nodes[fi].id == lk.source { si_i = fi.to_i64() }
+                    if self.nodes[fi].id == lk.target { ti_i = fi.to_i64() }
+                    fi = fi + 1u64
+                }
+                if si_i >= 0i64 && ti_i >= 0i64 {
+                    let si: u64 = si_i.to_u64()
+                    let ti: u64 = ti_i.to_u64()
+                    let sh: i64 = ((lk.value * node_h[si].to_u64()) / node_val[si]).to_i64()
+                    let th: i64 = ((lk.value * node_h[ti].to_u64()) / node_val[ti]).to_i64()
+                    let rw: i64 = if sh <= th { sh } else { th }
+                    if rw < 200i64 { rw = 200i64 }
+
+                    let x0: i64 = node_x[si] + node_w * 100i64
+                    let y0: i64 = node_y[si] + src_off[si] + sh / 2i64
+                    let x1: i64 = node_x[ti]
+                    let y1: i64 = node_y[ti] + tgt_off[ti] + th / 2i64
+                    let mx: i64 = (x0 + x1) / 2i64
+
+                    src_off[si] = src_off[si] + sh
+                    tgt_off[ti] = tgt_off[ti] + th
+
+                    out.push("<path class=\"fc-arc\" d=\"M ")
+                    push_chart_x100(mut out, x0); out.push_byte(44u8); push_chart_x100(mut out, y0)
+                    out.push(" C ")
+                    push_chart_x100(mut out, mx); out.push_byte(44u8); push_chart_x100(mut out, y0)
+                    out.push_byte(32u8)
+                    push_chart_x100(mut out, mx); out.push_byte(44u8); push_chart_x100(mut out, y1)
+                    out.push_byte(32u8)
+                    push_chart_x100(mut out, x1); out.push_byte(44u8); push_chart_x100(mut out, y1)
+                    out.push("\" fill=\"none\" stroke=\"")
+                    out.push(chart_tone_css_var(lk.tone))
+                    out.push("\" stroke-width=\"")
+                    push_chart_x100(mut out, rw)
+                    out.push("\" stroke-opacity=\"0.34\" data-tip=\"")
+                    push_chart_html_esc(mut out, self.nodes[si].label)
+                    out.push(" -> ")
+                    push_chart_html_esc(mut out, self.nodes[ti].label)
+                    out.push(": ")
+                    out.push_u64(lk.value)
+                    if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+                    out.push("\"><title>")
+                    push_chart_html_esc(mut out, self.nodes[si].label)
+                    out.push(" -> ")
+                    push_chart_html_esc(mut out, self.nodes[ti].label)
+                    out.push(": ")
+                    out.push_u64(lk.value)
+                    out.push("</title></path>")
+                }
+            }
+            li = li + 1u64
+        }
+
+        // Node rectangles & non-overlapping labels
+        let k: u64 = 0u64
+        while k < nn {
+            let nd: SankeyNode = self.nodes[k]
+            let c: u32 = if nd.column > 2u32 { 2u32 } else { nd.column }
+            let col: str = chart_tone_css_var(nd.tone)
+            let mid_y: i64 = node_y[k] + node_h[k] / 2i64 + 350i64
+
+            out.push("<rect class=\"fc-tile\" x=\"")
+            push_chart_x100(mut out, node_x[k])
+            out.push("\" y=\"")
+            push_chart_x100(mut out, node_y[k])
+            out.push("\" width=\"")
+            push_chart_i64(mut out, node_w)
+            out.push("\" height=\"")
+            push_chart_x100(mut out, node_h[k])
+            out.push("\" rx=\"3\" fill=\"")
+            out.push(col)
+            out.push("\" data-tip=\"")
+            push_chart_html_esc(mut out, nd.label)
+            out.push(": ")
+            out.push_u64(node_val[k])
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push("\"><title>")
+            push_chart_html_esc(mut out, nd.label)
+            out.push("</title></rect>")
+
+            let lx: i64 = if c == 2u32 { node_x[k] - 800i64 } else { node_x[k] + (node_w + 8i64) * 100i64 }
+            let anchor: str = if c == 2u32 { "end" } else { "start" }
+            out.push("<text class=\"fc-sk-lbl\" x=\"")
+            push_chart_x100(mut out, lx)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, mid_y)
+            out.push("\" text-anchor=\"")
+            out.push(anchor)
+            out.push("\">")
+            push_chart_html_esc(mut out, nd.label)
+            out.push("</text>")
+            k = k + 1u64
+        }
+
+        out.push("</svg>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        if self.links.len() == 0u64 { out.push("  (no data)\n"); return out }
+        let i: u64 = 0u64
+        while i < self.links.len() {
+            let lk: SankeyLink = self.links[i]
+            let si: i64 = sk_find_node(self.nodes.clone(), lk.source)
+            let ti: i64 = sk_find_node(self.nodes.clone(), lk.target)
+            let sl: str = if si >= 0i64 { self.nodes[si.to_u64()].label } else { lk.source }
+            let tl: str = if ti >= 0i64 { self.nodes[ti.to_u64()].label } else { lk.target }
+            out.push("  ")
+            out.push(sl)
+            out.push(" ")
+            out.push(chart_tone_ansi_fg(lk.tone))
+            out.push("──(")
+            out.push_u64(lk.value)
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push(")──▶")
+            out.push(chart_ansi_reset())
+            out.push(" ")
+            out.push(tl)
+            out.push("\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "sankey_chart")
+        out.push(",\"unit\":\"")
+        push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"nodes\":[")
+        let i: u64 = 0u64
+        while i < self.nodes.len() {
+            let nd: SankeyNode = self.nodes[i]
+            if i > 0u64 { out.push_byte(44u8) }
+            out.push("{\"id\":\"")
+            push_chart_json_esc(mut out, nd.id)
+            out.push("\",\"label\":\"")
+            push_chart_json_esc(mut out, nd.label)
+            out.push("\",\"column\":")
+            out.push_u64(nd.column.to_u64())
+            out.push(",\"tone\":\"")
+            out.push(chart_tone_name(nd.tone))
+            out.push("\"}")
+            i = i + 1u64
+        }
+        out.push("],\"links\":[")
+        let j: u64 = 0u64
+        while j < self.links.len() {
+            let lk: SankeyLink = self.links[j]
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"source\":\"")
+            push_chart_json_esc(mut out, lk.source)
+            out.push("\",\"target\":\"")
+            push_chart_json_esc(mut out, lk.target)
+            out.push("\",\"value\":")
+            out.push_u64(lk.value)
+            out.push(",\"tone\":\"")
+            out.push(chart_tone_name(lk.tone))
+            out.push("\"}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

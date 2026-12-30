@@ -1,0 +1,981 @@
+// Ferro Charts — Standalone Precision Workstation Gallery CLI (100% Pure Ferro, Zero JS).
+// Supports: --mode html|fragment|tui|ir|csv|audit, --theme ferro|ferro-light|obsidian|paper|helms|high-contrast, --out <path>.
+namespace charts.gallery;
+
+@noinline
+priv fn cg_arg(i: u64) -> str { std.sys.Env.raw_arg(i) }
+
+@noinline
+priv fn cg_spark_cpu() -> Sparkline {
+    let s: Sparkline = Sparkline.new("gal-sp-cpu", "CPU Utilization", SparkKind.Area, ChartTone.Accent)
+    s.value_text = "42.8%"
+    s.delta_text = "+3.1% vs 1h"
+    s.values.push(28i64); s.values.push(34i64); s.values.push(31i64); s.values.push(45i64)
+    s.values.push(39i64); s.values.push(52i64); s.values.push(43i64); s.values.push(42i64)
+    s
+}
+
+@noinline
+priv fn cg_spark_iops() -> Sparkline {
+    let s: Sparkline = Sparkline.new("gal-sp-iops", "NVMe IOPS", SparkKind.Bar, ChartTone.Info)
+    s.value_text = "84.2k"
+    s.delta_text = "+11.4%"
+    s.values.push(52i64); s.values.push(64i64); s.values.push(59i64); s.values.push(78i64)
+    s.values.push(72i64); s.values.push(86i64); s.values.push(81i64); s.values.push(84i64)
+    s
+}
+
+@noinline
+priv fn cg_spark_build() -> Sparkline {
+    let s: Sparkline = Sparkline.new("gal-sp-build", "Compile Time", SparkKind.Line, ChartTone.Success)
+    s.value_text = "164 ms"
+    s.delta_text = "-18 ms"
+    s.values.push(210i64); s.values.push(198i64); s.values.push(192i64); s.values.push(185i64)
+    s.values.push(179i64); s.values.push(174i64); s.values.push(168i64); s.values.push(164i64)
+    s
+}
+
+@noinline
+priv fn cg_line_chart() -> LineChart {
+    let base: ChartBase = ChartBase.new("gal-line", "Edge Request Latency")
+        .with_subtitle("p50 vs p99 response time across global PoPs")
+        .with_dimensions(560u32, 220u32)
+    let lc: LineChart = LineChart.new(base, "ms")
+    lc.x_labels.push("00:00"); lc.x_labels.push("04:00"); lc.x_labels.push("08:00")
+    lc.x_labels.push("12:00"); lc.x_labels.push("16:00"); lc.x_labels.push("20:00")
+    let s1: ChartSeries = ChartSeries.new("p50 median", ChartTone.Info, true)
+    s1.values.push(11i64); s1.values.push(13i64); s1.values.push(17i64)
+    s1.values.push(15i64); s1.values.push(12i64); s1.values.push(10i64)
+    let s2: ChartSeries = ChartSeries.new("p99 tail", ChartTone.Accent, false)
+    s2.values.push(38i64); s2.values.push(44i64); s2.values.push(59i64)
+    s2.values.push(52i64); s2.values.push(43i64); s2.values.push(36i64)
+    lc.series.push(s1)
+    lc.series.push(s2)
+    lc
+}
+
+@noinline
+priv fn cg_bar_chart() -> BarChart {
+    let base: ChartBase = ChartBase.new("gal-bar", "Cross-Target Build Throughput")
+        .with_subtitle("Cold vs incremental compilations per minute")
+        .with_dimensions(540u32, 220u32)
+    let bc: BarChart = BarChart.new(base, BarMode.Grouped, "ops/m")
+    bc.categories.push("macOS"); bc.categories.push("Linux")
+    bc.categories.push("Win64"); bc.categories.push("WASM")
+    let s1: ChartSeries = ChartSeries.new("Cold", ChartTone.Info, false)
+    s1.values.push(120i64); s1.values.push(148i64); s1.values.push(102i64); s1.values.push(190i64)
+    let s2: ChartSeries = ChartSeries.new("Incremental", ChartTone.Success, false)
+    s2.values.push(320i64); s2.values.push(355i64); s2.values.push(275i64); s2.values.push(430i64)
+    bc.series.push(s1)
+    bc.series.push(s2)
+    bc
+}
+
+@noinline
+priv fn cg_donut_chart() -> DonutChart {
+    let base: ChartBase = ChartBase.new("gal-donut", "Compiler Memory Footprint")
+        .with_subtitle("Peak RSS allocation by compiler arena")
+        .with_dimensions(380u32, 200u32)
+    let dc: DonutChart = DonutChart.new(base, "18.4 MB", "Peak RSS")
+    dc.slices.push(DonutSlice { label: "AST Arena", value: 840u64, tone: ChartTone.Accent })
+    dc.slices.push(DonutSlice { label: "IR Buffer", value: 520u64, tone: ChartTone.Info })
+    dc.slices.push(DonutSlice { label: "String Pool", value: 310u64, tone: ChartTone.Success })
+    dc.slices.push(DonutSlice { label: "Metadata", value: 170u64, tone: ChartTone.Muted })
+    dc
+}
+
+@noinline
+priv fn cg_radial_gauge() -> RadialGauge {
+    let base: ChartBase = ChartBase.new("gal-radial", "NVMe Queue Saturation")
+        .with_subtitle("Real-time I/O ring utilization")
+        .with_dimensions(240u32, 200u32)
+    RadialGauge.new(base, 74u32, 100u32, 70u32, 90u32, "%", "Busy")
+}
+
+@noinline
+priv fn cg_linear_gauge() -> LinearGauge {
+    let base: ChartBase = ChartBase.new("gal-linear", "L2 Artifact Cache Hit Ratio")
+        .with_subtitle("SLA target >= 90%")
+        .with_dimensions(420u32, 96u32)
+    LinearGauge.new(base, 86u32, 100u32, 90u32, 75u32, 50u32, "%", "Hit Ratio")
+}
+
+@noinline
+priv fn cg_treemap() -> Treemap {
+    let base: ChartBase = ChartBase.new("gal-treemap", "FerroDisk Storage Map")
+        .with_subtitle("Proportional workspace disk allocation")
+        .with_dimensions(560u32, 230u32)
+    let tm: Treemap = Treemap.new(base)
+    tm.items.push(TreemapItem { id: "build", label: "target/release", size_label: "4.2 GB", weight: 420u64, tone: ChartTone.Accent })
+    tm.items.push(TreemapItem { id: "cache", label: ".ferro/cache", size_label: "2.8 GB", weight: 280u64, tone: ChartTone.Info })
+    tm.items.push(TreemapItem { id: "deps", label: "vendor/pkgs", size_label: "1.6 GB", weight: 160u64, tone: ChartTone.Success })
+    tm.items.push(TreemapItem { id: "logs", label: "var/logs", size_label: "900 MB", weight: 90u64, tone: ChartTone.Warning })
+    tm.items.push(TreemapItem { id: "tmp", label: "scratch", size_label: "500 MB", weight: 50u64, tone: ChartTone.Muted })
+    tm
+}
+
+@noinline
+priv fn cg_heatmap() -> Heatmap {
+    let base: ChartBase = ChartBase.new("gal-heatmap", "CI Pipeline Activity Matrix")
+        .with_subtitle("Verified runs by day and shift")
+        .with_dimensions(500u32, 210u32)
+    let hm: Heatmap = Heatmap.new(base, ChartTone.Accent)
+    hm.col_labels.push("Mon"); hm.col_labels.push("Tue"); hm.col_labels.push("Wed")
+    hm.col_labels.push("Thu"); hm.col_labels.push("Fri")
+    hm.row_labels.push("AM"); hm.row_labels.push("PM"); hm.row_labels.push("Eve")
+    hm.cells.push(4u32); hm.cells.push(11u32); hm.cells.push(16u32); hm.cells.push(9u32); hm.cells.push(14u32)
+    hm.cells.push(12u32); hm.cells.push(19u32); hm.cells.push(20u32); hm.cells.push(15u32); hm.cells.push(18u32)
+    hm.cells.push(0u32); hm.cells.push(5u32); hm.cells.push(8u32); hm.cells.push(13u32); hm.cells.push(6u32)
+    hm.max_val = 20u32
+    hm
+}
+
+@noinline
+priv fn cg_timeline() -> TimelineChart {
+    let base: ChartBase = ChartBase.new("gal-timeline", "Release & Milestone Schedule")
+        .with_subtitle("Q4 delivery tracks with live progress overlay")
+        .with_dimensions(560u32, 210u32)
+    let tl: TimelineChart = TimelineChart.new(base, 62u32)
+    tl.axis_labels.push("W1"); tl.axis_labels.push("W2")
+    tl.axis_labels.push("W3"); tl.axis_labels.push("W4")
+    tl.rows.push(TimelineRow { id: "t1", label: "Core IR", start_pct: 0u32, span_pct: 36u32, progress_pct: 100u32, tone: ChartTone.Success, detail: "Shipped" })
+    tl.rows.push(TimelineRow { id: "t2", label: "Charts v1", start_pct: 22u32, span_pct: 48u32, progress_pct: 85u32, tone: ChartTone.Accent, detail: "QA pass" })
+    tl.rows.push(TimelineRow { id: "t3", label: "Studio UI", start_pct: 46u32, span_pct: 40u32, progress_pct: 50u32, tone: ChartTone.Info, detail: "Active" })
+    tl.rows.push(TimelineRow { id: "t4", label: "v1.0 Cut", start_pct: 78u32, span_pct: 22u32, progress_pct: 10u32, tone: ChartTone.Warning, detail: "Planned" })
+    tl
+}
+
+@noinline
+priv fn cg_scatter() -> ScatterChart {
+    let base: ChartBase = ChartBase.new("gal-scatter", "Target Latency vs Binary Size")
+        .with_subtitle("Pure-Ferro native targets vs legacy host runtime")
+        .with_dimensions(520u32, 220u32)
+    let sc: ScatterChart = ScatterChart.new(base, "Binary Size (KB)", "Render Latency (us)", true)
+    sc.points.push(ScatterPoint { label: "Ferro WASM", x: 64i64, y: 11i64, radius: 7u32, tone: ChartTone.Accent })
+    sc.points.push(ScatterPoint { label: "Ferro macOS", x: 106i64, y: 14i64, radius: 9u32, tone: ChartTone.Success })
+    sc.points.push(ScatterPoint { label: "Ferro Linux", x: 114i64, y: 16i64, radius: 8u32, tone: ChartTone.Info })
+    sc.points.push(ScatterPoint { label: "Ferro Win64", x: 122i64, y: 19i64, radius: 8u32, tone: ChartTone.Info })
+    sc.points.push(ScatterPoint { label: "Legacy Host", x: 460i64, y: 92i64, radius: 14u32, tone: ChartTone.Warning })
+    sc
+}
+
+@noinline
+priv fn cg_radar() -> RadarChart {
+    let base: ChartBase = ChartBase.new("gal-radar", "Platform Capability Profile")
+        .with_subtitle("Ferro vs Electron across 6 engineering dimensions")
+        .with_dimensions(380u32, 260u32)
+    let rd: RadarChart = RadarChart.new(base)
+    rd.axes.push("Speed"); rd.axes.push("Memory"); rd.axes.push("Security")
+    rd.axes.push("Size"); rd.axes.push("Cross-OS"); rd.axes.push("DX")
+    let s1: RadarSeries = RadarSeries.new("Ferro", ChartTone.Accent)
+    s1.values.push(98u32); s1.values.push(96u32); s1.values.push(95u32)
+    s1.values.push(99u32); s1.values.push(92u32); s1.values.push(90u32)
+    let s2: RadarSeries = RadarSeries.new("Electron", ChartTone.Info)
+    s2.values.push(48u32); s2.values.push(28u32); s2.values.push(55u32)
+    s2.values.push(20u32); s2.values.push(88u32); s2.values.push(78u32)
+    rd.series.push(s1)
+    rd.series.push(s2)
+    rd
+}
+
+@noinline
+priv fn cg_funnel() -> FunnelChart {
+    let base: ChartBase = ChartBase.new("gal-funnel", "CI Verification Funnel")
+        .with_subtitle("Pull requests passing each automated quality gate")
+        .with_dimensions(480u32, 220u32)
+    let fn_c: FunnelChart = FunnelChart.new(base)
+    fn_c.stages.push(FunnelStage { label: "Opened", count: 1000u64, tone: ChartTone.Info })
+    fn_c.stages.push(FunnelStage { label: "Typechecked", count: 840u64, tone: ChartTone.Accent })
+    fn_c.stages.push(FunnelStage { label: "Tests Pass", count: 720u64, tone: ChartTone.Warning })
+    fn_c.stages.push(FunnelStage { label: "QA Merged", count: 650u64, tone: ChartTone.Success })
+    fn_c
+}
+
+@noinline
+priv fn cg_candlestick() -> CandlestickChart {
+    let base: ChartBase = ChartBase.new("gal-candlestick", "FERRO/USD Session OHLC")
+        .with_subtitle("Price action, 3-interval SMA & volume")
+        .with_dimensions(520u32, 230u32)
+    let cs: CandlestickChart = CandlestickChart.new(base, "$", true, true)
+    cs.candles.push(OhlcCandle { label: "09:30", open: 100i64, high: 112i64, low: 96i64, close: 108i64, volume: 420u64 })
+    cs.candles.push(OhlcCandle { label: "10:00", open: 108i64, high: 118i64, low: 104i64, close: 115i64, volume: 580u64 })
+    cs.candles.push(OhlcCandle { label: "10:30", open: 115i64, high: 117i64, low: 102i64, close: 105i64, volume: 640u64 })
+    cs.candles.push(OhlcCandle { label: "11:00", open: 105i64, high: 121i64, low: 104i64, close: 119i64, volume: 710u64 })
+    cs.candles.push(OhlcCandle { label: "11:30", open: 119i64, high: 126i64, low: 116i64, close: 124i64, volume: 530u64 })
+    cs
+}
+
+@noinline
+priv fn cg_waterfall() -> WaterfallChart {
+    let base: ChartBase = ChartBase.new("gal-waterfall", "Frame Budget Breakdown")
+        .with_subtitle("Cumulative latency delta by pipeline stage (us)")
+        .with_dimensions(520u32, 220u32)
+    let wf: WaterfallChart = WaterfallChart.new(base, "us")
+    wf.steps.push(WaterfallStep { label: "Base", delta: 24i64, is_total: true })
+    wf.steps.push(WaterfallStep { label: "Layout", delta: 9i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "Cache", delta: -11i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "SVG", delta: 6i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "ZeroJS", delta: -8i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "Total", delta: 20i64, is_total: true })
+    wf
+}
+
+@noinline
+priv fn cg_sankey() -> SankeyChart {
+    let base: ChartBase = ChartBase.new("gal-sankey", "Compiler & Memory Pipeline Flow")
+        .with_subtitle("3-column pure-Ferro build & artifact allocation (MB)")
+        .with_dimensions(620u32, 230u32)
+    let sk: SankeyChart = SankeyChart.new(base, "MB")
+    sk.nodes.push(SankeyNode { id: "src", label: "Source AST", column: 0u32, tone: ChartTone.Info })
+    sk.nodes.push(SankeyNode { id: "pkg", label: "Packages", column: 0u32, tone: ChartTone.Accent })
+    sk.nodes.push(SankeyNode { id: "ir", label: "Typed IR", column: 1u32, tone: ChartTone.Success })
+    sk.nodes.push(SankeyNode { id: "opt", label: "LLVM Opt", column: 1u32, tone: ChartTone.Warning })
+    sk.nodes.push(SankeyNode { id: "bin", label: "Native Bin", column: 2u32, tone: ChartTone.Success })
+    sk.nodes.push(SankeyNode { id: "wasm", label: "WASM32", column: 2u32, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "src", target: "ir", value: 42u64, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "pkg", target: "ir", value: 28u64, tone: ChartTone.Accent })
+    sk.links.push(SankeyLink { source: "pkg", target: "opt", value: 18u64, tone: ChartTone.Warning })
+    sk.links.push(SankeyLink { source: "ir", target: "bin", value: 48u64, tone: ChartTone.Success })
+    sk.links.push(SankeyLink { source: "ir", target: "wasm", value: 22u64, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "opt", target: "bin", value: 18u64, tone: ChartTone.Warning })
+    sk
+}
+
+@noinline
+priv fn cg_boxplot() -> BoxPlotChart {
+    let base: ChartBase = ChartBase.new("gal-boxplot", "Compiler Pass Latency Distribution")
+        .with_subtitle("Min / Q1 / Median / Q3 / Max with outliers (us)")
+        .with_dimensions(520u32, 220u32)
+    let bp: BoxPlotChart = BoxPlotChart.new(base, "us")
+    bp.groups.push(BoxPlotGroup { label: "Parse", min: 8i64, q1: 12i64, median: 16i64, q3: 21i64, max: 28i64, has_outlier: true, outlier: 36i64, tone: ChartTone.Info })
+    bp.groups.push(BoxPlotGroup { label: "Check", min: 14i64, q1: 20i64, median: 26i64, q3: 33i64, max: 42i64, has_outlier: false, outlier: 0i64, tone: ChartTone.Accent })
+    bp.groups.push(BoxPlotGroup { label: "Emit", min: 10i64, q1: 15i64, median: 19i64, q3: 24i64, max: 31i64, has_outlier: true, outlier: 44i64, tone: ChartTone.Success })
+    bp
+}
+
+@noinline
+priv fn cg_bullet() -> BulletChart {
+    let base: ChartBase = ChartBase.new("gal-bullet", "SLA Performance Budgets")
+        .with_subtitle("Actual vs target against qualitative bands")
+        .with_dimensions(520u32, 220u32)
+    let bl: BulletChart = BulletChart.new(base)
+    bl.metrics.push(BulletMetric { label: "Render Speed", value: 88u32, target: 85u32, poor_max: 50u32, ok_max: 78u32, good_max: 100u32, unit: "%", tone: ChartTone.Success })
+    bl.metrics.push(BulletMetric { label: "Cache Hit", value: 92u32, target: 90u32, poor_max: 60u32, ok_max: 82u32, good_max: 100u32, unit: "%", tone: ChartTone.Info })
+    bl.metrics.push(BulletMetric { label: "RSS Headroom", value: 74u32, target: 80u32, poor_max: 45u32, ok_max: 70u32, good_max: 100u32, unit: "%", tone: ChartTone.Warning })
+    bl
+}
+
+@noinline
+priv fn cg_sunburst() -> SunburstChart {
+    let base: ChartBase = ChartBase.new("gal-sunburst", "FerroDisk Hierarchy Sunburst")
+        .with_subtitle("2-ring folder breakdown with reactive feed hooks")
+        .with_dimensions(420u32, 220u32)
+    let sb: SunburstChart = SunburstChart.new(base, "10.0 GB", "Total Disk")
+    sb.nodes.push(SunburstRingNode { label: "Build", parent_idx: -1i32, value: 520u64, tone: ChartTone.Accent })
+    sb.nodes.push(SunburstRingNode { label: "Cache", parent_idx: -1i32, value: 300u64, tone: ChartTone.Info })
+    sb.nodes.push(SunburstRingNode { label: "Docs", parent_idx: -1i32, value: 180u64, tone: ChartTone.Success })
+    sb.nodes.push(SunburstRingNode { label: "Release", parent_idx: 0i32, value: 340u64, tone: ChartTone.Accent })
+    sb.nodes.push(SunburstRingNode { label: "Debug", parent_idx: 0i32, value: 180u64, tone: ChartTone.Warning })
+    sb.nodes.push(SunburstRingNode { label: "IR Store", parent_idx: 1i32, value: 210u64, tone: ChartTone.Info })
+    sb.nodes.push(SunburstRingNode { label: "Pkg Tar", parent_idx: 1i32, value: 90u64, tone: ChartTone.Muted })
+    sb.nodes.push(SunburstRingNode { label: "Guides", parent_idx: 2i32, value: 180u64, tone: ChartTone.Success })
+    sb
+}
+
+@noinline
+priv fn cg_area_range() -> AreaRangeChart {
+    let base: ChartBase = ChartBase.new("gal-area-range", "Edge Latency Confidence Band")
+        .with_subtitle("p5 / p50 / p95 response interval (ms)")
+        .with_dimensions(520u32, 220u32)
+    let ar: AreaRangeChart = AreaRangeChart.new(base, "ms", ChartTone.Info)
+    ar.points.push(RangePoint { label: "00:00", low: 8i64, mid: 14i64, high: 28i64 })
+    ar.points.push(RangePoint { label: "04:00", low: 9i64, mid: 16i64, high: 34i64 })
+    ar.points.push(RangePoint { label: "08:00", low: 12i64, mid: 22i64, high: 48i64 })
+    ar.points.push(RangePoint { label: "12:00", low: 11i64, mid: 19i64, high: 42i64 })
+    ar.points.push(RangePoint { label: "16:00", low: 10i64, mid: 17i64, high: 36i64 })
+    ar
+}
+
+@noinline
+priv fn cg_polar_area() -> PolarAreaChart {
+    let base: ChartBase = ChartBase.new("gal-polar", "Runtime Subsystem Energy")
+        .with_subtitle("Nightingale radial profile with feed hooks (mW)")
+        .with_dimensions(420u32, 220u32)
+    let pa: PolarAreaChart = PolarAreaChart.new(base, "mW")
+    pa.slices.push(PolarSlice { label: "Lexer", value: 35u64, tone: ChartTone.Info })
+    pa.slices.push(PolarSlice { label: "Parser", value: 58u64, tone: ChartTone.Success })
+    pa.slices.push(PolarSlice { label: "Checker", value: 84u64, tone: ChartTone.Accent })
+    pa.slices.push(PolarSlice { label: "Codegen", value: 96u64, tone: ChartTone.Warning })
+    pa.slices.push(PolarSlice { label: "Linker", value: 44u64, tone: ChartTone.Muted })
+    pa.slices.push(PolarSlice { label: "IO", value: 29u64, tone: ChartTone.Danger })
+    pa
+}
+
+@noinline
+priv fn cg_histogram() -> HistogramChart {
+    let base: ChartBase = ChartBase.new("gal-histogram", "Build Time Histogram")
+        .with_subtitle("1,000 incremental builds with Mean & p95 markers (ms)")
+        .with_dimensions(520u32, 220u32)
+    let hg: HistogramChart = HistogramChart.new(base, "runs", ChartTone.Info, 2u32, 4u32)
+    hg.bins.push(HistogramBin { range_label: "0-50", count: 85u64 })
+    hg.bins.push(HistogramBin { range_label: "50-100", count: 240u64 })
+    hg.bins.push(HistogramBin { range_label: "100-150", count: 360u64 })
+    hg.bins.push(HistogramBin { range_label: "150-200", count: 195u64 })
+    hg.bins.push(HistogramBin { range_label: "200-250", count: 85u64 })
+    hg.bins.push(HistogramBin { range_label: "250+", count: 35u64 })
+    hg
+}
+
+@noinline
+priv fn cg_chord() -> ChordChart {
+    let base: ChartBase = ChartBase.new("gal-chord", "Subsystem Dependency Chord")
+        .with_subtitle("Cross-package call volume with feed hooks (k/s)")
+        .with_dimensions(420u32, 220u32)
+    let cd: ChordChart = ChordChart.new(base, "k/s")
+    cd.nodes.push(ChordNode { id: "ui", label: "ferro-ui", tone: ChartTone.Accent })
+    cd.nodes.push(ChordNode { id: "charts", label: "ferro-charts", tone: ChartTone.Info })
+    cd.nodes.push(ChordNode { id: "plugger", label: "ferro-plugger", tone: ChartTone.Success })
+    cd.nodes.push(ChordNode { id: "js", label: "ferro-js", tone: ChartTone.Warning })
+    cd.nodes.push(ChordNode { id: "core", label: "ferro-core", tone: ChartTone.Muted })
+    cd.flows.push(ChordFlow { source: "ui", target: "plugger", value: 84u64, tone: ChartTone.Accent })
+    cd.flows.push(ChordFlow { source: "charts", target: "ui", value: 62u64, tone: ChartTone.Info })
+    cd.flows.push(ChordFlow { source: "plugger", target: "js", value: 48u64, tone: ChartTone.Success })
+    cd.flows.push(ChordFlow { source: "js", target: "core", value: 36u64, tone: ChartTone.Warning })
+    cd.flows.push(ChordFlow { source: "ui", target: "core", value: 70u64, tone: ChartTone.Accent })
+    cd
+}
+
+@noinline
+priv fn cg_stacked_bar() -> StackedBarChart {
+    let base: ChartBase = ChartBase.new("gal-stacked", "Runtime Memory Mix (100%)")
+        .with_subtitle("Normalized subsystem share per release with feed hooks")
+        .with_dimensions(520u32, 220u32)
+    let sb: StackedBarChart = StackedBarChart.new(base, "MB", true)
+    sb.categories.push("v0.1"); sb.categories.push("v0.2"); sb.categories.push("v0.3"); sb.categories.push("v0.4")
+    let s1: StackedSeries = StackedSeries.new("AST", ChartTone.Info)
+    s1.values.push(40u64); s1.values.push(35u64); s1.values.push(30u64); s1.values.push(28u64)
+    let s2: StackedSeries = StackedSeries.new("IR", ChartTone.Accent)
+    s2.values.push(35u64); s2.values.push(40u64); s2.values.push(42u64); s2.values.push(44u64)
+    let s3: StackedSeries = StackedSeries.new("Cache", ChartTone.Success)
+    s3.values.push(25u64); s3.values.push(25u64); s3.values.push(28u64); s3.values.push(28u64)
+    sb.series.push(s1); sb.series.push(s2); sb.series.push(s3)
+    sb
+}
+
+@noinline
+priv fn cg_parallel_coords() -> ParallelCoordsChart {
+    let base: ChartBase = ChartBase.new("gal-parallel", "Systems Toolchain Comparison")
+        .with_subtitle("Ferro vs Rust, Go & Swift across 4 normalized axes")
+        .with_dimensions(520u32, 220u32)
+    let pc: ParallelCoordsChart = ParallelCoordsChart.new(base)
+    pc.axes.push(ParallelAxis { label: "Build", min_val: 0i64, max_val: 5000i64, unit: "ms" })
+    pc.axes.push(ParallelAxis { label: "Binary", min_val: 0i64, max_val: 4000i64, unit: "KB" })
+    pc.axes.push(ParallelAxis { label: "Render", min_val: 0i64, max_val: 500i64, unit: "us" })
+    pc.axes.push(ParallelAxis { label: "Memory", min_val: 0i64, max_val: 200i64, unit: "MB" })
+    let s1: ParallelSeries = ParallelSeries.new("Ferro", ChartTone.Accent)
+    s1.values.push(650i64); s1.values.push(228i64); s1.values.push(38i64); s1.values.push(18i64)
+    let s2: ParallelSeries = ParallelSeries.new("Rust", ChartTone.Warning)
+    s2.values.push(4200i64); s2.values.push(1850i64); s2.values.push(62i64); s2.values.push(45i64)
+    let s3: ParallelSeries = ParallelSeries.new("Go", ChartTone.Info)
+    s3.values.push(1400i64); s3.values.push(3400i64); s3.values.push(140i64); s3.values.push(88i64)
+    let s4: ParallelSeries = ParallelSeries.new("Swift", ChartTone.Success)
+    s4.values.push(3800i64); s4.values.push(2600i64); s4.values.push(95i64); s4.values.push(110i64)
+    pc.series.push(s1); pc.series.push(s2); pc.series.push(s3); pc.series.push(s4)
+    pc
+}
+
+@noinline
+priv fn cg_stream_graph() -> StreamGraphChart {
+    let base: ChartBase = ChartBase.new("gal-stream", "Telemetry Volume River")
+        .with_subtitle("Symmetric stacked area stream across 4 quarters (k/s)")
+        .with_dimensions(520u32, 220u32)
+    let sg: StreamGraphChart = StreamGraphChart.new(base, "k/s")
+    sg.x_labels.push("Q1"); sg.x_labels.push("Q2"); sg.x_labels.push("Q3"); sg.x_labels.push("Q4")
+    let s1: StreamSeries = StreamSeries.new("Logs", ChartTone.Info)
+    s1.values.push(42u64); s1.values.push(58u64); s1.values.push(46u64); s1.values.push(64u64)
+    let s2: StreamSeries = StreamSeries.new("Traces", ChartTone.Accent)
+    s2.values.push(30u64); s2.values.push(48u64); s2.values.push(68u64); s2.values.push(54u64)
+    let s3: StreamSeries = StreamSeries.new("Metrics", ChartTone.Success)
+    s3.values.push(28u64); s3.values.push(34u64); s3.values.push(42u64); s3.values.push(52u64)
+    sg.series.push(s1); sg.series.push(s2); sg.series.push(s3)
+    sg
+}
+
+@noinline
+priv fn cg_marimekko() -> MarimekkoChart {
+    let base: ChartBase = ChartBase.new("gal-marimekko", "Regional Compute Mosaic")
+        .with_subtitle("2D variable-width share by region & workload (TB)")
+        .with_dimensions(520u32, 220u32)
+    let mk: MarimekkoChart = MarimekkoChart.new(base, "TB")
+    let c1: MekkoColumn = MekkoColumn.new("US-East")
+    c1.segments.push(MekkoSegment { label: "Compile", value: 180u64, tone: ChartTone.Accent })
+    c1.segments.push(MekkoSegment { label: "Cache", value: 120u64, tone: ChartTone.Info })
+    c1.segments.push(MekkoSegment { label: "Test", value: 100u64, tone: ChartTone.Success })
+    let c2: MekkoColumn = MekkoColumn.new("EU-West")
+    c2.segments.push(MekkoSegment { label: "Compile", value: 110u64, tone: ChartTone.Accent })
+    c2.segments.push(MekkoSegment { label: "Cache", value: 90u64, tone: ChartTone.Info })
+    c2.segments.push(MekkoSegment { label: "Test", value: 50u64, tone: ChartTone.Success })
+    let c3: MekkoColumn = MekkoColumn.new("AP-South")
+    c3.segments.push(MekkoSegment { label: "Compile", value: 60u64, tone: ChartTone.Accent })
+    c3.segments.push(MekkoSegment { label: "Cache", value: 50u64, tone: ChartTone.Info })
+    c3.segments.push(MekkoSegment { label: "Test", value: 40u64, tone: ChartTone.Success })
+    mk.columns.push(c1); mk.columns.push(c2); mk.columns.push(c3)
+    mk
+}
+
+@noinline
+priv fn cg_slope() -> SlopeChart {
+    let base: ChartBase = ChartBase.new("gal-slope", "Release Metric Shift")
+        .with_subtitle("Compiler & UI latency from v0.1 to v0.4 (us)")
+        .with_dimensions(480u32, 220u32)
+    let sl: SlopeChart = SlopeChart.new(base, "v0.1", "v0.4", "us")
+    sl.series.push(SlopeSeries { label: "Parse", before: 42i64, after: 18i64, tone: ChartTone.Info })
+    sl.series.push(SlopeSeries { label: "Check", before: 68i64, after: 26i64, tone: ChartTone.Accent })
+    sl.series.push(SlopeSeries { label: "Layout", before: 54i64, after: 14i64, tone: ChartTone.Success })
+    sl.series.push(SlopeSeries { label: "Emit", before: 35i64, after: 22i64, tone: ChartTone.Warning })
+    sl
+}
+
+@noinline
+priv fn cg_dumbbell() -> DumbbellChart {
+    let base: ChartBase = ChartBase.new("gal-dumbbell", "Ferro vs Baseline Footprint")
+        .with_subtitle("Concrete reductions across desktop runtime metrics")
+        .with_dimensions(520u32, 220u32)
+    let db: DumbbellChart = DumbbellChart.new(base, "Baseline", "Ferro")
+    db.rows.push(DumbbellRow { label: "Binary Size", start_val: 4200i64, end_val: 248i64, unit: "KB", tone: ChartTone.Success })
+    db.rows.push(DumbbellRow { label: "Cold Start", start_val: 1850i64, end_val: 110i64, unit: "ms", tone: ChartTone.Info })
+    db.rows.push(DumbbellRow { label: "Idle RSS", start_val: 320i64, end_val: 18i64, unit: "MB", tone: ChartTone.Accent })
+    db.rows.push(DumbbellRow { label: "Frame Render", start_val: 900i64, end_val: 62i64, unit: "us", tone: ChartTone.Warning })
+    db
+}
+
+@noinline
+priv fn cg_lollipop() -> LollipopChart {
+    let base: ChartBase = ChartBase.new("gal-lollipop", "Top Hot Functions")
+        .with_subtitle("Ranked pure-Ferro micro-benchmarks (ns)")
+        .with_dimensions(520u32, 220u32)
+    let lp: LollipopChart = LollipopChart.new(base, "ns")
+    lp.items.push(LollipopItem { label: "parse_expr", value: 420u64, tone: ChartTone.Accent })
+    lp.items.push(LollipopItem { label: "emit_svg", value: 310u64, tone: ChartTone.Info })
+    lp.items.push(LollipopItem { label: "type_check", value: 245u64, tone: ChartTone.Success })
+    lp.items.push(LollipopItem { label: "json_esc", value: 118u64, tone: ChartTone.Warning })
+    lp.items.push(LollipopItem { label: "hash_key", value: 64u64, tone: ChartTone.Muted })
+    lp
+}
+
+@noinline
+priv fn cg_radial_bar() -> RadialBarChart {
+    let base: ChartBase = ChartBase.new("gal-radial-bar", "Release Readiness Rings")
+        .with_subtitle("Concentric verification progress with feed hooks")
+        .with_dimensions(420u32, 220u32)
+    let rb: RadialBarChart = RadialBarChart.new(base)
+    rb.rings.push(RadialRing { label: "Tests", pct: 100u32, tone: ChartTone.Success })
+    rb.rings.push(RadialRing { label: "Perf Gates", pct: 94u32, tone: ChartTone.Accent })
+    rb.rings.push(RadialRing { label: "Visual QA", pct: 88u32, tone: ChartTone.Info })
+    rb.rings.push(RadialRing { label: "Docs Sync", pct: 76u32, tone: ChartTone.Warning })
+    rb
+}
+
+@noinline
+priv fn cg_dot_matrix() -> DotMatrixChart {
+    let base: ChartBase = ChartBase.new("gal-dot-matrix", "Codebase Composition (100 Dots)")
+        .with_subtitle("10x10 proportional unit waffle by subsystem")
+        .with_dimensions(420u32, 220u32)
+    let dm: DotMatrixChart = DotMatrixChart.new(base)
+    dm.categories.push(DotCategory { label: "Charts Core", units: 520u64, tone: ChartTone.Accent })
+    dm.categories.push(DotCategory { label: "Tests & Perf", units: 270u64, tone: ChartTone.Info })
+    dm.categories.push(DotCategory { label: "Gallery CLI", units: 140u64, tone: ChartTone.Success })
+    dm.categories.push(DotCategory { label: "Export & Docs", units: 70u64, tone: ChartTone.Muted })
+    dm
+}
+
+@noinline
+priv fn cg_arc_gauge() -> ArcGauge {
+    let base: ChartBase = ChartBase.new("gal-arc-gauge", "Core Saturation Arc")
+        .with_subtitle("240-deg open arc KPI with threshold bands")
+        .with_dimensions(240u32, 200u32)
+    ArcGauge.new(base, 68u32, 100u32, 65u32, 85u32, "%", "Load")
+}
+
+@noinline
+priv fn cg_circular_gauge() -> CircularGauge {
+    let base: ChartBase = ChartBase.new("gal-circ-gauge", "Throughput Ring Gauge")
+        .with_subtitle("360-deg dual-track telemetry ring")
+        .with_dimensions(240u32, 200u32)
+    CircularGauge.new(base, 84u32, 100u32, 72u32, ChartTone.Info, "SLA Met")
+}
+
+@noinline
+priv fn cg_pyramid() -> PyramidChart {
+    let base: ChartBase = ChartBase.new("gal-pyramid", "Storage Tier Hierarchy")
+        .with_subtitle("Proportional hot-to-cold capacity tiers (GB)")
+        .with_dimensions(480u32, 220u32)
+    let py: PyramidChart = PyramidChart.new(base, "GB")
+    py.tiers.push(PyramidTier { label: "L1 SRAM", value: 120u64, tone: ChartTone.Accent })
+    py.tiers.push(PyramidTier { label: "NVMe Hot", value: 340u64, tone: ChartTone.Info })
+    py.tiers.push(PyramidTier { label: "SSD Warm", value: 620u64, tone: ChartTone.Success })
+    py.tiers.push(PyramidTier { label: "Object Cold", value: 1120u64, tone: ChartTone.Muted })
+    py
+}
+
+@noinline
+priv fn cg_bubble() -> BubbleChart {
+    let base: ChartBase = ChartBase.new("gal-bubble", "Cluster Node Matrix")
+        .with_subtitle("Throughput vs Latency sized by Memory (GB)")
+        .with_dimensions(520u32, 220u32)
+    let bb: BubbleChart = BubbleChart.new(base, "Throughput (k/s)", "Latency (ms)", "GB")
+    bb.bubbles.push(BubbleDatum { label: "edge-us1", x: 42i64, y: 12i64, size: 16u64, tone: ChartTone.Success })
+    bb.bubbles.push(BubbleDatum { label: "edge-eu1", x: 68i64, y: 19i64, size: 32u64, tone: ChartTone.Info })
+    bb.bubbles.push(BubbleDatum { label: "core-ap1", x: 95i64, y: 28i64, size: 64u64, tone: ChartTone.Accent })
+    bb.bubbles.push(BubbleDatum { label: "batch-01", x: 24i64, y: 44i64, size: 48u64, tone: ChartTone.Warning })
+    bb
+}
+
+@noinline
+priv fn cg_barcode() -> BarcodeSvg {
+    let base: ChartBase = ChartBase.new("gal-barcode", "Artifact Checksum Barcode")
+        .with_subtitle("Deterministic Code-128 linear vector")
+        .with_dimensions(380u32, 130u32)
+    BarcodeSvg.new(base, "FERRO-020-A94F", "Verified Build Tag", ChartTone.Accent)
+}
+
+@noinline
+priv fn cg_qrcode() -> QrCodeSvg {
+    let base: ChartBase = ChartBase.new("gal-qrcode", "Release Manifest QR")
+        .with_subtitle("Deterministic 21x21 Version-1 vector matrix")
+        .with_dimensions(240u32, 220u32)
+    QrCodeSvg.new(base, "ferro://charts/v1/manifest", "Scan Manifest", ChartTone.Info)
+}
+
+@noinline
+priv fn cg_geomap() -> GeoMapSvg {
+    let base: ChartBase = ChartBase.new("gal-geomap", "Global Edge PoP Topology")
+        .with_subtitle("Pure-SVG regional map with live telemetry pins")
+        .with_dimensions(560u32, 250u32)
+    let gm: GeoMapSvg = GeoMapSvg.new(base)
+    gm.pins.push(GeoPin { id: "us-w", label: "US-West", x_pct: 17u32, y_pct: 38u32, metric: "11 ms", tone: ChartTone.Success })
+    gm.pins.push(GeoPin { id: "us-e", label: "US-East", x_pct: 27u32, y_pct: 39u32, metric: "14 ms", tone: ChartTone.Info })
+    gm.pins.push(GeoPin { id: "eu-c", label: "EU-Central", x_pct: 52u32, y_pct: 31u32, metric: "16 ms", tone: ChartTone.Accent })
+    gm.pins.push(GeoPin { id: "ap-t", label: "AP-Tokyo", x_pct: 83u32, y_pct: 40u32, metric: "19 ms", tone: ChartTone.Warning })
+    gm
+}
+
+@noinline
+priv fn cg_build_csv() -> str {
+    let hdrs: Vec<str> = Vec.new()
+    hdrs.push("Chart"); hdrs.push("Series"); hdrs.push("Value"); hdrs.push("Unit")
+    let cells: Vec<str> = Vec.new()
+    cells.push("Edge Latency Confidence Band"); cells.push("08:00 p95 Peak"); cells.push("48"); cells.push("ms")
+    cells.push("Runtime Subsystem Energy"); cells.push("Codegen"); cells.push("96"); cells.push("mW")
+    cells.push("SLA Performance Budgets"); cells.push("Cache Hit"); cells.push("92"); cells.push("%")
+    cells.push("FerroDisk Hierarchy Sunburst"); cells.push("Build/Release"); cells.push("340"); cells.push("units")
+    export_chart_csv(hdrs, cells)
+}
+
+@noinline
+priv fn cg_build_inner_sections() -> str {
+    let out: str = "<section class=\"gal-kpis\">\n"
+    out.push(cg_spark_cpu().render_svg_html())
+    out.push(cg_spark_iops().render_svg_html())
+    out.push(cg_spark_build().render_svg_html())
+    out.push("</section>\n<section class=\"gal-grid\">\n")
+    out.push(cg_line_chart().render_svg_html())
+    out.push(cg_bar_chart().render_svg_html())
+    out.push(cg_donut_chart().render_svg_html())
+    out.push("<div class=\"gal-stack\">")
+    out.push(cg_radial_gauge().render_svg_html())
+    out.push(cg_linear_gauge().render_svg_html())
+    out.push("</div>")
+    out.push("<div class=\"gal-full\">")
+    out.push(cg_treemap().render_svg_html())
+    out.push("</div>")
+    out.push(cg_heatmap().render_svg_html())
+    out.push(cg_scatter().render_svg_html())
+    out.push(cg_radar().render_svg_html())
+    out.push(cg_funnel().render_svg_html())
+    out.push(cg_candlestick().render_svg_html())
+    out.push(cg_waterfall().render_svg_html())
+    out.push("<div class=\"gal-full\">")
+    out.push(cg_sankey().render_svg_html())
+    out.push("</div>")
+    out.push(cg_boxplot().render_svg_html())
+    out.push(cg_bullet().render_svg_html())
+    out.push(cg_sunburst().render_svg_html())
+    out.push(cg_polar_area().render_svg_html())
+    out.push(cg_area_range().render_svg_html())
+    out.push(cg_histogram().render_svg_html())
+    out.push(cg_chord().render_svg_html())
+    out.push(cg_stacked_bar().render_svg_html())
+    out.push(cg_parallel_coords().render_svg_html())
+    out.push(cg_stream_graph().render_svg_html())
+    out.push(cg_marimekko().render_svg_html())
+    out.push(cg_slope().render_svg_html())
+    out.push(cg_dumbbell().render_svg_html())
+    out.push(cg_lollipop().render_svg_html())
+    out.push(cg_radial_bar().render_svg_html())
+    out.push(cg_dot_matrix().render_svg_html())
+    out.push(cg_arc_gauge().render_svg_html())
+    out.push(cg_circular_gauge().render_svg_html())
+    out.push(cg_pyramid().render_svg_html())
+    out.push(cg_bubble().render_svg_html())
+    out.push(cg_barcode().render_svg_html())
+    out.push(cg_qrcode().render_svg_html())
+    out.push("<div class=\"gal-full\">")
+    out.push(cg_geomap().render_svg_html())
+    out.push("</div><div class=\"gal-full\">")
+    out.push(cg_timeline().render_svg_html())
+    out.push("</div></section>\n")
+    out
+}
+
+@noinline
+priv fn cg_build_fragment() -> str {
+    let inner: str = "<style>.gal-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.gal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}.gal-stack{display:flex;flex-direction:column;gap:14px}.gal-full{grid-column:1 / -1}</style>\n"
+    inner.push(cg_build_inner_sections())
+    render_charts_fragment_wrap(inner)
+}
+
+@noinline
+priv fn cg_build_html(theme_id: str) -> str {
+    let out: str = "<!doctype html>\n<html lang=\"en\" data-ferro-theme=\""
+    push_chart_html_esc(mut out, theme_id)
+    out.push("\">\n<head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" /><title>Ferro Charts · Precision Workstation Gallery</title>\n<style>\n")
+    out.push("[data-ferro-theme=\"ferro\"]{color-scheme:dark;--ui-bg-canvas:#0b0d12;--ui-bg-surface:#131720;--ui-bg-elevated:#1c212e;--ui-border-subtle:#272e3f;--ui-border-strong:#3e4860;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a1adbf;--ui-text-muted:#7c879b;--ui-accent:#dc2626;--ui-info:#38bdf8;--ui-success:#22c55e;--ui-warning:#f59e0b;--ui-danger:#ef4444;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,BlinkMacSystemFont,sans-serif;--ui-font-mono:ui-monospace,SFMono-Regular,Menlo,monospace}\n")
+    out.push("[data-ferro-theme=\"ferro-light\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#b91c1c;--ui-info:#0284c7;--ui-success:#16a34a;--ui-warning:#d97706;--ui-danger:#dc2626;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,BlinkMacSystemFont,sans-serif;--ui-font-mono:ui-monospace,SFMono-Regular,Menlo,monospace}\n")
+    out.push("[data-ferro-theme=\"obsidian\"]{color-scheme:dark;--ui-bg-canvas:#0b0f17;--ui-bg-surface:#121826;--ui-bg-elevated:#1b2436;--ui-border-subtle:#243047;--ui-border-strong:#3b4c6e;--ui-text-primary:#e6edf3;--ui-text-secondary:#9fb0c8;--ui-text-muted:#7c8ea8;--ui-accent:#38bdf8;--ui-info:#60a5fa;--ui-success:#34d399;--ui-warning:#fbbf24;--ui-danger:#f87171;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,sans-serif;--ui-font-mono:ui-monospace,monospace}\n")
+    out.push("[data-ferro-theme=\"paper\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#1d4ed8;--ui-info:#0284c7;--ui-success:#15803d;--ui-warning:#b45309;--ui-danger:#b91c1c;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,sans-serif;--ui-font-mono:ui-monospace,monospace}\n")
+    out.push("[data-ferro-theme=\"helms\"]{color-scheme:dark;--ui-bg-canvas:#090d16;--ui-bg-surface:#111827;--ui-bg-elevated:#1c2538;--ui-border-subtle:#263248;--ui-border-strong:#3f5273;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a5b4cf;--ui-text-muted:#7b8ba6;--ui-accent:#60a5fa;--ui-info:#38bdf8;--ui-success:#22c55e;--ui-warning:#f59e0b;--ui-danger:#ef4444;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,sans-serif;--ui-font-mono:ui-monospace,monospace}\n")
+    out.push("[data-ferro-theme=\"high-contrast\"]{color-scheme:dark;--ui-bg-canvas:#000000;--ui-bg-surface:#0a0a0a;--ui-bg-elevated:#161616;--ui-border-subtle:#767676;--ui-border-strong:#ffffff;--ui-text-primary:#ffffff;--ui-text-secondary:#e5e5e5;--ui-text-muted:#cccccc;--ui-accent:#ffd400;--ui-info:#00e5ff;--ui-success:#00ff66;--ui-warning:#ffae00;--ui-danger:#ff3333;--ui-radius-sm:4px;--ui-radius-md:8px;--ui-font-sans:Inter,-apple-system,sans-serif;--ui-font-mono:ui-monospace,monospace}\n")
+    out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.45 var(--ui-font-sans)}\n")
+    out.push(".gal-shell{max-width:1240px;margin:0 auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}\n")
+    out.push(".gal-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--ui-border-subtle)}\n")
+    out.push(".gal-h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-0.01em}\n")
+    out.push(".gal-meta{font-size:12px;color:var(--ui-text-secondary);font-family:var(--ui-font-mono)}\n")
+    out.push(".gal-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}\n")
+    out.push(".gal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}\n")
+    out.push(".gal-stack{display:flex;flex-direction:column;gap:14px}\n")
+    out.push(".gal-full{grid-column:1 / -1}\n")
+    out.push(emit_charts_css())
+    out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 37 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push(cg_build_inner_sections())
+    out.push("</main>\n</body>\n</html>\n")
+    out
+}
+
+@noinline
+priv fn cg_build_tui() -> str {
+    let out: str = ""
+    out.push(cg_spark_cpu().render_tui_ansi())
+    out.push(cg_spark_iops().render_tui_ansi())
+    out.push(cg_spark_build().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_line_chart().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_bar_chart().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_donut_chart().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_radial_gauge().render_tui_ansi())
+    out.push(cg_linear_gauge().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_treemap().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_heatmap().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_timeline().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_scatter().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_radar().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_funnel().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_candlestick().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_waterfall().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_sankey().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_boxplot().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_bullet().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_sunburst().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_area_range().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_polar_area().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_histogram().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_chord().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_stacked_bar().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_parallel_coords().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_stream_graph().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_marimekko().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_slope().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_dumbbell().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_lollipop().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_radial_bar().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_dot_matrix().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_arc_gauge().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_circular_gauge().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_pyramid().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_bubble().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_barcode().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_qrcode().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_geomap().render_tui_ansi())
+    out
+}
+
+@noinline
+priv fn cg_build_ir() -> str {
+    let out: str = "{\"schema_version\":1,\"contract\":\"@ferro/charts@1\",\"charts\":["
+    out.push(cg_spark_cpu().render_ir_json())
+    out.push(",")
+    out.push(cg_line_chart().render_ir_json())
+    out.push(",")
+    out.push(cg_bar_chart().render_ir_json())
+    out.push(",")
+    out.push(cg_donut_chart().render_ir_json())
+    out.push(",")
+    out.push(cg_radial_gauge().render_ir_json())
+    out.push(",")
+    out.push(cg_linear_gauge().render_ir_json())
+    out.push(",")
+    out.push(cg_treemap().render_ir_json())
+    out.push(",")
+    out.push(cg_heatmap().render_ir_json())
+    out.push(",")
+    out.push(cg_timeline().render_ir_json())
+    out.push(",")
+    out.push(cg_scatter().render_ir_json())
+    out.push(",")
+    out.push(cg_radar().render_ir_json())
+    out.push(",")
+    out.push(cg_funnel().render_ir_json())
+    out.push(",")
+    out.push(cg_candlestick().render_ir_json())
+    out.push(",")
+    out.push(cg_waterfall().render_ir_json())
+    out.push(",")
+    out.push(cg_sankey().render_ir_json())
+    out.push(",")
+    out.push(cg_boxplot().render_ir_json())
+    out.push(",")
+    out.push(cg_bullet().render_ir_json())
+    out.push(",")
+    out.push(cg_sunburst().render_ir_json())
+    out.push(",")
+    out.push(cg_area_range().render_ir_json())
+    out.push(",")
+    out.push(cg_polar_area().render_ir_json())
+    out.push(",")
+    out.push(cg_histogram().render_ir_json())
+    out.push(",")
+    out.push(cg_chord().render_ir_json())
+    out.push(",")
+    out.push(cg_stacked_bar().render_ir_json())
+    out.push(",")
+    out.push(cg_parallel_coords().render_ir_json())
+    out.push(",")
+    out.push(cg_stream_graph().render_ir_json())
+    out.push(",")
+    out.push(cg_marimekko().render_ir_json())
+    out.push(",")
+    out.push(cg_slope().render_ir_json())
+    out.push(",")
+    out.push(cg_dumbbell().render_ir_json())
+    out.push(",")
+    out.push(cg_lollipop().render_ir_json())
+    out.push(",")
+    out.push(cg_radial_bar().render_ir_json())
+    out.push(",")
+    out.push(cg_dot_matrix().render_ir_json())
+    out.push(",")
+    out.push(cg_arc_gauge().render_ir_json())
+    out.push(",")
+    out.push(cg_circular_gauge().render_ir_json())
+    out.push(",")
+    out.push(cg_pyramid().render_ir_json())
+    out.push(",")
+    out.push(cg_bubble().render_ir_json())
+    out.push(",")
+    out.push(cg_barcode().render_ir_json())
+    out.push(",")
+    out.push(cg_qrcode().render_ir_json())
+    out.push(",")
+    out.push(cg_geomap().render_ir_json())
+    out.push("]}\n")
+    out
+}
+
+@noinline
+priv fn cg_check_one(svg: str, tui: str, ir: str) -> u64 {
+    let v: u64 = 0u64
+    if !svg.contains("<svg") { v = v + 1u64 }
+    if svg.contains("<script") { v = v + 1u64 }
+    if tui.len() == 0u64 { v = v + 1u64 }
+    if !ir.contains("\"schema_version\":1") { v = v + 1u64 }
+    v
+}
+
+@noinline
+priv fn cg_run_audit() -> u8 {
+    let viols: u64 = 0u64
+    let sp: Sparkline = cg_spark_cpu()
+    let lc: LineChart = cg_line_chart()
+    let bc: BarChart = cg_bar_chart()
+    let dc: DonutChart = cg_donut_chart()
+    let rg: RadialGauge = cg_radial_gauge()
+    let tm: Treemap = cg_treemap()
+    let hm: Heatmap = cg_heatmap()
+    let lg: LinearGauge = cg_linear_gauge()
+    let tl: TimelineChart = cg_timeline()
+    let sc: ScatterChart = cg_scatter()
+    let rd: RadarChart = cg_radar()
+    let fn_c: FunnelChart = cg_funnel()
+    let cs: CandlestickChart = cg_candlestick()
+    let wf: WaterfallChart = cg_waterfall()
+    let sk: SankeyChart = cg_sankey()
+    let bp: BoxPlotChart = cg_boxplot()
+    let bl: BulletChart = cg_bullet()
+    let sb: SunburstChart = cg_sunburst()
+    let ar: AreaRangeChart = cg_area_range()
+    let pa: PolarAreaChart = cg_polar_area()
+    let hg: HistogramChart = cg_histogram()
+    let cd: ChordChart = cg_chord()
+    let st: StackedBarChart = cg_stacked_bar()
+    let pc: ParallelCoordsChart = cg_parallel_coords()
+    let sg: StreamGraphChart = cg_stream_graph()
+    let mk: MarimekkoChart = cg_marimekko()
+    let sl: SlopeChart = cg_slope()
+    let db: DumbbellChart = cg_dumbbell()
+    let lp: LollipopChart = cg_lollipop()
+    let rb: RadialBarChart = cg_radial_bar()
+    let dm: DotMatrixChart = cg_dot_matrix()
+    let ag: ArcGauge = cg_arc_gauge()
+    let cg: CircularGauge = cg_circular_gauge()
+    let py: PyramidChart = cg_pyramid()
+    let bb: BubbleChart = cg_bubble()
+    let br: BarcodeSvg = cg_barcode()
+    let qr: QrCodeSvg = cg_qrcode()
+    let gm: GeoMapSvg = cg_geomap()
+
+    viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
+    viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
+    viols = viols + cg_check_one(bc.render_svg_html(), bc.render_tui_ansi(), bc.render_ir_json())
+    viols = viols + cg_check_one(dc.render_svg_html(), dc.render_tui_ansi(), dc.render_ir_json())
+    viols = viols + cg_check_one(rg.render_svg_html(), rg.render_tui_ansi(), rg.render_ir_json())
+    viols = viols + cg_check_one(lg.render_svg_html(), lg.render_tui_ansi(), lg.render_ir_json())
+    viols = viols + cg_check_one(tm.render_svg_html(), tm.render_tui_ansi(), tm.render_ir_json())
+    viols = viols + cg_check_one(hm.render_svg_html(), hm.render_tui_ansi(), hm.render_ir_json())
+    viols = viols + cg_check_one(tl.render_svg_html(), tl.render_tui_ansi(), tl.render_ir_json())
+    viols = viols + cg_check_one(sc.render_svg_html(), sc.render_tui_ansi(), sc.render_ir_json())
+    viols = viols + cg_check_one(rd.render_svg_html(), rd.render_tui_ansi(), rd.render_ir_json())
+    viols = viols + cg_check_one(fn_c.render_svg_html(), fn_c.render_tui_ansi(), fn_c.render_ir_json())
+    viols = viols + cg_check_one(cs.render_svg_html(), cs.render_tui_ansi(), cs.render_ir_json())
+    viols = viols + cg_check_one(wf.render_svg_html(), wf.render_tui_ansi(), wf.render_ir_json())
+    viols = viols + cg_check_one(sk.render_svg_html(), sk.render_tui_ansi(), sk.render_ir_json())
+    viols = viols + cg_check_one(bp.render_svg_html(), bp.render_tui_ansi(), bp.render_ir_json())
+    viols = viols + cg_check_one(bl.render_svg_html(), bl.render_tui_ansi(), bl.render_ir_json())
+    viols = viols + cg_check_one(sb.render_svg_html(), sb.render_tui_ansi(), sb.render_ir_json())
+    viols = viols + cg_check_one(ar.render_svg_html(), ar.render_tui_ansi(), ar.render_ir_json())
+    viols = viols + cg_check_one(pa.render_svg_html(), pa.render_tui_ansi(), pa.render_ir_json())
+    viols = viols + cg_check_one(hg.render_svg_html(), hg.render_tui_ansi(), hg.render_ir_json())
+    viols = viols + cg_check_one(cd.render_svg_html(), cd.render_tui_ansi(), cd.render_ir_json())
+    viols = viols + cg_check_one(st.render_svg_html(), st.render_tui_ansi(), st.render_ir_json())
+    viols = viols + cg_check_one(pc.render_svg_html(), pc.render_tui_ansi(), pc.render_ir_json())
+    viols = viols + cg_check_one(sg.render_svg_html(), sg.render_tui_ansi(), sg.render_ir_json())
+    viols = viols + cg_check_one(mk.render_svg_html(), mk.render_tui_ansi(), mk.render_ir_json())
+    viols = viols + cg_check_one(sl.render_svg_html(), sl.render_tui_ansi(), sl.render_ir_json())
+    viols = viols + cg_check_one(db.render_svg_html(), db.render_tui_ansi(), db.render_ir_json())
+    viols = viols + cg_check_one(lp.render_svg_html(), lp.render_tui_ansi(), lp.render_ir_json())
+    viols = viols + cg_check_one(rb.render_svg_html(), rb.render_tui_ansi(), rb.render_ir_json())
+    viols = viols + cg_check_one(dm.render_svg_html(), dm.render_tui_ansi(), dm.render_ir_json())
+    viols = viols + cg_check_one(ag.render_svg_html(), ag.render_tui_ansi(), ag.render_ir_json())
+    viols = viols + cg_check_one(cg.render_svg_html(), cg.render_tui_ansi(), cg.render_ir_json())
+    viols = viols + cg_check_one(py.render_svg_html(), py.render_tui_ansi(), py.render_ir_json())
+    viols = viols + cg_check_one(bb.render_svg_html(), bb.render_tui_ansi(), bb.render_ir_json())
+    viols = viols + cg_check_one(br.render_svg_html(), br.render_tui_ansi(), br.render_ir_json())
+    viols = viols + cg_check_one(qr.render_svg_html(), qr.render_tui_ansi(), qr.render_ir_json())
+    viols = viols + cg_check_one(gm.render_svg_html(), gm.render_tui_ansi(), gm.render_ir_json())
+
+    let html_dark: str = cg_build_html("ferro")
+    let html_light: str = cg_build_html("ferro-light")
+    let frag: str = cg_build_fragment()
+    if html_dark.contains("<script") { viols = viols + 1u64 }
+    if html_light.contains("<script") { viols = viols + 1u64 }
+    if frag.contains("<script") || frag.contains("<!doctype") || !frag.contains("fc-fragment") { viols = viols + 1u64 }
+
+    let ok: bool = viols == 0u64
+    let out: str = "{\"schema_version\":1,\"ok\":"
+    out.push(if ok { "true" } else { "false" })
+    out.push(",\"charts\":37,\"violations\":")
+    out.push_u64(viols)
+    out.push("}\n")
+    std.sys.Stdio.write_out(out)
+    if ok { 0u8 } else { 1u8 }
+}
+
+@noinline
+pub fn main() -> u8 {
+    let mode: str = "html"
+    let theme_id: str = "ferro"
+    let out_path: str = ""
+
+    let argc: u64 = std.sys.Env.raw_argc()
+    let i: u64 = 1u64
+    while i < argc {
+        let a: str = cg_arg(i)
+        if a == "--mode" && i + 1u64 < argc {
+            mode = cg_arg(i + 1u64); i = i + 2u64
+        } else if a == "--theme" && i + 1u64 < argc {
+            theme_id = cg_arg(i + 1u64); i = i + 2u64
+        } else if a == "--out" && i + 1u64 < argc {
+            out_path = cg_arg(i + 1u64); i = i + 2u64
+        } else {
+            i = i + 1u64
+        }
+    }
+
+    if mode == "audit" {
+        return cg_run_audit()
+    }
+
+    let payload: str = if mode == "tui" {
+        cg_build_tui()
+    } else if mode == "ir" {
+        cg_build_ir()
+    } else if mode == "csv" {
+        cg_build_csv()
+    } else if mode == "fragment" {
+        cg_build_fragment()
+    } else {
+        cg_build_html(theme_id)
+    }
+
+    if out_path.len() > 0u64 {
+        if !std.sys.Fs.write_str(out_path, payload) { return 1u8 }
+    } else {
+        std.sys.Stdio.write_out(payload)
+    }
+    0u8
+}

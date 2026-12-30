@@ -1,0 +1,1914 @@
+// Ferro Charts — Comprehensive TDD Suite (Positive, Adversarial, IR JSON & Performance).
+namespace charts.tests;
+
+priv fn sort_u64_ch(mut a: Vec<u64>) {
+    let n: u64 = a.len()
+    let i: u64 = 1u64
+    while i < n {
+        let key: u64 = a[i]
+        let j: u64 = i
+        while j > 0u64 && a[j - 1u64] > key {
+            a[j] = a[j - 1u64]
+            j = j - 1u64
+        }
+        a[j] = key
+        i = i + 1u64
+    }
+}
+
+priv fn make_sample_sparkline() -> Sparkline {
+    let s: Sparkline = Sparkline.new("sp-cpu", "CPU Load", SparkKind.Area, ChartTone.Accent)
+    s.value_text = "42.8%"
+    s.delta_text = "+3.1%"
+    s.values.push(28i64)
+    s.values.push(34i64)
+    s.values.push(31i64)
+    s.values.push(45i64)
+    s.values.push(39i64)
+    s.values.push(52i64)
+    s.values.push(43i64)
+    s
+}
+
+priv fn make_sample_line_chart() -> LineChart {
+    let base: ChartBase = ChartBase.new("lc-lat", "Request Latency")
+        .with_subtitle("p50 vs p99 across edge nodes")
+        .with_dimensions(560u32, 220u32)
+    let lc: LineChart = LineChart.new(base, "ms")
+    lc.x_labels.push("00:00")
+    lc.x_labels.push("04:00")
+    lc.x_labels.push("08:00")
+    lc.x_labels.push("12:00")
+    lc.x_labels.push("16:00")
+    lc.x_labels.push("20:00")
+    let s1: ChartSeries = ChartSeries.new("p50", ChartTone.Info, true)
+    s1.values.push(12i64); s1.values.push(14i64); s1.values.push(18i64)
+    s1.values.push(15i64); s1.values.push(13i64); s1.values.push(11i64)
+    let s2: ChartSeries = ChartSeries.new("p99", ChartTone.Accent, false)
+    s2.values.push(41i64); s2.values.push(48i64); s2.values.push(62i64)
+    s2.values.push(55i64); s2.values.push(46i64); s2.values.push(39i64)
+    lc.series.push(s1)
+    lc.series.push(s2)
+    lc
+}
+
+priv fn make_sample_bar_chart(mode: BarMode) -> BarChart {
+    let base: ChartBase = ChartBase.new("bc-build", "Build Throughput")
+        .with_subtitle("Targets compiled per minute")
+        .with_dimensions(520u32, 220u32)
+    let bc: BarChart = BarChart.new(base, mode, "ops")
+    bc.categories.push("macOS")
+    bc.categories.push("Linux")
+    bc.categories.push("Win64")
+    bc.categories.push("WASM")
+    let s1: ChartSeries = ChartSeries.new("Cold", ChartTone.Info, false)
+    s1.values.push(120i64); s1.values.push(145i64); s1.values.push(98i64); s1.values.push(180i64)
+    let s2: ChartSeries = ChartSeries.new("Warm", ChartTone.Success, false)
+    s2.values.push(310i64); s2.values.push(340i64); s2.values.push(260i64); s2.values.push(420i64)
+    bc.series.push(s1)
+    bc.series.push(s2)
+    bc
+}
+
+priv fn make_sample_donut_chart() -> DonutChart {
+    let base: ChartBase = ChartBase.new("dc-mem", "Memory Footprint")
+        .with_subtitle("Resident working set by subsystem")
+        .with_dimensions(380u32, 200u32)
+    let dc: DonutChart = DonutChart.new(base, "18.4 MB", "Total RSS")
+    dc.slices.push(DonutSlice { label: "Arena", value: 840u64, tone: ChartTone.Accent })
+    dc.slices.push(DonutSlice { label: "IR Cache", value: 520u64, tone: ChartTone.Info })
+    dc.slices.push(DonutSlice { label: "Strings", value: 310u64, tone: ChartTone.Success })
+    dc.slices.push(DonutSlice { label: "Other", value: 170u64, tone: ChartTone.Muted })
+    dc
+}
+
+priv fn make_sample_radial_gauge() -> RadialGauge {
+    let base: ChartBase = ChartBase.new("rg-disk", "NVMe Saturation")
+        .with_subtitle("Queue depth utilization")
+        .with_dimensions(240u32, 200u32)
+    RadialGauge.new(base, 74u32, 100u32, 70u32, 90u32, "%", "Busy")
+}
+
+priv fn make_sample_linear_gauge() -> LinearGauge {
+    let base: ChartBase = ChartBase.new("lg-cov", "Cache Hit Ratio")
+        .with_subtitle("Target >= 90%")
+        .with_dimensions(420u32, 96u32)
+    LinearGauge.new(base, 86u32, 100u32, 90u32, 75u32, 50u32, "%", "L2 Hit Rate")
+}
+
+priv fn make_sample_treemap() -> Treemap {
+    let base: ChartBase = ChartBase.new("tm-disk", "FerroDisk Storage Map")
+        .with_subtitle("Top directories by disk allocation")
+        .with_dimensions(560u32, 240u32)
+    let tm: Treemap = Treemap.new(base)
+    tm.items.push(TreemapItem { id: "build", label: "target/release", size_label: "4.2 GB", weight: 420u64, tone: ChartTone.Accent })
+    tm.items.push(TreemapItem { id: "cache", label: ".ferro/cache", size_label: "2.8 GB", weight: 280u64, tone: ChartTone.Info })
+    tm.items.push(TreemapItem { id: "deps", label: "vendor/pkgs", size_label: "1.6 GB", weight: 160u64, tone: ChartTone.Success })
+    tm.items.push(TreemapItem { id: "logs", label: "var/logs", size_label: "900 MB", weight: 90u64, tone: ChartTone.Warning })
+    tm.items.push(TreemapItem { id: "tmp", label: "scratch", size_label: "500 MB", weight: 50u64, tone: ChartTone.Muted })
+    tm
+}
+
+priv fn make_sample_heatmap() -> Heatmap {
+    let base: ChartBase = ChartBase.new("hm-act", "Build Activity Heatmap")
+        .with_subtitle("Commits & CI runs by day/hour")
+        .with_dimensions(460u32, 200u32)
+    let hm: Heatmap = Heatmap.new(base, ChartTone.Accent)
+    hm.col_labels.push("Mon"); hm.col_labels.push("Tue"); hm.col_labels.push("Wed"); hm.col_labels.push("Thu")
+    hm.row_labels.push("AM"); hm.row_labels.push("PM"); hm.row_labels.push("Eve")
+    hm.cells.push(2u32); hm.cells.push(8u32); hm.cells.push(14u32); hm.cells.push(5u32)
+    hm.cells.push(10u32); hm.cells.push(18u32); hm.cells.push(20u32); hm.cells.push(12u32)
+    hm.cells.push(0u32); hm.cells.push(4u32); hm.cells.push(7u32); hm.cells.push(16u32)
+    hm.max_val = 20u32
+    hm
+}
+
+priv fn make_sample_timeline() -> TimelineChart {
+    let base: ChartBase = ChartBase.new("tl-rel", "Release Roadmap")
+        .with_subtitle("Compiler, UI & Charts milestones")
+        .with_dimensions(560u32, 220u32)
+    let tl: TimelineChart = TimelineChart.new(base, 62u32)
+    tl.axis_labels.push("W1"); tl.axis_labels.push("W2")
+    tl.axis_labels.push("W3"); tl.axis_labels.push("W4")
+    tl.rows.push(TimelineRow { id: "r1", label: "Core IR", start_pct: 0u32, span_pct: 35u32, progress_pct: 100u32, tone: ChartTone.Success, detail: "Merged" })
+    tl.rows.push(TimelineRow { id: "r2", label: "Charts v1", start_pct: 25u32, span_pct: 45u32, progress_pct: 80u32, tone: ChartTone.Accent, detail: "In QA" })
+    tl.rows.push(TimelineRow { id: "r3", label: "Studio UI", start_pct: 50u32, span_pct: 40u32, progress_pct: 45u32, tone: ChartTone.Info, detail: "Active" })
+    tl.rows.push(TimelineRow { id: "r4", label: "Release", start_pct: 80u32, span_pct: 20u32, progress_pct: 0u32, tone: ChartTone.Muted, detail: "Planned" })
+    tl
+}
+
+priv fn make_sample_scatter() -> ScatterChart {
+    let base: ChartBase = ChartBase.new("sc-perf", "Latency vs Binary Size")
+        .with_subtitle("Compiler targets across architectures")
+        .with_dimensions(520u32, 220u32)
+    let sc: ScatterChart = ScatterChart.new(base, "Size (KB)", "Latency (us)", true)
+    sc.points.push(ScatterPoint { label: "Ferro macOS", x: 105i64, y: 14i64, radius: 9u32, tone: ChartTone.Success })
+    sc.points.push(ScatterPoint { label: "Ferro Linux", x: 112i64, y: 16i64, radius: 8u32, tone: ChartTone.Info })
+    sc.points.push(ScatterPoint { label: "Ferro WASM", x: 64i64, y: 11i64, radius: 7u32, tone: ChartTone.Accent })
+    sc.points.push(ScatterPoint { label: "Legacy Host", x: 480i64, y: 95i64, radius: 14u32, tone: ChartTone.Warning })
+    sc
+}
+
+priv fn make_sample_radar() -> RadarChart {
+    let base: ChartBase = ChartBase.new("rd-cmp", "Platform Capability Profile")
+        .with_subtitle("Ferro vs Electron across 6 dimensions")
+        .with_dimensions(380u32, 260u32)
+    let rd: RadarChart = RadarChart.new(base)
+    rd.axes.push("Speed"); rd.axes.push("Memory"); rd.axes.push("Security")
+    rd.axes.push("Size"); rd.axes.push("Cross-OS"); rd.axes.push("DX")
+    let s1: RadarSeries = RadarSeries.new("Ferro", ChartTone.Accent)
+    s1.values.push(98u32); s1.values.push(96u32); s1.values.push(95u32)
+    s1.values.push(99u32); s1.values.push(92u32); s1.values.push(90u32)
+    let s2: RadarSeries = RadarSeries.new("Electron", ChartTone.Info)
+    s2.values.push(48u32); s2.values.push(28u32); s2.values.push(55u32)
+    s2.values.push(20u32); s2.values.push(88u32); s2.values.push(78u32)
+    rd.series.push(s1)
+    rd.series.push(s2)
+    rd
+}
+
+priv fn make_sample_funnel() -> FunnelChart {
+    let base: ChartBase = ChartBase.new("fn-ci", "CI Verification Funnel")
+        .with_subtitle("PRs passing each automated gate")
+        .with_dimensions(480u32, 220u32)
+    let fn_c: FunnelChart = FunnelChart.new(base)
+    fn_c.stages.push(FunnelStage { label: "Opened", count: 1000u64, tone: ChartTone.Info })
+    fn_c.stages.push(FunnelStage { label: "Typechecked", count: 840u64, tone: ChartTone.Accent })
+    fn_c.stages.push(FunnelStage { label: "Tests Pass", count: 720u64, tone: ChartTone.Warning })
+    fn_c.stages.push(FunnelStage { label: "QA Merged", count: 650u64, tone: ChartTone.Success })
+    fn_c
+}
+
+priv fn make_sample_candlestick() -> CandlestickChart {
+    let base: ChartBase = ChartBase.new("cs-mkt", "FERRO/USD Session OHLC")
+        .with_subtitle("5-interval price action, SMA-3 & volume")
+        .with_dimensions(520u32, 230u32)
+    let cs: CandlestickChart = CandlestickChart.new(base, "$", true, true)
+    cs.candles.push(OhlcCandle { label: "09:30", open: 100i64, high: 112i64, low: 96i64, close: 108i64, volume: 420u64 })
+    cs.candles.push(OhlcCandle { label: "10:00", open: 108i64, high: 118i64, low: 104i64, close: 115i64, volume: 580u64 })
+    cs.candles.push(OhlcCandle { label: "10:30", open: 115i64, high: 117i64, low: 102i64, close: 105i64, volume: 640u64 })
+    cs.candles.push(OhlcCandle { label: "11:00", open: 105i64, high: 121i64, low: 104i64, close: 119i64, volume: 710u64 })
+    cs.candles.push(OhlcCandle { label: "11:30", open: 119i64, high: 126i64, low: 116i64, close: 124i64, volume: 530u64 })
+    cs
+}
+
+priv fn make_sample_waterfall() -> WaterfallChart {
+    let base: ChartBase = ChartBase.new("wf-lat", "Frame Budget Breakdown")
+        .with_subtitle("Latency delta by pipeline stage (us)")
+        .with_dimensions(520u32, 220u32)
+    let wf: WaterfallChart = WaterfallChart.new(base, "us")
+    wf.steps.push(WaterfallStep { label: "Base", delta: 24i64, is_total: true })
+    wf.steps.push(WaterfallStep { label: "Layout", delta: 9i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "Cache", delta: -11i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "SVG", delta: 6i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "ZeroJS", delta: -8i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "Total", delta: 20i64, is_total: true })
+    wf
+}
+
+priv fn make_sample_sankey() -> SankeyChart {
+    let base: ChartBase = ChartBase.new("sk-pipe", "Compiler & Memory Flow")
+        .with_subtitle("3-stage pure-Ferro pipeline allocation (MB)")
+        .with_dimensions(560u32, 230u32)
+    let sk: SankeyChart = SankeyChart.new(base, "MB")
+    sk.nodes.push(SankeyNode { id: "src", label: "Source AST", column: 0u32, tone: ChartTone.Info })
+    sk.nodes.push(SankeyNode { id: "pkg", label: "Packages", column: 0u32, tone: ChartTone.Accent })
+    sk.nodes.push(SankeyNode { id: "ir", label: "Typed IR", column: 1u32, tone: ChartTone.Success })
+    sk.nodes.push(SankeyNode { id: "opt", label: "LLVM Opt", column: 1u32, tone: ChartTone.Warning })
+    sk.nodes.push(SankeyNode { id: "bin", label: "Native Bin", column: 2u32, tone: ChartTone.Success })
+    sk.nodes.push(SankeyNode { id: "wasm", label: "WASM32", column: 2u32, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "src", target: "ir", value: 42u64, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "pkg", target: "ir", value: 28u64, tone: ChartTone.Accent })
+    sk.links.push(SankeyLink { source: "pkg", target: "opt", value: 18u64, tone: ChartTone.Warning })
+    sk.links.push(SankeyLink { source: "ir", target: "bin", value: 48u64, tone: ChartTone.Success })
+    sk.links.push(SankeyLink { source: "ir", target: "wasm", value: 22u64, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "opt", target: "bin", value: 18u64, tone: ChartTone.Warning })
+    sk
+}
+
+priv fn make_sample_boxplot() -> BoxPlotChart {
+    let base: ChartBase = ChartBase.new("bp-lat", "Compiler Pass Latency Distribution")
+        .with_subtitle("Min / Q1 / Median / Q3 / Max (us)")
+        .with_dimensions(520u32, 220u32)
+    let bp: BoxPlotChart = BoxPlotChart.new(base, "us")
+    bp.groups.push(BoxPlotGroup { label: "Parse", min: 8i64, q1: 12i64, median: 16i64, q3: 21i64, max: 28i64, has_outlier: true, outlier: 36i64, tone: ChartTone.Info })
+    bp.groups.push(BoxPlotGroup { label: "Check", min: 14i64, q1: 20i64, median: 26i64, q3: 33i64, max: 42i64, has_outlier: false, outlier: 0i64, tone: ChartTone.Accent })
+    bp.groups.push(BoxPlotGroup { label: "Emit", min: 10i64, q1: 15i64, median: 19i64, q3: 24i64, max: 31i64, has_outlier: true, outlier: 44i64, tone: ChartTone.Success })
+    bp
+}
+
+priv fn make_sample_bullet() -> BulletChart {
+    let base: ChartBase = ChartBase.new("bl-sla", "SLA Performance Budgets")
+        .with_subtitle("Actual vs target against qualitative bands")
+        .with_dimensions(520u32, 220u32)
+    let bl: BulletChart = BulletChart.new(base)
+    bl.metrics.push(BulletMetric { label: "Render Speed", value: 88u32, target: 85u32, poor_max: 50u32, ok_max: 78u32, good_max: 100u32, unit: "%", tone: ChartTone.Success })
+    bl.metrics.push(BulletMetric { label: "Cache Hit", value: 92u32, target: 90u32, poor_max: 60u32, ok_max: 82u32, good_max: 100u32, unit: "%", tone: ChartTone.Info })
+    bl.metrics.push(BulletMetric { label: "RSS Headroom", value: 74u32, target: 80u32, poor_max: 45u32, ok_max: 70u32, good_max: 100u32, unit: "%", tone: ChartTone.Warning })
+    bl
+}
+
+priv fn make_sample_sunburst() -> SunburstChart {
+    let base: ChartBase = ChartBase.new("sb-disk", "FerroDisk Hierarchy Sunburst")
+        .with_subtitle("2-ring folder allocation with reactive feed hooks")
+        .with_dimensions(420u32, 220u32)
+    let sb: SunburstChart = SunburstChart.new(base, "10.0 GB", "Total Disk")
+    sb.nodes.push(SunburstRingNode { label: "Build", parent_idx: -1i32, value: 520u64, tone: ChartTone.Accent })
+    sb.nodes.push(SunburstRingNode { label: "Cache", parent_idx: -1i32, value: 300u64, tone: ChartTone.Info })
+    sb.nodes.push(SunburstRingNode { label: "Docs", parent_idx: -1i32, value: 180u64, tone: ChartTone.Success })
+    sb.nodes.push(SunburstRingNode { label: "Release", parent_idx: 0i32, value: 340u64, tone: ChartTone.Accent })
+    sb.nodes.push(SunburstRingNode { label: "Debug", parent_idx: 0i32, value: 180u64, tone: ChartTone.Warning })
+    sb.nodes.push(SunburstRingNode { label: "IR Store", parent_idx: 1i32, value: 210u64, tone: ChartTone.Info })
+    sb.nodes.push(SunburstRingNode { label: "Pkg Tar", parent_idx: 1i32, value: 90u64, tone: ChartTone.Muted })
+    sb.nodes.push(SunburstRingNode { label: "Guides", parent_idx: 2i32, value: 180u64, tone: ChartTone.Success })
+    sb
+}
+
+priv fn make_sample_area_range() -> AreaRangeChart {
+    let base: ChartBase = ChartBase.new("ar-p95", "Edge Latency Confidence Band")
+        .with_subtitle("p5 / p50 / p95 response envelope (ms)")
+        .with_dimensions(520u32, 220u32)
+    let ar: AreaRangeChart = AreaRangeChart.new(base, "ms", ChartTone.Info)
+    ar.points.push(RangePoint { label: "00:00", low: 8i64, mid: 14i64, high: 28i64 })
+    ar.points.push(RangePoint { label: "04:00", low: 9i64, mid: 16i64, high: 34i64 })
+    ar.points.push(RangePoint { label: "08:00", low: 12i64, mid: 22i64, high: 48i64 })
+    ar.points.push(RangePoint { label: "12:00", low: 11i64, mid: 19i64, high: 42i64 })
+    ar.points.push(RangePoint { label: "16:00", low: 10i64, mid: 17i64, high: 36i64 })
+    ar
+}
+
+priv fn make_sample_polar_area() -> PolarAreaChart {
+    let base: ChartBase = ChartBase.new("pa-sub", "Runtime Subsystem Energy")
+        .with_subtitle("Nightingale radial distribution (mW)")
+        .with_dimensions(420u32, 220u32)
+    let pa: PolarAreaChart = PolarAreaChart.new(base, "mW")
+    pa.slices.push(PolarSlice { label: "Lexer", value: 35u64, tone: ChartTone.Info })
+    pa.slices.push(PolarSlice { label: "Parser", value: 58u64, tone: ChartTone.Success })
+    pa.slices.push(PolarSlice { label: "Checker", value: 84u64, tone: ChartTone.Accent })
+    pa.slices.push(PolarSlice { label: "Codegen", value: 96u64, tone: ChartTone.Warning })
+    pa.slices.push(PolarSlice { label: "Linker", value: 44u64, tone: ChartTone.Muted })
+    pa.slices.push(PolarSlice { label: "IO", value: 29u64, tone: ChartTone.Info })
+    pa
+}
+
+priv fn make_sample_histogram() -> HistogramChart {
+    let base: ChartBase = ChartBase.new("hg-lat", "Build Time Histogram")
+        .with_subtitle("Distribution across 1,000 incremental builds (ms)")
+        .with_dimensions(520u32, 220u32)
+    let hg: HistogramChart = HistogramChart.new(base, "runs", ChartTone.Info, 2u32, 4u32)
+    hg.bins.push(HistogramBin { range_label: "0-50", count: 85u64 })
+    hg.bins.push(HistogramBin { range_label: "50-100", count: 240u64 })
+    hg.bins.push(HistogramBin { range_label: "100-150", count: 360u64 })
+    hg.bins.push(HistogramBin { range_label: "150-200", count: 195u64 })
+    hg.bins.push(HistogramBin { range_label: "200-250", count: 85u64 })
+    hg.bins.push(HistogramBin { range_label: "250+", count: 35u64 })
+    hg
+}
+
+priv fn make_sample_chord() -> ChordChart {
+    let base: ChartBase = ChartBase.new("cd-dep", "Subsystem Dependency Chord")
+        .with_subtitle("Cross-package call volume with feed hooks (k/s)")
+        .with_dimensions(420u32, 220u32)
+    let cd: ChordChart = ChordChart.new(base, "k/s")
+    cd.nodes.push(ChordNode { id: "ui", label: "ferro-ui", tone: ChartTone.Accent })
+    cd.nodes.push(ChordNode { id: "charts", label: "ferro-charts", tone: ChartTone.Info })
+    cd.nodes.push(ChordNode { id: "plugger", label: "ferro-plugger", tone: ChartTone.Success })
+    cd.nodes.push(ChordNode { id: "js", label: "ferro-js", tone: ChartTone.Warning })
+    cd.nodes.push(ChordNode { id: "core", label: "ferro-core", tone: ChartTone.Muted })
+    cd.flows.push(ChordFlow { source: "ui", target: "plugger", value: 84u64, tone: ChartTone.Accent })
+    cd.flows.push(ChordFlow { source: "charts", target: "ui", value: 62u64, tone: ChartTone.Info })
+    cd.flows.push(ChordFlow { source: "plugger", target: "js", value: 48u64, tone: ChartTone.Success })
+    cd.flows.push(ChordFlow { source: "js", target: "core", value: 36u64, tone: ChartTone.Warning })
+    cd.flows.push(ChordFlow { source: "ui", target: "core", value: 70u64, tone: ChartTone.Accent })
+    cd
+}
+
+priv fn make_sample_stacked_bar(norm: bool) -> StackedBarChart {
+    let base: ChartBase = ChartBase.new("sb-mix", "Runtime Memory Mix")
+        .with_subtitle("Normalized subsystem share per release")
+        .with_dimensions(520u32, 220u32)
+    let sb: StackedBarChart = StackedBarChart.new(base, "MB", norm)
+    sb.categories.push("v0.1"); sb.categories.push("v0.2"); sb.categories.push("v0.3"); sb.categories.push("v0.4")
+    let s1: StackedSeries = StackedSeries.new("AST", ChartTone.Info)
+    s1.values.push(40u64); s1.values.push(35u64); s1.values.push(30u64); s1.values.push(28u64)
+    let s2: StackedSeries = StackedSeries.new("IR", ChartTone.Accent)
+    s2.values.push(35u64); s2.values.push(40u64); s2.values.push(42u64); s2.values.push(44u64)
+    let s3: StackedSeries = StackedSeries.new("Cache", ChartTone.Success)
+    s3.values.push(25u64); s3.values.push(25u64); s3.values.push(28u64); s3.values.push(28u64)
+    sb.series.push(s1); sb.series.push(s2); sb.series.push(s3)
+    sb
+}
+
+priv fn make_sample_parallel_coords() -> ParallelCoordsChart {
+    let base: ChartBase = ChartBase.new("pc-lang", "Systems Toolchain Comparison")
+        .with_subtitle("Normalized multi-axis profile across 4 metrics")
+        .with_dimensions(520u32, 220u32)
+    let pc: ParallelCoordsChart = ParallelCoordsChart.new(base)
+    pc.axes.push(ParallelAxis { label: "Build", min_val: 0i64, max_val: 5000i64, unit: "ms" })
+    pc.axes.push(ParallelAxis { label: "Binary", min_val: 0i64, max_val: 4000i64, unit: "KB" })
+    pc.axes.push(ParallelAxis { label: "Render", min_val: 0i64, max_val: 500i64, unit: "us" })
+    pc.axes.push(ParallelAxis { label: "Memory", min_val: 0i64, max_val: 200i64, unit: "MB" })
+    let s1: ParallelSeries = ParallelSeries.new("Ferro", ChartTone.Accent)
+    s1.values.push(650i64); s1.values.push(228i64); s1.values.push(38i64); s1.values.push(18i64)
+    let s2: ParallelSeries = ParallelSeries.new("Rust", ChartTone.Warning)
+    s2.values.push(4200i64); s2.values.push(1850i64); s2.values.push(62i64); s2.values.push(45i64)
+    let s3: ParallelSeries = ParallelSeries.new("Go", ChartTone.Info)
+    s3.values.push(1400i64); s3.values.push(3400i64); s3.values.push(140i64); s3.values.push(88i64)
+    let s4: ParallelSeries = ParallelSeries.new("Swift", ChartTone.Success)
+    s4.values.push(3800i64); s4.values.push(2600i64); s4.values.push(95i64); s4.values.push(110i64)
+    pc.series.push(s1); pc.series.push(s2); pc.series.push(s3); pc.series.push(s4)
+    pc
+}
+
+priv fn make_sample_stream_graph() -> StreamGraphChart {
+    let base: ChartBase = ChartBase.new("sg-flow", "Telemetry Volume River")
+        .with_subtitle("Symmetric stacked area stream across 4 quarters (k/s)")
+        .with_dimensions(520u32, 220u32)
+    let sg: StreamGraphChart = StreamGraphChart.new(base, "k/s")
+    sg.x_labels.push("Q1"); sg.x_labels.push("Q2"); sg.x_labels.push("Q3"); sg.x_labels.push("Q4")
+    let s1: StreamSeries = StreamSeries.new("Logs", ChartTone.Info)
+    s1.values.push(42u64); s1.values.push(58u64); s1.values.push(46u64); s1.values.push(64u64)
+    let s2: StreamSeries = StreamSeries.new("Traces", ChartTone.Accent)
+    s2.values.push(30u64); s2.values.push(48u64); s2.values.push(68u64); s2.values.push(54u64)
+    let s3: StreamSeries = StreamSeries.new("Metrics", ChartTone.Success)
+    s3.values.push(28u64); s3.values.push(34u64); s3.values.push(42u64); s3.values.push(52u64)
+    sg.series.push(s1); sg.series.push(s2); sg.series.push(s3)
+    sg
+}
+
+priv fn make_sample_marimekko() -> MarimekkoChart {
+    let base: ChartBase = ChartBase.new("mk-reg", "Regional Compute Mosaic")
+        .with_subtitle("2D variable-width share by region & workload (TB)")
+        .with_dimensions(520u32, 220u32)
+    let mk: MarimekkoChart = MarimekkoChart.new(base, "TB")
+    let c1: MekkoColumn = MekkoColumn.new("US-East")
+    c1.segments.push(MekkoSegment { label: "Compile", value: 180u64, tone: ChartTone.Accent })
+    c1.segments.push(MekkoSegment { label: "Cache", value: 120u64, tone: ChartTone.Info })
+    c1.segments.push(MekkoSegment { label: "Test", value: 100u64, tone: ChartTone.Success })
+    let c2: MekkoColumn = MekkoColumn.new("EU-West")
+    c2.segments.push(MekkoSegment { label: "Compile", value: 110u64, tone: ChartTone.Accent })
+    c2.segments.push(MekkoSegment { label: "Cache", value: 90u64, tone: ChartTone.Info })
+    c2.segments.push(MekkoSegment { label: "Test", value: 50u64, tone: ChartTone.Success })
+    let c3: MekkoColumn = MekkoColumn.new("AP-South")
+    c3.segments.push(MekkoSegment { label: "Compile", value: 60u64, tone: ChartTone.Accent })
+    c3.segments.push(MekkoSegment { label: "Cache", value: 50u64, tone: ChartTone.Info })
+    c3.segments.push(MekkoSegment { label: "Test", value: 40u64, tone: ChartTone.Success })
+    mk.columns.push(c1); mk.columns.push(c2); mk.columns.push(c3)
+    mk
+}
+
+priv fn make_sample_slope() -> SlopeChart {
+    let base: ChartBase = ChartBase.new("sl-ver", "Release Metric Shift")
+        .with_subtitle("Compiler & UI latency from v0.1 to v0.4 (us)")
+        .with_dimensions(480u32, 220u32)
+    let sl: SlopeChart = SlopeChart.new(base, "v0.1", "v0.4", "us")
+    sl.series.push(SlopeSeries { label: "Parse", before: 42i64, after: 18i64, tone: ChartTone.Info })
+    sl.series.push(SlopeSeries { label: "Check", before: 68i64, after: 26i64, tone: ChartTone.Accent })
+    sl.series.push(SlopeSeries { label: "Layout", before: 54i64, after: 14i64, tone: ChartTone.Success })
+    sl.series.push(SlopeSeries { label: "Emit", before: 35i64, after: 22i64, tone: ChartTone.Warning })
+    sl
+}
+
+priv fn make_sample_dumbbell() -> DumbbellChart {
+    let base: ChartBase = ChartBase.new("db-opt", "Ferro vs Baseline Footprint")
+        .with_subtitle("Concrete reductions across desktop runtime metrics")
+        .with_dimensions(520u32, 220u32)
+    let db: DumbbellChart = DumbbellChart.new(base, "Baseline", "Ferro")
+    db.rows.push(DumbbellRow { label: "Binary Size", start_val: 4200i64, end_val: 248i64, unit: "KB", tone: ChartTone.Success })
+    db.rows.push(DumbbellRow { label: "Cold Start", start_val: 1850i64, end_val: 110i64, unit: "ms", tone: ChartTone.Info })
+    db.rows.push(DumbbellRow { label: "Idle RSS", start_val: 320i64, end_val: 18i64, unit: "MB", tone: ChartTone.Accent })
+    db.rows.push(DumbbellRow { label: "Frame Render", start_val: 900i64, end_val: 62i64, unit: "us", tone: ChartTone.Warning })
+    db
+}
+
+priv fn make_sample_lollipop() -> LollipopChart {
+    let base: ChartBase = ChartBase.new("lp-rank", "Top Hot Functions")
+        .with_subtitle("Ranked pure-Ferro micro-benchmarks (ns)")
+        .with_dimensions(520u32, 220u32)
+    let lp: LollipopChart = LollipopChart.new(base, "ns")
+    lp.items.push(LollipopItem { label: "parse_expr", value: 420u64, tone: ChartTone.Accent })
+    lp.items.push(LollipopItem { label: "emit_svg", value: 310u64, tone: ChartTone.Info })
+    lp.items.push(LollipopItem { label: "type_check", value: 245u64, tone: ChartTone.Success })
+    lp.items.push(LollipopItem { label: "json_esc", value: 118u64, tone: ChartTone.Warning })
+    lp.items.push(LollipopItem { label: "hash_key", value: 64u64, tone: ChartTone.Muted })
+    lp
+}
+
+priv fn make_sample_radial_bar() -> RadialBarChart {
+    let base: ChartBase = ChartBase.new("rb-ring", "Release Readiness Rings")
+        .with_subtitle("Concentric verification progress with feed hooks")
+        .with_dimensions(420u32, 220u32)
+    let rb: RadialBarChart = RadialBarChart.new(base)
+    rb.rings.push(RadialRing { label: "Tests", pct: 100u32, tone: ChartTone.Success })
+    rb.rings.push(RadialRing { label: "Perf Gates", pct: 94u32, tone: ChartTone.Accent })
+    rb.rings.push(RadialRing { label: "Visual QA", pct: 88u32, tone: ChartTone.Info })
+    rb.rings.push(RadialRing { label: "Docs Sync", pct: 76u32, tone: ChartTone.Warning })
+    rb
+}
+
+priv fn make_sample_dot_matrix() -> DotMatrixChart {
+    let base: ChartBase = ChartBase.new("dm-waf", "Codebase Composition (100 Dots)")
+        .with_subtitle("10x10 proportional unit waffle by subsystem")
+        .with_dimensions(420u32, 220u32)
+    let dm: DotMatrixChart = DotMatrixChart.new(base)
+    dm.categories.push(DotCategory { label: "Charts Core", units: 520u64, tone: ChartTone.Accent })
+    dm.categories.push(DotCategory { label: "Tests & Perf", units: 270u64, tone: ChartTone.Info })
+    dm.categories.push(DotCategory { label: "Gallery CLI", units: 140u64, tone: ChartTone.Success })
+    dm.categories.push(DotCategory { label: "Export & Docs", units: 70u64, tone: ChartTone.Muted })
+    dm
+}
+
+priv fn make_sample_arc_gauge() -> ArcGauge {
+    let base: ChartBase = ChartBase.new("ag-cpu", "Core Saturation Arc")
+        .with_subtitle("240-deg open arc KPI with threshold bands")
+        .with_dimensions(240u32, 200u32)
+    ArcGauge.new(base, 68u32, 100u32, 65u32, 85u32, "%", "Load")
+}
+
+priv fn make_sample_circular_gauge() -> CircularGauge {
+    let base: ChartBase = ChartBase.new("cg-ring", "Throughput Ring Gauge")
+        .with_subtitle("360-deg dual-track telemetry ring")
+        .with_dimensions(240u32, 200u32)
+    CircularGauge.new(base, 84u32, 100u32, 72u32, ChartTone.Info, "SLA Met")
+}
+
+priv fn make_sample_pyramid() -> PyramidChart {
+    let base: ChartBase = ChartBase.new("py-tier", "Storage Tier Hierarchy")
+        .with_subtitle("Proportional hot-to-cold capacity tiers (GB)")
+        .with_dimensions(480u32, 220u32)
+    let py: PyramidChart = PyramidChart.new(base, "GB")
+    py.tiers.push(PyramidTier { label: "L1 SRAM", value: 120u64, tone: ChartTone.Accent })
+    py.tiers.push(PyramidTier { label: "NVMe Hot", value: 340u64, tone: ChartTone.Info })
+    py.tiers.push(PyramidTier { label: "SSD Warm", value: 620u64, tone: ChartTone.Success })
+    py.tiers.push(PyramidTier { label: "Object Cold", value: 1120u64, tone: ChartTone.Muted })
+    py
+}
+
+priv fn make_sample_bubble() -> BubbleChart {
+    let base: ChartBase = ChartBase.new("bb-node", "Cluster Node Matrix")
+        .with_subtitle("Throughput vs Latency sized by Memory (GB)")
+        .with_dimensions(520u32, 220u32)
+    let bb: BubbleChart = BubbleChart.new(base, "Throughput (k/s)", "Latency (ms)", "GB")
+    bb.bubbles.push(BubbleDatum { label: "edge-us1", x: 42i64, y: 12i64, size: 16u64, tone: ChartTone.Success })
+    bb.bubbles.push(BubbleDatum { label: "edge-eu1", x: 68i64, y: 19i64, size: 32u64, tone: ChartTone.Info })
+    bb.bubbles.push(BubbleDatum { label: "core-ap1", x: 95i64, y: 28i64, size: 64u64, tone: ChartTone.Accent })
+    bb.bubbles.push(BubbleDatum { label: "batch-01", x: 24i64, y: 44i64, size: 48u64, tone: ChartTone.Warning })
+    bb
+}
+
+priv fn make_sample_barcode() -> BarcodeSvg {
+    let base: ChartBase = ChartBase.new("bc-128", "Artifact Checksum Barcode")
+        .with_subtitle("Deterministic Code-128 linear vector")
+        .with_dimensions(380u32, 130u32)
+    BarcodeSvg.new(base, "FERRO-020-A94F", "Verified Build Tag", ChartTone.Accent)
+}
+
+priv fn make_sample_qrcode() -> QrCodeSvg {
+    let base: ChartBase = ChartBase.new("qr-v1", "Release Manifest QR")
+        .with_subtitle("Deterministic 21x21 Version-1 vector matrix")
+        .with_dimensions(240u32, 220u32)
+    QrCodeSvg.new(base, "ferro://charts/v1/manifest", "Scan Manifest", ChartTone.Info)
+}
+
+priv fn make_sample_geomap() -> GeoMapSvg {
+    let base: ChartBase = ChartBase.new("gm-edge", "Global Edge PoP Topology")
+        .with_subtitle("Pure-SVG regional map with live telemetry pins")
+        .with_dimensions(560u32, 250u32)
+    let gm: GeoMapSvg = GeoMapSvg.new(base)
+    gm.pins.push(GeoPin { id: "us-w", label: "US-West", x_pct: 17u32, y_pct: 38u32, metric: "11 ms", tone: ChartTone.Success })
+    gm.pins.push(GeoPin { id: "us-e", label: "US-East", x_pct: 27u32, y_pct: 39u32, metric: "14 ms", tone: ChartTone.Info })
+    gm.pins.push(GeoPin { id: "eu-c", label: "EU-Central", x_pct: 52u32, y_pct: 31u32, metric: "16 ms", tone: ChartTone.Accent })
+    gm.pins.push(GeoPin { id: "ap-t", label: "AP-Tokyo", x_pct: 83u32, y_pct: 40u32, metric: "19 ms", tone: ChartTone.Warning })
+    gm
+}
+
+test "ch_01_base_css_and_escapers" {
+    let css: str = emit_charts_css()
+    assert css.contains("--ui-accent")
+    assert css.contains("--ui-bg-surface")
+    assert css.contains("--ui-border-subtle")
+    assert css.contains("--ui-font-mono")
+    assert css.contains("tabular-nums")
+    assert css.contains("data-tip")
+    assert !css.contains("<script")
+
+    let esc_h: str = ""
+    push_chart_html_esc(mut esc_h, "<script>alert(\"x&y\")</script>")
+    assert !esc_h.contains("<script>")
+    assert esc_h.contains("&lt;script&gt;")
+    assert esc_h.contains("&amp;")
+    assert esc_h.contains("&quot;")
+
+    let esc_j: str = ""
+    push_chart_json_esc(mut esc_j, "a\"b\\c\nd")
+    assert esc_j == "a\\\"b\\\\c\\nd"
+
+    let f1: str = ""
+    push_chart_x100(mut f1, 12345i64)
+    assert f1 == "123.45"
+    let f2: str = ""
+    push_chart_x100(mut f2, 12000i64)
+    assert f2 == "120"
+    let f3: str = ""
+    push_chart_x100(mut f3, -50i64)
+    assert f3 == "-0.5"
+}
+
+test "ch_02_sparkline_svg_tui_and_ir" {
+    let sp: Sparkline = make_sample_sparkline()
+    let svg: str = render_chart_svg_html(sp)
+    assert svg.contains("<svg")
+    assert svg.contains("CPU Load")
+    assert svg.contains("42.8%")
+    assert svg.contains("+3.1%")
+    assert svg.contains("<polygon")
+    assert svg.contains("<polyline")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sp)
+    assert tui.contains("CPU Load")
+    assert tui.contains("42.8%")
+    assert tui.contains("\x1b[")
+
+    let ir: str = render_chart_ir_json(sp)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"sparkline\"")
+    assert ir.contains("\"values\":[28,34,31,45,39,52,43]")
+
+    // Bar kind + empty adversarial case
+    let sp_bar: Sparkline = Sparkline.new("sp-bar", "IOPS", SparkKind.Bar, ChartTone.Info)
+    sp_bar.values.push(10i64); sp_bar.values.push(20i64); sp_bar.values.push(15i64)
+    assert sp_bar.render_svg_html().contains("<rect")
+
+    let sp_empty: Sparkline = Sparkline.new("sp-empty", "Idle", SparkKind.Line, ChartTone.Muted)
+    let svg_e: str = sp_empty.render_svg_html()
+    assert svg_e.contains("<svg")
+    assert !svg_e.contains("<script")
+}
+
+test "ch_03_line_chart_multi_series_and_negatives" {
+    let lc: LineChart = make_sample_line_chart()
+    let svg: str = lc.render_svg_html()
+    assert svg.contains("<svg")
+    assert svg.contains("Request Latency")
+    assert svg.contains("<polyline")
+    assert svg.contains("<polygon")
+    assert svg.contains("<circle")
+    assert svg.contains("data-tip=")
+    assert svg.contains("p50")
+    assert svg.contains("p99")
+    assert !svg.contains("<script")
+
+    let tui: str = lc.render_tui_ansi()
+    assert tui.contains("Request Latency")
+    assert tui.contains("p50")
+    assert tui.contains("p99")
+
+    let ir: str = lc.render_ir_json()
+    assert ir.contains("\"kind\":\"line_chart\"")
+    assert ir.contains("\"unit\":\"ms\"")
+
+    // Adversarial: negative values & empty series
+    let base_neg: ChartBase = ChartBase.new("lc-neg", "Temp <Delta>")
+    let lc_neg: LineChart = LineChart.new(base_neg, "C")
+    let sn: ChartSeries = ChartSeries.new("delta", ChartTone.Danger, false)
+    sn.values.push(-15i64); sn.values.push(0i64); sn.values.push(25i64); sn.values.push(-5i64)
+    lc_neg.series.push(sn)
+    let svg_n: str = lc_neg.render_svg_html()
+    assert svg_n.contains("Temp &lt;Delta&gt;")
+    assert svg_n.contains("<polyline")
+    assert !svg_n.contains("<script")
+
+    let lc_empty: LineChart = LineChart.new(ChartBase.new("lc-e", "Empty"), "")
+    assert lc_empty.render_svg_html().contains("No data")
+}
+
+test "ch_04_bar_chart_all_modes_and_negatives" {
+    let bc_v: BarChart = make_sample_bar_chart(BarMode.Vertical)
+    let bc_h: BarChart = make_sample_bar_chart(BarMode.Horizontal)
+    let bc_g: BarChart = make_sample_bar_chart(BarMode.Grouped)
+    let bc_s: BarChart = make_sample_bar_chart(BarMode.Stacked)
+
+    assert bc_v.render_svg_html().contains("<rect")
+    assert bc_h.render_svg_html().contains("<rect")
+    assert bc_g.render_svg_html().contains("<rect")
+    assert bc_s.render_svg_html().contains("<rect")
+
+    let tui: str = bc_g.render_tui_ansi()
+    assert tui.contains("macOS")
+    assert tui.contains("█")
+
+    let ir: str = bc_s.render_ir_json()
+    assert ir.contains("\"kind\":\"bar_chart\"")
+    assert ir.contains("\"mode\":\"stacked\"")
+
+    // Adversarial: negative values in vertical bar
+    let bc_neg: BarChart = BarChart.new(ChartBase.new("bc-neg", "PnL"), BarMode.Vertical, "$")
+    bc_neg.categories.push("Q1"); bc_neg.categories.push("Q2")
+    let sn: ChartSeries = ChartSeries.new("Net", ChartTone.Accent, false)
+    sn.values.push(-40i64); sn.values.push(80i64)
+    bc_neg.series.push(sn)
+    let svg_n: str = bc_neg.render_svg_html()
+    assert svg_n.contains("<rect")
+    assert !svg_n.contains("<script")
+}
+
+test "ch_05_donut_chart_and_zero_total" {
+    let dc: DonutChart = make_sample_donut_chart()
+    let svg: str = dc.render_svg_html()
+    assert svg.contains("<circle")
+    assert svg.contains("stroke-dasharray=")
+    assert svg.contains("stroke-dashoffset=")
+    assert svg.contains("18.4 MB")
+    assert svg.contains("Total RSS")
+    assert svg.contains("Arena")
+    assert svg.contains("fc-donut-center")
+    assert !svg.contains("<script")
+
+    let tui: str = dc.render_tui_ansi()
+    assert tui.contains("Arena")
+    assert tui.contains("18.4 MB")
+
+    let ir: str = dc.render_ir_json()
+    assert ir.contains("\"kind\":\"donut_chart\"")
+    assert ir.contains("\"total\":1840")
+
+    // Adversarial: zero total
+    let dc_z: DonutChart = DonutChart.new(ChartBase.new("dc-z", "Empty Donut"), "0", "None")
+    dc_z.slices.push(DonutSlice { label: "Zero", value: 0u64, tone: ChartTone.Muted })
+    let svg_z: str = dc_z.render_svg_html()
+    assert svg_z.contains("<circle")
+    assert !svg_z.contains("<script")
+}
+
+test "ch_06_radial_and_linear_gauges" {
+    let rg: RadialGauge = make_sample_radial_gauge()
+    let svg_r: str = rg.render_svg_html()
+    assert svg_r.contains("<circle")
+    assert svg_r.contains("stroke-dasharray=")
+    assert svg_r.contains("74")
+    assert svg_r.contains("Busy")
+    assert svg_r.contains("--ui-warning")
+    assert !svg_r.contains("<script")
+
+    let ir_r: str = rg.render_ir_json()
+    assert ir_r.contains("\"kind\":\"radial_gauge\"")
+    assert ir_r.contains("\"status_tone\":\"warning\"")
+
+    let lg: LinearGauge = make_sample_linear_gauge()
+    let svg_l: str = lg.render_svg_html()
+    assert svg_l.contains("<rect")
+    assert svg_l.contains("<line")
+    assert svg_l.contains("86%")
+    assert !svg_l.contains("<script")
+
+    let tui_l: str = lg.render_tui_ansi()
+    assert tui_l.contains("L2 Hit Rate")
+    assert tui_l.contains("│")
+
+    let ir_l: str = lg.render_ir_json()
+    assert ir_l.contains("\"kind\":\"linear_gauge\"")
+    assert ir_l.contains("\"target\":90")
+
+    // Adversarial: max_value == 0 & value > max_value
+    let rg0: RadialGauge = RadialGauge.new(ChartBase.new("rg-0", "Zero"), 50u32, 0u32, 70u32, 90u32, "%", "Idle")
+    assert rg0.render_svg_html().contains("<svg")
+}
+
+test "ch_07_treemap_layout_and_single_item" {
+    let tm: Treemap = make_sample_treemap()
+    let rects: Vec<TreemapRect> = compute_treemap_layout(tm.items.clone(), 560u32, 240u32)
+    assert rects.len() == 5u64
+    let i: u64 = 0u64
+    while i < rects.len() {
+        assert rects[i].w_x100 > 0i64
+        assert rects[i].h_x100 > 0i64
+        assert rects[i].x_x100 >= 0i64
+        assert rects[i].y_x100 >= 0i64
+        i = i + 1u64
+    }
+
+    let svg: str = tm.render_svg_html()
+    assert svg.contains("<rect")
+    assert svg.contains("target/release")
+    assert svg.contains("4.2 GB")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let ir: str = tm.render_ir_json()
+    assert ir.contains("\"kind\":\"treemap\"")
+    assert ir.contains("\"total_weight\":1000")
+
+    // Adversarial: single item & empty treemap
+    let tm1: Treemap = Treemap.new(ChartBase.new("tm-1", "Single"))
+    tm1.items.push(TreemapItem { id: "only", label: "only.bin", size_label: "12 MB", weight: 12u64, tone: ChartTone.Info })
+    let r1: Vec<TreemapRect> = compute_treemap_layout(tm1.items.clone(), 400u32, 200u32)
+    assert r1.len() == 1u64
+    assert r1[0u64].w_x100 > 39000i64
+
+    let tm0: Treemap = Treemap.new(ChartBase.new("tm-0", "Empty"))
+    assert tm0.render_svg_html().contains("No data")
+}
+
+test "ch_08_heatmap_matrix_and_xss" {
+    let hm: Heatmap = make_sample_heatmap()
+    let svg: str = hm.render_svg_html()
+    assert svg.contains("<rect")
+    assert svg.contains("fc-hm-0")
+    assert svg.contains("fc-hm-4")
+    assert svg.contains("Mon")
+    assert svg.contains("Eve")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = hm.render_tui_ansi()
+    assert tui.contains("Mon")
+    assert tui.contains("AM")
+
+    let ir: str = hm.render_ir_json()
+    assert ir.contains("\"kind\":\"heatmap\"")
+    assert ir.contains("\"rows\":3")
+    assert ir.contains("\"cols\":4")
+
+    // Adversarial: XSS in title & labels
+    let hm_x: Heatmap = Heatmap.new(ChartBase.new("hm-x", "<img src=x onerror=alert(1)>"), ChartTone.Danger)
+    hm_x.col_labels.push("<b>C1</b>")
+    hm_x.row_labels.push("<script>R1</script>")
+    hm_x.cells.push(5u32)
+    hm_x.max_val = 5u32
+    let svg_x: str = hm_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+    assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
+}
+
+test "ch_09_full_37_chart_dashboard_perf_gate" {
+    let sp: Sparkline = make_sample_sparkline()
+    let lc: LineChart = make_sample_line_chart()
+    let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
+    let dc: DonutChart = make_sample_donut_chart()
+    let rg: RadialGauge = make_sample_radial_gauge()
+    let tm: Treemap = make_sample_treemap()
+    let hm: Heatmap = make_sample_heatmap()
+    let tl: TimelineChart = make_sample_timeline()
+    let sc: ScatterChart = make_sample_scatter()
+    let rd: RadarChart = make_sample_radar()
+    let fn_c: FunnelChart = make_sample_funnel()
+    let cs: CandlestickChart = make_sample_candlestick()
+    let wf: WaterfallChart = make_sample_waterfall()
+    let sk: SankeyChart = make_sample_sankey()
+    let bp: BoxPlotChart = make_sample_boxplot()
+    let bl: BulletChart = make_sample_bullet()
+    let sb: SunburstChart = make_sample_sunburst()
+    let ar: AreaRangeChart = make_sample_area_range()
+    let pa: PolarAreaChart = make_sample_polar_area()
+    let hg: HistogramChart = make_sample_histogram()
+    let cd: ChordChart = make_sample_chord()
+    let st: StackedBarChart = make_sample_stacked_bar(true)
+    let pc: ParallelCoordsChart = make_sample_parallel_coords()
+    let sg: StreamGraphChart = make_sample_stream_graph()
+    let mk: MarimekkoChart = make_sample_marimekko()
+    let sl: SlopeChart = make_sample_slope()
+    let db: DumbbellChart = make_sample_dumbbell()
+    let lp: LollipopChart = make_sample_lollipop()
+    let rb: RadialBarChart = make_sample_radial_bar()
+    let dm: DotMatrixChart = make_sample_dot_matrix()
+    let ag: ArcGauge = make_sample_arc_gauge()
+    let cg: CircularGauge = make_sample_circular_gauge()
+    let py: PyramidChart = make_sample_pyramid()
+    let bb: BubbleChart = make_sample_bubble()
+    let br: BarcodeSvg = make_sample_barcode()
+    let qr: QrCodeSvg = make_sample_qrcode()
+    let gm: GeoMapSvg = make_sample_geomap()
+
+    // Warmup
+    let w: u64 = 0u64
+    while w < 16u64 {
+        let _1: str = sp.render_svg_html()
+        let _2: str = lc.render_svg_html()
+        let _3: str = bc.render_svg_html()
+        let _4: str = dc.render_svg_html()
+        let _5: str = rg.render_svg_html()
+        let _6: str = tm.render_svg_html()
+        let _7: str = hm.render_svg_html()
+        let _8: str = tl.render_svg_html()
+        let _9: str = sc.render_svg_html()
+        let _10: str = rd.render_svg_html()
+        let _11: str = fn_c.render_svg_html()
+        let _12: str = cs.render_svg_html()
+        let _13: str = wf.render_svg_html()
+        let _14: str = sk.render_svg_html()
+        let _15: str = bp.render_svg_html()
+        let _16: str = bl.render_svg_html()
+        let _17: str = sb.render_svg_html()
+        let _18: str = ar.render_svg_html()
+        let _19: str = pa.render_svg_html()
+        let _20: str = hg.render_svg_html()
+        let _21: str = cd.render_svg_html()
+        let _22: str = st.render_svg_html()
+        let _23: str = pc.render_svg_html()
+        let _24: str = sg.render_svg_html()
+        let _25: str = mk.render_svg_html()
+        let _26: str = sl.render_svg_html()
+        let _27: str = db.render_svg_html()
+        let _28: str = lp.render_svg_html()
+        let _29: str = rb.render_svg_html()
+        let _30: str = dm.render_svg_html()
+        let _31: str = ag.render_svg_html()
+        let _32: str = cg.render_svg_html()
+        let _33: str = py.render_svg_html()
+        let _34: str = bb.render_svg_html()
+        let _35: str = br.render_svg_html()
+        let _36: str = qr.render_svg_html()
+        let _37: str = gm.render_svg_html()
+        w = w + 1u64
+    }
+
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 16u64 {
+            let a1: str = sp.render_svg_html()
+            let a2: str = lc.render_svg_html()
+            let a3: str = bc.render_svg_html()
+            let a4: str = dc.render_svg_html()
+            let a5: str = rg.render_svg_html()
+            let a6: str = tm.render_svg_html()
+            let a7: str = hm.render_svg_html()
+            let a8: str = tl.render_svg_html()
+            let a9: str = sc.render_svg_html()
+            let a10: str = rd.render_svg_html()
+            let a11: str = fn_c.render_svg_html()
+            let a12: str = cs.render_svg_html()
+            let a13: str = wf.render_svg_html()
+            let a14: str = sk.render_svg_html()
+            let a15: str = bp.render_svg_html()
+            let a16: str = bl.render_svg_html()
+            let a17: str = sb.render_svg_html()
+            let a18: str = ar.render_svg_html()
+            let a19: str = pa.render_svg_html()
+            let a20: str = hg.render_svg_html()
+            let a21: str = cd.render_svg_html()
+            let a22: str = st.render_svg_html()
+            let a23: str = pc.render_svg_html()
+            let a24: str = sg.render_svg_html()
+            let a25: str = mk.render_svg_html()
+            let a26: str = sl.render_svg_html()
+            let a27: str = db.render_svg_html()
+            let a28: str = lp.render_svg_html()
+            let a29: str = rb.render_svg_html()
+            let a30: str = dm.render_svg_html()
+            let a31: str = ag.render_svg_html()
+            let a32: str = cg.render_svg_html()
+            let a33: str = py.render_svg_html()
+            let a34: str = bb.render_svg_html()
+            let a35: str = br.render_svg_html()
+            let a36: str = qr.render_svg_html()
+            let a37: str = gm.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64 && a20.len() > 0u64 && a21.len() > 0u64 && a22.len() > 0u64 && a23.len() > 0u64 && a24.len() > 0u64 && a25.len() > 0u64 && a26.len() > 0u64 && a27.len() > 0u64 && a28.len() > 0u64 && a29.len() > 0u64 && a30.len() > 0u64 && a31.len() > 0u64 && a32.len() > 0u64 && a33.len() > 0u64 && a34.len() > 0u64 && a35.len() > 0u64 && a36.len() > 0u64 && a37.len() > 0u64
+            k = k + 1u64
+        }
+        let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt / 16u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ch(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let is_ci: bool = std.sys.Env.var("CI") == "true"
+    let gate_ns: u64 = if is_ci { 300000u64 } else { 120000u64 }
+    std.sys.Stdio.write_out("ch_09 37-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ch_10_timeline_gantt_svg_tui_ir_clamping_and_xss" {
+    let tl: TimelineChart = make_sample_timeline()
+    let svg: str = render_chart_svg_html(tl)
+    assert svg.contains("<svg")
+    assert svg.contains("Release Roadmap")
+    assert svg.contains("Core IR")
+    assert svg.contains("Charts v1")
+    assert svg.contains("fc-tl-today")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(tl)
+    assert tui.contains("Release Roadmap")
+    assert tui.contains("Core IR")
+    assert tui.contains("│")
+
+    let ir: str = render_chart_ir_json(tl)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"timeline_chart\"")
+    assert ir.contains("\"today_pct\":62")
+
+    // Adversarial: clamping start_pct/span_pct/progress_pct > 100 + XSS escaping + empty rows
+    let tl_adv: TimelineChart = TimelineChart.new(ChartBase.new("tl-adv", "<script>x</script>"), 150u32)
+    tl_adv.axis_labels.push("<b>Q1</b>")
+    tl_adv.rows.push(TimelineRow { id: "o1", label: "<img onerror=1>", start_pct: 90u32, span_pct: 40u32, progress_pct: 140u32, tone: ChartTone.Warning, detail: "\"quoted\"" })
+    let svg_a: str = tl_adv.render_svg_html()
+    assert !svg_a.contains("<script>")
+    assert !svg_a.contains("<img ")
+    assert svg_a.contains("&lt;script&gt;x&lt;/script&gt;")
+    let ir_a: str = tl_adv.render_ir_json()
+    assert ir_a.contains("\"today_pct\":100")
+    assert ir_a.contains("\"span_pct\":10")
+    assert ir_a.contains("\"progress_pct\":100")
+
+    let tl_empty: TimelineChart = TimelineChart.new(ChartBase.new("tl-empty", "Empty"), 0u32)
+    assert tl_empty.render_svg_html().contains("No data")
+}
+
+test "ch_11_fragment_wrap_zero_script_and_no_doctype" {
+    let body: str = make_sample_sparkline().render_svg_html()
+    body.push(make_sample_timeline().render_svg_html())
+    let frag: str = render_charts_fragment_wrap(body)
+    assert frag.contains("<style>")
+    assert frag.contains("fc-fragment")
+    assert frag.contains("fc-donut-center")
+    assert !frag.contains("<!doctype")
+    assert !frag.contains("<html")
+    assert !frag.contains("<body")
+    assert !frag.contains("<script")
+}
+
+test "ch_12_scatter_bubble_svg_tui_ir_and_adversarial" {
+    let sc: ScatterChart = make_sample_scatter()
+    let svg: str = render_chart_svg_html(sc)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("fc-quadrant")
+    assert svg.contains("Size (KB)")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sc)
+    assert tui.contains("Latency vs Binary Size")
+    assert tui.contains("●")
+
+    let ir: str = render_chart_ir_json(sc)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"scatter_chart\"")
+    assert ir.contains("\"show_quadrants\":true")
+
+    // Adversarial: XSS, negative coords, single point, empty
+    let sc_x: ScatterChart = ScatterChart.new(ChartBase.new("sc-x", "<script>s</script>"), "<b>X</b>", "Y", true)
+    sc_x.points.push(ScatterPoint { label: "<img src=x>", x: -10i64, y: -20i64, radius: 0u32, tone: ChartTone.Danger })
+    let svg_x: str = sc_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+    assert svg_x.contains("<circle")
+
+    let sc_e: ScatterChart = ScatterChart.new(ChartBase.new("sc-e", "Empty"), "X", "Y", false)
+    assert sc_e.render_svg_html().contains("No data")
+}
+
+test "ch_13_radar_spider_svg_tui_ir_and_adversarial" {
+    let rd: RadarChart = make_sample_radar()
+    let svg: str = render_chart_svg_html(rd)
+    assert svg.contains("<svg")
+    assert svg.contains("<polygon")
+    assert svg.contains("<circle")
+    assert svg.contains("Speed")
+    assert svg.contains("Ferro")
+    assert svg.contains("Electron")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(rd)
+    assert tui.contains("Platform Capability Profile")
+    assert tui.contains("Ferro")
+    assert tui.contains("Speed")
+
+    let ir: str = render_chart_ir_json(rd)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"radar_chart\"")
+    assert ir.contains("\"axes\":[\"Speed\",\"Memory\",\"Security\",\"Size\",\"Cross-OS\",\"DX\"]")
+
+    // Adversarial: clamping >100, XSS, <3 axes
+    let rd_x: RadarChart = RadarChart.new(ChartBase.new("rd-x", "<script>r</script>"))
+    rd_x.axes.push("<b>A</b>"); rd_x.axes.push("B"); rd_x.axes.push("C")
+    let rs: RadarSeries = RadarSeries.new("<img x>", ChartTone.Warning)
+    rs.values.push(150u32); rs.values.push(0u32); rs.values.push(50u32)
+    rd_x.series.push(rs)
+    let svg_x: str = rd_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+    assert rd_x.render_ir_json().contains("[100,0,50]")
+
+    let rd_e: RadarChart = RadarChart.new(ChartBase.new("rd-e", "Empty"))
+    assert rd_e.render_svg_html().contains("No data")
+}
+
+test "ch_14_funnel_chart_svg_tui_ir_and_zero_edge" {
+    let fn_c: FunnelChart = make_sample_funnel()
+    let svg: str = render_chart_svg_html(fn_c)
+    assert svg.contains("<svg")
+    assert svg.contains("<polygon")
+    assert svg.contains("Opened")
+    assert svg.contains("QA Merged")
+    assert svg.contains("84%")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(fn_c)
+    assert tui.contains("CI Verification Funnel")
+    assert tui.contains("Opened")
+    assert tui.contains("█")
+
+    let ir: str = render_chart_ir_json(fn_c)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"funnel_chart\"")
+    assert ir.contains("\"top_count\":1000")
+
+    // Adversarial: zero counts, XSS, empty
+    let fn_z: FunnelChart = FunnelChart.new(ChartBase.new("fn-z", "<script>f</script>"))
+    fn_z.stages.push(FunnelStage { label: "<b>S0</b>", count: 0u64, tone: ChartTone.Muted })
+    fn_z.stages.push(FunnelStage { label: "S1", count: 0u64, tone: ChartTone.Muted })
+    let svg_z: str = fn_z.render_svg_html()
+    assert !svg_z.contains("<script>")
+    assert svg_z.contains("<polygon")
+
+    let fn_e: FunnelChart = FunnelChart.new(ChartBase.new("fn-e", "Empty"))
+    assert fn_e.render_svg_html().contains("No data")
+}
+
+test "ch_15_candlestick_ohlc_sma_volume_and_xss" {
+    let cs: CandlestickChart = make_sample_candlestick()
+    let svg: str = render_chart_svg_html(cs)
+    assert svg.contains("<svg")
+    assert svg.contains("<line")
+    assert svg.contains("<rect")
+    assert svg.contains("<polyline")
+    assert svg.contains("--ui-success")
+    assert svg.contains("--ui-danger")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(cs)
+    assert tui.contains("FERRO/USD Session OHLC")
+    assert tui.contains("09:30")
+
+    let ir: str = render_chart_ir_json(cs)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"candlestick_chart\"")
+    assert ir.contains("\"show_sma\":true")
+
+    // Adversarial: doji candle, zero volume, XSS, empty
+    let cs_x: CandlestickChart = CandlestickChart.new(ChartBase.new("cs-x", "<script>c</script>"), "$", false, true)
+    cs_x.candles.push(OhlcCandle { label: "<img x>", open: 50i64, high: 50i64, low: 50i64, close: 50i64, volume: 0u64 })
+    let svg_x: str = cs_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+    assert svg_x.contains("<rect")
+
+    let cs_e: CandlestickChart = CandlestickChart.new(ChartBase.new("cs-e", "Empty"), "$", true, true)
+    assert cs_e.render_svg_html().contains("No data")
+}
+
+test "ch_16_waterfall_cumulative_connectors_and_xss" {
+    let wf: WaterfallChart = make_sample_waterfall()
+    let svg: str = render_chart_svg_html(wf)
+    assert svg.contains("<svg")
+    assert svg.contains("<rect")
+    assert svg.contains("fc-wf-conn")
+    assert svg.contains("+9")
+    assert svg.contains("-11")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(wf)
+    assert tui.contains("Frame Budget Breakdown")
+    assert tui.contains("Layout")
+
+    let ir: str = render_chart_ir_json(wf)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"waterfall_chart\"")
+    assert ir.contains("\"final_total\":20")
+
+    // Adversarial: XSS + empty
+    let wf_x: WaterfallChart = WaterfallChart.new(ChartBase.new("wf-x", "<script>w</script>"), "ms")
+    wf_x.steps.push(WaterfallStep { label: "<b>S</b>", delta: -5i64, is_total: false })
+    let svg_x: str = wf_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<b>")
+    assert svg_x.contains("<rect")
+
+    let wf_e: WaterfallChart = WaterfallChart.new(ChartBase.new("wf-e", "Empty"), "ms")
+    assert wf_e.render_svg_html().contains("No data")
+}
+
+test "ch_17_sankey_3col_bezier_ribbons_and_xss" {
+    let sk: SankeyChart = make_sample_sankey()
+    let svg: str = render_chart_svg_html(sk)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains(" C ")
+    assert svg.contains("<rect")
+    assert svg.contains("Source AST")
+    assert svg.contains("Native Bin")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sk)
+    assert tui.contains("Compiler & Memory Flow")
+    assert tui.contains("Source AST")
+
+    let ir: str = render_chart_ir_json(sk)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"sankey_chart\"")
+    assert ir.contains("\"source\":\"src\"")
+
+    // Adversarial: XSS + zero-value link + empty
+    let sk_x: SankeyChart = SankeyChart.new(ChartBase.new("sk-x", "<script>k</script>"), "KB")
+    sk_x.nodes.push(SankeyNode { id: "a", label: "<img a>", column: 0u32, tone: ChartTone.Info })
+    sk_x.nodes.push(SankeyNode { id: "b", label: "B", column: 2u32, tone: ChartTone.Success })
+    sk_x.links.push(SankeyLink { source: "a", target: "b", value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = sk_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let sk_e: SankeyChart = SankeyChart.new(ChartBase.new("sk-e", "Empty"), "KB")
+    assert sk_e.render_svg_html().contains("No data")
+}
+
+test "ch_18_boxplot_iqr_whiskers_outlier_and_xss" {
+    let bp: BoxPlotChart = make_sample_boxplot()
+    let svg: str = render_chart_svg_html(bp)
+    assert svg.contains("<svg")
+    assert svg.contains("<rect")
+    assert svg.contains("<line")
+    assert svg.contains("<circle")
+    assert svg.contains("Parse")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(bp)
+    assert tui.contains("Compiler Pass Latency Distribution")
+    assert tui.contains("Parse")
+
+    let ir: str = render_chart_ir_json(bp)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"boxplot_chart\"")
+    assert ir.contains("\"median\":16")
+
+    // Adversarial: XSS + flat values + empty
+    let bp_x: BoxPlotChart = BoxPlotChart.new(ChartBase.new("bp-x", "<script>b</script>"), "ms")
+    bp_x.groups.push(BoxPlotGroup { label: "<img x>", min: 5i64, q1: 5i64, median: 5i64, q3: 5i64, max: 5i64, has_outlier: false, outlier: 0i64, tone: ChartTone.Muted })
+    let svg_x: str = bp_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let bp_e: BoxPlotChart = BoxPlotChart.new(ChartBase.new("bp-e", "Empty"), "ms")
+    assert bp_e.render_svg_html().contains("No data")
+}
+
+test "ch_19_bullet_qualitative_ranges_target_and_xss" {
+    let bl: BulletChart = make_sample_bullet()
+    let svg: str = render_chart_svg_html(bl)
+    assert svg.contains("<svg")
+    assert svg.contains("<rect")
+    assert svg.contains("<line")
+    assert svg.contains("Render Speed")
+    assert svg.contains("88%")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(bl)
+    assert tui.contains("SLA Performance Budgets")
+    assert tui.contains("│")
+
+    let ir: str = render_chart_ir_json(bl)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"bullet_chart\"")
+    assert ir.contains("\"target\":85")
+
+    // Adversarial: XSS + zero good_max + empty
+    let bl_x: BulletChart = BulletChart.new(ChartBase.new("bl-x", "<script>u</script>"))
+    bl_x.metrics.push(BulletMetric { label: "<b>M</b>", value: 10u32, target: 5u32, poor_max: 0u32, ok_max: 0u32, good_max: 0u32, unit: "%", tone: ChartTone.Danger })
+    let svg_x: str = bl_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<b>")
+
+    let bl_e: BulletChart = BulletChart.new(ChartBase.new("bl-e", "Empty"))
+    assert bl_e.render_svg_html().contains("No data")
+}
+
+test "ch_20_sunburst_2ring_feed_hooks_and_xss" {
+    let sb: SunburstChart = make_sample_sunburst()
+    let svg: str = render_chart_svg_html(sb)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("stroke-dasharray=")
+    assert svg.contains("10.0 GB")
+    assert svg.contains("fc-sb-center")
+    assert svg.contains("fc-sb-lbl")
+    assert svg.contains("data-feed-out=\"chart.segment\"")
+    assert svg.contains("data-feed-value=")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sb)
+    assert tui.contains("FerroDisk Hierarchy Sunburst")
+    assert tui.contains("Build")
+
+    let ir: str = render_chart_ir_json(sb)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"sunburst_chart\"")
+    assert ir.contains("\"total\":1000")
+
+    // Adversarial: XSS + zero value + empty
+    let sb_x: SunburstChart = SunburstChart.new(ChartBase.new("sb-x", "<script>s</script>"), "<b>0</b>", "None")
+    sb_x.nodes.push(SunburstRingNode { label: "<img x>", parent_idx: -1i32, value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = sb_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let sb_e: SunburstChart = SunburstChart.new(ChartBase.new("sb-e", "Empty"), "0", "")
+    assert sb_e.render_svg_html().contains("No data")
+}
+
+test "ch_21_area_range_confidence_band_and_xss" {
+    let ar: AreaRangeChart = make_sample_area_range()
+    let svg: str = render_chart_svg_html(ar)
+    assert svg.contains("<svg")
+    assert svg.contains("<polygon")
+    assert svg.contains("<polyline")
+    assert svg.contains("Peak: 48 ms")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(ar)
+    assert tui.contains("Edge Latency Confidence Band")
+    assert tui.contains("08:00")
+
+    let ir: str = render_chart_ir_json(ar)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"area_range_chart\"")
+    assert ir.contains("\"peak_val\":48")
+
+    // Adversarial: XSS + single point + empty
+    let ar_x: AreaRangeChart = AreaRangeChart.new(ChartBase.new("ar-x", "<script>a</script>"), "ms", ChartTone.Accent)
+    ar_x.points.push(RangePoint { label: "<img x>", low: 10i64, mid: 10i64, high: 10i64 })
+    let svg_x: str = ar_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let ar_e: AreaRangeChart = AreaRangeChart.new(ChartBase.new("ar-e", "Empty"), "ms", ChartTone.Info)
+    assert ar_e.render_svg_html().contains("No data")
+}
+
+test "ch_22_polar_area_coxcomb_feed_hooks_and_xss" {
+    let pa: PolarAreaChart = make_sample_polar_area()
+    let svg: str = render_chart_svg_html(pa)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains(" A ")
+    assert svg.contains("data-feed-out=\"chart.polar\"")
+    assert svg.contains("data-feed-value=")
+    assert svg.contains("Codegen")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(pa)
+    assert tui.contains("Runtime Subsystem Energy")
+    assert tui.contains("Codegen")
+
+    let ir: str = render_chart_ir_json(pa)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"polar_area_chart\"")
+    assert ir.contains("\"max_val\":96")
+
+    // Adversarial: XSS + zero values + empty
+    let pa_x: PolarAreaChart = PolarAreaChart.new(ChartBase.new("pa-x", "<script>p</script>"), "mW")
+    pa_x.slices.push(PolarSlice { label: "<img x>", value: 0u64, tone: ChartTone.Muted })
+    pa_x.slices.push(PolarSlice { label: "B", value: 0u64, tone: ChartTone.Muted })
+    pa_x.slices.push(PolarSlice { label: "C", value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = pa_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let pa_e: PolarAreaChart = PolarAreaChart.new(ChartBase.new("pa-e", "Empty"), "mW")
+    assert pa_e.render_svg_html().contains("No data")
+}
+
+test "ch_23_csv_rfc4180_injection_and_standalone_svg_export" {
+    let hdrs: Vec<str> = Vec.new()
+    hdrs.push("Metric"); hdrs.push("Label"); hdrs.push("Value")
+    let cells: Vec<str> = Vec.new()
+    cells.push("CPU, \"Peak\""); cells.push("=CMD|'/C calc'!A0"); cells.push("42")
+    cells.push("Mem"); cells.push("+SUM(A1:A2)"); cells.push("18")
+    cells.push("Net"); cells.push("@HYPERLINK(1)"); cells.push("-5")
+    let csv: str = export_chart_csv(hdrs, cells)
+    assert csv.contains("Metric,Label,Value\r\n")
+    assert csv.contains("\"CPU, \"\"Peak\"\"\"")
+    assert csv.contains("\"'=CMD|'/C calc'!A0\"")
+    assert csv.contains("\"'+SUM(A1:A2)\"")
+    assert csv.contains("\"'@HYPERLINK(1)\"")
+    assert csv.contains("\"'-5\"")
+
+    // Standalone SVG export
+    let sp_html: str = make_sample_sparkline().render_svg_html()
+    let standalone: str = export_standalone_svg(sp_html)
+    assert standalone.contains("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
+    assert standalone.contains("xmlns=\"http://www.w3.org/2000/svg\"")
+    assert standalone.contains("<style>")
+    assert standalone.contains("</svg>")
+    assert !standalone.contains("<script")
+    assert !standalone.contains("<figure")
+}
+
+test "ch_24_histogram_contiguous_bars_mean_p95_and_xss" {
+    let hg: HistogramChart = make_sample_histogram()
+    let svg: str = render_chart_svg_html(hg)
+    assert svg.contains("<svg")
+    assert svg.contains("<rect")
+    assert svg.contains("Mean")
+    assert svg.contains("p95")
+    assert svg.contains("100-150")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(hg)
+    assert tui.contains("Build Time Histogram")
+    assert tui.contains("mean")
+    assert tui.contains("p95")
+
+    let ir: str = render_chart_ir_json(hg)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"histogram_chart\"")
+    assert ir.contains("\"total_count\":1000")
+
+    // Adversarial: XSS + zero counts + out-of-bounds mean/p95 + empty
+    let hg_x: HistogramChart = HistogramChart.new(ChartBase.new("hg-x", "<script>h</script>"), "ms", ChartTone.Accent, 99u32, 99u32)
+    hg_x.bins.push(HistogramBin { range_label: "<img x>", count: 0u64 })
+    let svg_x: str = hg_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let hg_e: HistogramChart = HistogramChart.new(ChartBase.new("hg-e", "Empty"), "ms", ChartTone.Info, 0u32, 0u32)
+    assert hg_e.render_svg_html().contains("No data")
+}
+
+test "ch_25_chord_bezier_lut_feed_hooks_and_xss" {
+    let cd: ChordChart = make_sample_chord()
+    let svg: str = render_chart_svg_html(cd)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains(" Q 92,92 ")
+    assert svg.contains("data-feed-out=\"chart.chord\"")
+    assert svg.contains("data-feed-value=")
+    assert svg.contains("ferro-ui")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(cd)
+    assert tui.contains("Subsystem Dependency Chord")
+    assert tui.contains("ferro-ui")
+
+    let ir: str = render_chart_ir_json(cd)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"chord_chart\"")
+    assert ir.contains("\"source\":\"ui\"")
+
+    // Adversarial: XSS + zero flow + empty
+    let cd_x: ChordChart = ChordChart.new(ChartBase.new("cd-x", "<script>d</script>"), "op")
+    cd_x.nodes.push(ChordNode { id: "a", label: "<img a>", tone: ChartTone.Info })
+    cd_x.nodes.push(ChordNode { id: "b", label: "B", tone: ChartTone.Success })
+    cd_x.nodes.push(ChordNode { id: "c", label: "C", tone: ChartTone.Warning })
+    cd_x.flows.push(ChordFlow { source: "a", target: "b", value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = cd_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let cd_e: ChordChart = ChordChart.new(ChartBase.new("cd-e", "Empty"), "op")
+    assert cd_e.render_svg_html().contains("No data")
+}
+
+test "ch_26_stacked_bar_normalized_absolute_feed_hooks_and_xss" {
+    let st_n: StackedBarChart = make_sample_stacked_bar(true)
+    let svg_n: str = render_chart_svg_html(st_n)
+    assert svg_n.contains("<svg")
+    assert svg_n.contains("<rect")
+    assert svg_n.contains("100%")
+    assert svg_n.contains("data-feed-out=\"chart.stack\"")
+    assert svg_n.contains("data-feed-value=")
+    assert svg_n.contains("data-tip=")
+    assert !svg_n.contains("<script")
+
+    let st_a: StackedBarChart = make_sample_stacked_bar(false)
+    let svg_a: str = render_chart_svg_html(st_a)
+    assert svg_a.contains("<rect")
+    assert !svg_a.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(st_n)
+    assert tui.contains("Runtime Memory Mix")
+    assert tui.contains("v0.1")
+
+    let ir: str = render_chart_ir_json(st_n)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"stacked_bar_chart\"")
+    assert ir.contains("\"normalized_pct\":true")
+
+    // Adversarial: XSS + zero totals + empty
+    let st_x: StackedBarChart = StackedBarChart.new(ChartBase.new("st-x", "<script>s</script>"), "MB", true)
+    st_x.categories.push("<img x>")
+    let sx: StackedSeries = StackedSeries.new("<b>A</b>", ChartTone.Muted)
+    sx.values.push(0u64)
+    st_x.series.push(sx)
+    let svg_x: str = st_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let st_e: StackedBarChart = StackedBarChart.new(ChartBase.new("st-e", "Empty"), "MB", false)
+    assert st_e.render_svg_html().contains("No data")
+}
+
+test "ch_27_parallel_coords_multi_axis_and_xss" {
+    let pc: ParallelCoordsChart = make_sample_parallel_coords()
+    let svg: str = render_chart_svg_html(pc)
+    assert svg.contains("<svg")
+    assert svg.contains("<polyline")
+    assert svg.contains("<circle")
+    assert svg.contains("Build")
+    assert svg.contains("Ferro")
+    assert svg.contains("Rust")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(pc)
+    assert tui.contains("Systems Toolchain Comparison")
+    assert tui.contains("Ferro")
+
+    let ir: str = render_chart_ir_json(pc)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"parallel_coords_chart\"")
+    assert ir.contains("\"label\":\"Build\"")
+
+    // Adversarial: XSS + equal min/max + empty
+    let pc_x: ParallelCoordsChart = ParallelCoordsChart.new(ChartBase.new("pc-x", "<script>p</script>"))
+    pc_x.axes.push(ParallelAxis { label: "<img a>", min_val: 10i64, max_val: 10i64, unit: "" })
+    pc_x.axes.push(ParallelAxis { label: "B", min_val: 0i64, max_val: 100i64, unit: "" })
+    let ps: ParallelSeries = ParallelSeries.new("<b>S</b>", ChartTone.Info)
+    ps.values.push(10i64); ps.values.push(50i64)
+    pc_x.series.push(ps)
+    let svg_x: str = pc_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let pc_e: ParallelCoordsChart = ParallelCoordsChart.new(ChartBase.new("pc-e", "Empty"))
+    assert pc_e.render_svg_html().contains("No data")
+}
+
+test "ch_28_stream_graph_bezier_river_and_xss" {
+    let sg: StreamGraphChart = make_sample_stream_graph()
+    let svg: str = render_chart_svg_html(sg)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains(" C ")
+    assert svg.contains("Logs")
+    assert svg.contains("Traces")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sg)
+    assert tui.contains("Telemetry Volume River")
+    assert tui.contains("Logs")
+
+    let ir: str = render_chart_ir_json(sg)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"stream_graph_chart\"")
+    assert ir.contains("\"max_total\":170")
+
+    // Adversarial: XSS + zero values + empty
+    let sg_x: StreamGraphChart = StreamGraphChart.new(ChartBase.new("sg-x", "<script>g</script>"), "k/s")
+    sg_x.x_labels.push("<img x>"); sg_x.x_labels.push("Q2")
+    let sx: StreamSeries = StreamSeries.new("<b>S</b>", ChartTone.Muted)
+    sx.values.push(0u64); sx.values.push(0u64)
+    sg_x.series.push(sx)
+    let svg_x: str = sg_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let sg_e: StreamGraphChart = StreamGraphChart.new(ChartBase.new("sg-e", "Empty"), "k/s")
+    assert sg_e.render_svg_html().contains("No data")
+}
+
+test "ch_29_marimekko_2d_mosaic_feed_hooks_and_xss" {
+    let mk: MarimekkoChart = make_sample_marimekko()
+    let svg: str = render_chart_svg_html(mk)
+    assert svg.contains("<svg")
+    assert svg.contains("<rect")
+    assert svg.contains("US-East (50%)")
+    assert svg.contains("EU-West (31%)")
+    assert svg.contains("AP-South (19%)")
+    assert svg.contains("data-feed-out=\"chart.mekko\"")
+    assert svg.contains("data-feed-value=")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    // Largest-remainder exact 100% rounding regression check
+    let thirds: Vec<u64> = Vec.new()
+    thirds.push(1u64); thirds.push(1u64); thirds.push(1u64)
+    let rp: Vec<u64> = largest_remainder_pcts(thirds)
+    assert rp.len() == 3u64 && (rp[0u64] + rp[1u64] + rp[2u64]) == 100u64
+
+    let tui: str = render_chart_tui_ansi(mk)
+    assert tui.contains("Regional Compute Mosaic")
+    assert tui.contains("AP-South (19%)")
+
+    let ir: str = render_chart_ir_json(mk)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"marimekko_chart\"")
+    assert ir.contains("\"grand_total\":800")
+
+    // Adversarial: XSS + zero values + empty
+    let mk_x: MarimekkoChart = MarimekkoChart.new(ChartBase.new("mk-x", "<script>m</script>"), "TB")
+    let cx: MekkoColumn = MekkoColumn.new("<img c>")
+    cx.segments.push(MekkoSegment { label: "<b>S</b>", value: 0u64, tone: ChartTone.Muted })
+    mk_x.columns.push(cx)
+    let svg_x: str = mk_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let mk_e: MarimekkoChart = MarimekkoChart.new(ChartBase.new("mk-e", "Empty"), "TB")
+    assert mk_e.render_svg_html().contains("No data")
+}
+
+test "ch_30_slope_chart_before_after_and_xss" {
+    let sl: SlopeChart = make_sample_slope()
+    let svg: str = render_chart_svg_html(sl)
+    assert svg.contains("<svg")
+    assert svg.contains("<line")
+    assert svg.contains("<circle")
+    assert svg.contains("v0.1")
+    assert svg.contains("v0.4")
+    assert svg.contains("Parse")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sl)
+    assert tui.contains("Release Metric Shift")
+    assert tui.contains("Parse")
+
+    let ir: str = render_chart_ir_json(sl)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"slope_chart\"")
+    assert ir.contains("\"delta\":-24")
+
+    // Adversarial: XSS + flat values + empty
+    let sl_x: SlopeChart = SlopeChart.new(ChartBase.new("sl-x", "<script>s</script>"), "<b>A</b>", "B", "ms")
+    sl_x.series.push(SlopeSeries { label: "<img x>", before: 10i64, after: 10i64, tone: ChartTone.Muted })
+    let svg_x: str = sl_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let sl_e: SlopeChart = SlopeChart.new(ChartBase.new("sl-e", "Empty"), "A", "B", "ms")
+    assert sl_e.render_svg_html().contains("No data")
+}
+
+test "ch_31_dumbbell_barbell_gap_and_xss" {
+    let db: DumbbellChart = make_sample_dumbbell()
+    let svg: str = render_chart_svg_html(db)
+    assert svg.contains("<svg")
+    assert svg.contains("<line")
+    assert svg.contains("<circle")
+    assert svg.contains("Binary Size")
+    assert svg.contains("-94%")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(db)
+    assert tui.contains("Ferro vs Baseline Footprint")
+    assert tui.contains("Binary Size")
+
+    let ir: str = render_chart_ir_json(db)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"dumbbell_chart\"")
+    assert ir.contains("\"pct_change\":-94")
+
+    // Adversarial: XSS + zero start_val + empty
+    let db_x: DumbbellChart = DumbbellChart.new(ChartBase.new("db-x", "<script>d</script>"), "<b>Before</b>", "After")
+    db_x.rows.push(DumbbellRow { label: "<img x>", start_val: 0i64, end_val: 10i64, unit: "ms", tone: ChartTone.Info })
+    let svg_x: str = db_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let db_e: DumbbellChart = DumbbellChart.new(ChartBase.new("db-e", "Empty"), "A", "B")
+    assert db_e.render_svg_html().contains("No data")
+}
+
+test "ch_32_lollipop_ranked_stem_and_xss" {
+    let lp: LollipopChart = make_sample_lollipop()
+    let svg: str = render_chart_svg_html(lp)
+    assert svg.contains("<svg")
+    assert svg.contains("<line")
+    assert svg.contains("<circle")
+    assert svg.contains("parse_expr")
+    assert svg.contains("420 ns")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(lp)
+    assert tui.contains("Top Hot Functions")
+    assert tui.contains("parse_expr")
+
+    let ir: str = render_chart_ir_json(lp)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"lollipop_chart\"")
+    assert ir.contains("\"max_val\":420")
+
+    // Adversarial: XSS + zero values + empty
+    let lp_x: LollipopChart = LollipopChart.new(ChartBase.new("lp-x", "<script>l</script>"), "ms")
+    lp_x.items.push(LollipopItem { label: "<img x>", value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = lp_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let lp_e: LollipopChart = LollipopChart.new(ChartBase.new("lp-e", "Empty"), "ms")
+    assert lp_e.render_svg_html().contains("No data")
+}
+
+test "ch_33_radial_bar_concentric_feed_hooks_and_xss" {
+    let rb: RadialBarChart = make_sample_radial_bar()
+    let svg: str = render_chart_svg_html(rb)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("stroke-dasharray=")
+    assert svg.contains("data-feed-out=\"chart.radial\"")
+    assert svg.contains("data-feed-value=")
+    assert svg.contains("Perf Gates")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(rb)
+    assert tui.contains("Release Readiness Rings")
+    assert tui.contains("Tests")
+
+    let ir: str = render_chart_ir_json(rb)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"radial_bar_chart\"")
+    assert ir.contains("\"pct\":94")
+
+    // Adversarial: XSS + >100 clamp + empty
+    let rb_x: RadialBarChart = RadialBarChart.new(ChartBase.new("rb-x", "<script>r</script>"))
+    rb_x.rings.push(RadialRing { label: "<img r>", pct: 150u32, tone: ChartTone.Accent })
+    let svg_x: str = rb_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+    assert rb_x.render_ir_json().contains("\"pct\":100")
+
+    let rb_e: RadialBarChart = RadialBarChart.new(ChartBase.new("rb-e", "Empty"))
+    assert rb_e.render_svg_html().contains("No data")
+}
+
+test "ch_34_dot_matrix_100_unit_waffle_and_xss" {
+    let dm: DotMatrixChart = make_sample_dot_matrix()
+    let svg: str = render_chart_svg_html(dm)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("Charts Core")
+    assert svg.contains("52%")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(dm)
+    assert tui.contains("Codebase Composition")
+    assert tui.contains("●")
+
+    let ir: str = render_chart_ir_json(dm)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"dot_matrix_chart\"")
+    assert ir.contains("\"total_units\":1000")
+
+    // Adversarial: XSS + zero units + empty
+    let dm_x: DotMatrixChart = DotMatrixChart.new(ChartBase.new("dm-x", "<script>w</script>"))
+    dm_x.categories.push(DotCategory { label: "<img w>", units: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = dm_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let dm_e: DotMatrixChart = DotMatrixChart.new(ChartBase.new("dm-e", "Empty"))
+    assert dm_e.render_svg_html().contains("No data")
+}
+
+test "ch_35_arc_gauge_240deg_thresholds_and_xss" {
+    let ag: ArcGauge = make_sample_arc_gauge()
+    let svg: str = render_chart_svg_html(ag)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("rotate(150 90 90)")
+    assert svg.contains("68%")
+    assert svg.contains("--ui-warning")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(ag)
+    assert tui.contains("Core Saturation Arc")
+    assert tui.contains("68%")
+
+    let ir: str = render_chart_ir_json(ag)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"arc_gauge\"")
+    assert ir.contains("\"sweep_deg\":240")
+
+    let ag_x: ArcGauge = ArcGauge.new(ChartBase.new("ag-x", "<script>a</script>"), 20u32, 0u32, 50u32, 80u32, "%", "<img x>")
+    let svg_x: str = ag_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+}
+
+test "ch_36_circular_gauge_360deg_dual_track_and_xss" {
+    let cg: CircularGauge = make_sample_circular_gauge()
+    let svg: str = render_chart_svg_html(cg)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("84%")
+    assert svg.contains("SLA Met")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(cg)
+    assert tui.contains("Throughput Ring Gauge")
+    assert tui.contains("84%")
+
+    let ir: str = render_chart_ir_json(cg)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"circular_gauge\"")
+    assert ir.contains("\"secondary_pct\":72")
+
+    let cg_x: CircularGauge = CircularGauge.new(ChartBase.new("cg-x", "<script>c</script>"), 10u32, 0u32, 150u32, ChartTone.Muted, "<img x>")
+    let svg_x: str = cg_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+}
+
+test "ch_37_pyramid_hierarchy_and_xss" {
+    let py: PyramidChart = make_sample_pyramid()
+    let svg: str = render_chart_svg_html(py)
+    assert svg.contains("<svg")
+    assert svg.contains("<polygon")
+    assert svg.contains("L1 SRAM")
+    assert svg.contains("Object Cold")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(py)
+    assert tui.contains("Storage Tier Hierarchy")
+    assert tui.contains("L1 SRAM")
+
+    let ir: str = render_chart_ir_json(py)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"pyramid_chart\"")
+    assert ir.contains("\"total\":2200")
+
+    let py_x: PyramidChart = PyramidChart.new(ChartBase.new("py-x", "<script>p</script>"), "GB")
+    py_x.tiers.push(PyramidTier { label: "<img p>", value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = py_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let py_e: PyramidChart = PyramidChart.new(ChartBase.new("py-e", "Empty"), "GB")
+    assert py_e.render_svg_html().contains("No data")
+}
+
+test "ch_38_bubble_chart_3var_and_xss" {
+    let bb: BubbleChart = make_sample_bubble()
+    let svg: str = render_chart_svg_html(bb)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("Throughput (k/s)")
+    assert svg.contains("edge-us1")
+    assert svg.contains("data-tip=")
+    // Domain padding keeps bubbles strictly clear of raw min/max axis lines
+    assert !svg.contains("cx=\"52\"")
+    assert !svg.contains("cy=\"186\"")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(bb)
+    assert tui.contains("Cluster Node Matrix")
+    assert tui.contains("core-ap1")
+
+    let ir: str = render_chart_ir_json(bb)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"bubble_chart\"")
+    assert ir.contains("\"size_unit\":\"GB\"")
+
+    let bb_x: BubbleChart = BubbleChart.new(ChartBase.new("bb-x", "<script>b</script>"), "<b>X</b>", "Y", "MB")
+    bb_x.bubbles.push(BubbleDatum { label: "<img b>", x: 0i64, y: 0i64, size: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = bb_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let bb_e: BubbleChart = BubbleChart.new(ChartBase.new("bb-e", "Empty"), "X", "Y", "MB")
+    assert bb_e.render_svg_html().contains("No data")
+}
+
+test "ch_39_barcode_svg_code128_and_xss" {
+    let br: BarcodeSvg = make_sample_barcode()
+    let svg: str = render_chart_svg_html(br)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains("FERRO-020-A94F")
+    assert svg.contains("Verified Build Tag")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(br)
+    assert tui.contains("FERRO-020-A94F")
+
+    let ir: str = render_chart_ir_json(br)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"barcode_svg\"")
+    assert ir.contains("\"symbology\":\"code128\"")
+
+    let br_x: BarcodeSvg = BarcodeSvg.new(ChartBase.new("br-x", "<script>k</script>"), "<img c>", "<b>cap</b>", ChartTone.Muted)
+    let svg_x: str = br_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+}
+
+test "ch_40_qrcode_svg_21x21_matrix_and_xss" {
+    let qr: QrCodeSvg = make_sample_qrcode()
+    let svg: str = render_chart_svg_html(qr)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains("Scan Manifest")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(qr)
+    assert tui.contains("Release Manifest QR")
+
+    let ir: str = render_chart_ir_json(qr)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"qrcode_svg\"")
+    assert ir.contains("\"modules\":21")
+
+    let qr_x: QrCodeSvg = QrCodeSvg.new(ChartBase.new("qr-x", "<script>q</script>"), "<img q>", "<b>c</b>", ChartTone.Info)
+    let svg_x: str = qr_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+}
+
+test "ch_41_geomap_svg_continents_pins_and_xss" {
+    let gm: GeoMapSvg = make_sample_geomap()
+    let svg: str = render_chart_svg_html(gm)
+    assert svg.contains("<svg")
+    assert svg.contains("<polygon")
+    assert svg.contains("<circle")
+    assert svg.contains("US-West")
+    assert svg.contains("AP-Tokyo")
+    assert svg.contains("data-feed-out=\"chart.geo\"")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(gm)
+    assert tui.contains("Global Edge PoP Topology")
+    assert tui.contains("EU-Central")
+
+    let ir: str = render_chart_ir_json(gm)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"geo_map_svg\"")
+    assert ir.contains("\"label\":\"AP-Tokyo\"")
+
+    let gm_x: GeoMapSvg = GeoMapSvg.new(ChartBase.new("gm-x", "<script>g</script>"))
+    gm_x.pins.push(GeoPin { id: "x", label: "<img g>", x_pct: 200u32, y_pct: 200u32, metric: "<b>0</b>", tone: ChartTone.Danger })
+    let svg_x: str = gm_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+}

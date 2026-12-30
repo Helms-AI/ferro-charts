@@ -1,0 +1,163 @@
+// Ferro Charts — Concentric Radial Progress Rings (Zero-libm stroke-dasharray).
+// Apple-Watch-style concentric arcs with tabular % legend & data-feed-out="chart.radial".
+namespace charts;
+
+pub struct RadialRing {
+    pub label: str,
+    pub pct: u32,
+    pub tone: ChartTone,
+}
+
+pub struct RadialBarChart {
+    pub base: ChartBase,
+    pub rings: Vec<RadialRing>,
+}
+
+pub fn RadialBarChart.new(base: ChartBase) -> RadialBarChart {
+    RadialBarChart {
+        base: base,
+        rings: Vec.new(),
+    }
+}
+
+priv fn rb_clamp_100(p: u32) -> u32 {
+    if p > 100u32 { 100u32 } else { p }
+}
+
+priv fn rb_radius(idx: u64) -> i64 {
+    if idx == 0u64 { 74i64 } else if idx == 1u64 { 58i64 } else if idx == 2u64 { 42i64 } else { 26i64 }
+}
+
+// 2 * pi * r * 100 for r = 74, 58, 42, 26
+priv fn rb_circ_x100(idx: u64) -> i64 {
+    if idx == 0u64 { 46496i64 } else if idx == 1u64 { 36442i64 } else if idx == 2u64 { 26389i64 } else { 16336i64 }
+}
+
+impl ChartRenderer for RadialBarChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-radial-bar")
+
+        let n: u64 = self.rings.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+        let lim: u64 = if n > 4u64 { 4u64 } else { n }
+
+        out.push("<div class=\"fc-donut-wrap\"><svg class=\"fc-svg\" style=\"width:184px;height:184px;flex-shrink:0\" viewBox=\"0 0 184 184\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        let i: u64 = 0u64
+        while i < lim {
+            let rg: RadialRing = self.rings[i]
+            let p: u32 = rb_clamp_100(rg.pct)
+            let r: i64 = rb_radius(i)
+            let circ: i64 = rb_circ_x100(i)
+            let draw: i64 = ((p.to_u64() * circ.to_u64()) / 100u64).to_i64()
+
+            // Background track
+            out.push("<circle cx=\"92\" cy=\"92\" r=\"")
+            push_chart_i64(mut out, r)
+            out.push("\" fill=\"none\" stroke=\"var(--ui-bg-elevated,#1c212e)\" stroke-width=\"11\" />")
+
+            // Active progress arc
+            out.push("<circle class=\"fc-arc\" cx=\"92\" cy=\"92\" r=\"")
+            push_chart_i64(mut out, r)
+            out.push("\" fill=\"none\" stroke=\"")
+            out.push(chart_tone_css_var(rg.tone))
+            out.push("\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-dasharray=\"")
+            push_chart_x100(mut out, draw)
+            out.push(" ")
+            push_chart_x100(mut out, circ - draw)
+            out.push("\" transform=\"rotate(-90 92 92)\" data-feed-out=\"chart.radial\" data-feed-value=\"")
+            push_chart_html_esc(mut out, rg.label)
+            out.push(":"); out.push_u64(p.to_u64())
+            out.push("\" data-tip=\"")
+            push_chart_html_esc(mut out, rg.label)
+            out.push(": "); out.push_u64(p.to_u64())
+            out.push("%\"><title>")
+            push_chart_html_esc(mut out, rg.label)
+            out.push(": "); out.push_u64(p.to_u64())
+            out.push("%</title></circle>")
+
+            i = i + 1u64
+        }
+
+        out.push("</svg>")
+
+        if self.base.show_legend {
+            out.push("<div class=\"fc-donut-leg\">")
+            let j: u64 = 0u64
+            while j < lim {
+                let rg: RadialRing = self.rings[j]
+                let p: u32 = rb_clamp_100(rg.pct)
+                out.push("<div class=\"fc-donut-row\" data-feed-out=\"chart.radial\" data-feed-value=\"")
+                push_chart_html_esc(mut out, rg.label)
+                out.push(":"); out.push_u64(p.to_u64())
+                out.push("\"><span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:")
+                out.push(chart_tone_css_var(rg.tone))
+                out.push("\"></span>")
+                push_chart_html_esc(mut out, rg.label)
+                out.push("</span><span class=\"fc-donut-pct\">")
+                out.push_u64(p.to_u64())
+                out.push("%</span></div>")
+                j = j + 1u64
+            }
+            out.push("</div>")
+        }
+
+        out.push("</div>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.rings.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let i: u64 = 0u64
+        while i < n {
+            let rg: RadialRing = self.rings[i]
+            let p: u32 = rb_clamp_100(rg.pct)
+            let blocks: u64 = (p.to_u64() * 20u64) / 100u64
+            out.push("  ")
+            out.push(rg.label)
+            out.push("  [")
+            out.push(chart_tone_ansi_fg(rg.tone))
+            let k: u64 = 0u64
+            while k < 20u64 {
+                if k < blocks { out.push("█") } else { out.push("░") }
+                k = k + 1u64
+            }
+            out.push(chart_ansi_reset())
+            out.push("] "); out.push_u64(p.to_u64()); out.push("%\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "radial_bar_chart")
+        out.push(",\"rings\":[")
+        let i: u64 = 0u64
+        while i < self.rings.len() {
+            let rg: RadialRing = self.rings[i]
+            if i > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, rg.label)
+            out.push("\",\"pct\":"); out.push_u64(rb_clamp_100(rg.pct).to_u64())
+            out.push(",\"tone\":\""); out.push(chart_tone_name(rg.tone))
+            out.push("\"}")
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

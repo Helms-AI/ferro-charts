@@ -1,0 +1,302 @@
+// Ferro Charts — 2D Variable-Width Marimekko Mosaic Chart (SVG + TUI + IR JSON).
+// Column width = total share, segment height = category share, data-feed-out="chart.mekko".
+namespace charts;
+
+pub struct MekkoSegment {
+    pub label: str,
+    pub value: u64,
+    pub tone: ChartTone,
+}
+
+pub struct MekkoColumn {
+    pub label: str,
+    pub segments: Vec<MekkoSegment>,
+}
+
+pub fn MekkoColumn.new(label: str) -> MekkoColumn {
+    MekkoColumn {
+        label: label,
+        segments: Vec.new(),
+    }
+}
+
+pub struct MarimekkoChart {
+    pub base: ChartBase,
+    pub unit: str,
+    pub columns: Vec<MekkoColumn>,
+}
+
+pub fn MarimekkoChart.new(base: ChartBase, unit: str) -> MarimekkoChart {
+    MarimekkoChart {
+        base: base,
+        unit: unit,
+        columns: Vec.new(),
+    }
+}
+
+// Largest-remainder integer rounding so non-zero percentage shares ALWAYS sum to 100%.
+@noinline
+pub fn largest_remainder_pcts(vals: Vec<u64>) -> Vec<u64> {
+    let n: u64 = vals.len()
+    let pcts: Vec<u64> = Vec.new()
+    if n == 0u64 { return pcts }
+    let total: u64 = 0u64
+    let i: u64 = 0u64
+    while i < n { total = total + vals[i]; i = i + 1u64 }
+    if total == 0u64 {
+        let z: u64 = 0u64
+        while z < n { pcts.push(0u64); z = z + 1u64 }
+        return pcts
+    }
+    let rems: Vec<u64> = Vec.new()
+    let sum_p: u64 = 0u64
+    let j: u64 = 0u64
+    while j < n {
+        let scaled: u64 = vals[j] * 100u64
+        let fl: u64 = scaled / total
+        pcts.push(fl)
+        rems.push(scaled % total)
+        sum_p = sum_p + fl
+        j = j + 1u64
+    }
+    let rem_pts: u64 = if sum_p < 100u64 { 100u64 - sum_p } else { 0u64 }
+    let r: u64 = 0u64
+    while r < rem_pts {
+        let best_i: u64 = 0u64
+        let best_rem: u64 = 0u64
+        let k: u64 = 0u64
+        while k < n {
+            if rems[k] > best_rem {
+                best_rem = rems[k]
+                best_i = k
+            }
+            k = k + 1u64
+        }
+        if best_rem == 0u64 { break }
+        pcts[best_i] = pcts[best_i] + 1u64
+        rems[best_i] = 0u64
+        r = r + 1u64
+    }
+    pcts
+}
+
+impl ChartRenderer for MarimekkoChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-marimekko")
+
+        let cn: u64 = self.columns.len()
+        if cn == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let col_tots: Vec<u64> = Vec.new()
+        let grand: u64 = 0u64
+        let c: u64 = 0u64
+        while c < cn {
+            let sum: u64 = 0u64
+            let s: u64 = 0u64
+            while s < self.columns[c].segments.len() {
+                sum = sum + self.columns[c].segments[s].value
+                s = s + 1u64
+            }
+            col_tots.push(sum)
+            grand = grand + sum
+            c = c + 1u64
+        }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_l: i64 = 16i64
+        let pad_r: i64 = 16i64
+        let pad_t: i64 = 12i64
+        let pad_b: i64 = 28i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 32i64 { plot_w = 32i64 }
+        if plot_h < 32i64 { plot_h = 32i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        let col_pcts: Vec<u64> = largest_remainder_pcts(col_tots.clone())
+        let cur_x: i64 = pad_l * 100i64
+        let ci: u64 = 0u64
+        while ci < cn {
+            let ct: u64 = col_tots[ci]
+            let cw_x100: i64 = if grand > 0u64 {
+                ((ct * plot_w.to_u64() * 100u64) / grand).to_i64()
+            } else {
+                (plot_w * 100i64) / cn.to_i64()
+            }
+            let col_pct: u64 = col_pcts[ci]
+
+            let seg_vals: Vec<u64> = Vec.new()
+            let sv: u64 = 0u64
+            while sv < self.columns[ci].segments.len() {
+                seg_vals.push(self.columns[ci].segments[sv].value)
+                sv = sv + 1u64
+            }
+            let seg_pcts: Vec<u64> = largest_remainder_pcts(seg_vals)
+
+            let cur_y: i64 = pad_t * 100i64
+            let sn: u64 = self.columns[ci].segments.len()
+            let si: u64 = 0u64
+            while si < sn {
+                let seg: MekkoSegment = self.columns[ci].segments[si]
+                let sh_x100: i64 = if ct > 0u64 {
+                    ((seg.value * plot_h.to_u64() * 100u64) / ct).to_i64()
+                } else if sn > 0u64 {
+                    (plot_h * 100i64) / sn.to_i64()
+                } else {
+                    0i64
+                }
+                let seg_pct: u64 = seg_pcts[si]
+
+                if cw_x100 > 0i64 && sh_x100 > 0i64 {
+                    out.push("<rect class=\"fc-tile\" x=\"")
+                    push_chart_x100(mut out, cur_x)
+                    out.push("\" y=\""); push_chart_x100(mut out, cur_y)
+                    out.push("\" width=\""); push_chart_x100(mut out, cw_x100)
+                    out.push("\" height=\""); push_chart_x100(mut out, sh_x100)
+                    out.push("\" fill=\""); out.push(chart_tone_css_var(seg.tone))
+                    out.push("\" fill-opacity=\"0.84\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.5\" data-feed-out=\"chart.mekko\" data-feed-value=\"")
+                    push_chart_html_esc(mut out, self.columns[ci].label)
+                    out.push(":"); push_chart_html_esc(mut out, seg.label)
+                    out.push(":"); out.push_u64(seg.value)
+                    out.push("\" data-tip=\"")
+                    push_chart_html_esc(mut out, self.columns[ci].label)
+                    out.push(" · "); push_chart_html_esc(mut out, seg.label)
+                    out.push(": "); out.push_u64(seg.value)
+                    if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+                    out.push(" ("); out.push_u64(seg_pct); out.push("%)\"><title>")
+                    push_chart_html_esc(mut out, seg.label)
+                    out.push(": "); out.push_u64(seg.value)
+                    out.push("</title></rect>")
+
+                    if cw_x100 >= 4400i64 && sh_x100 >= 2200i64 {
+                        out.push("<text class=\"fc-tm-sz\" x=\"")
+                        push_chart_x100(mut out, cur_x + cw_x100 / 2i64)
+                        out.push("\" y=\""); push_chart_x100(mut out, cur_y + sh_x100 / 2i64 + 350i64)
+                        out.push("\" text-anchor=\"middle\">")
+                        out.push_u64(seg_pct); out.push("%</text>")
+                    }
+                }
+                cur_y = cur_y + sh_x100
+                si = si + 1u64
+            }
+
+            // Column X-axis label with share %
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, cur_x + cw_x100 / 2i64)
+            out.push("\" y=\""); push_chart_i64(mut out, h - 8i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.columns[ci].label)
+            out.push(" ("); out.push_u64(col_pct); out.push("%)</text>")
+
+            cur_x = cur_x + cw_x100
+            ci = ci + 1u64
+        }
+
+        out.push("</svg>")
+
+        // Legend from first column's segments
+        if self.base.show_legend && self.columns[0u64].segments.len() > 0u64 {
+            out.push("<div class=\"fc-legend\">")
+            let li: u64 = 0u64
+            while li < self.columns[0u64].segments.len() {
+                let seg: MekkoSegment = self.columns[0u64].segments[li]
+                out.push("<span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:")
+                out.push(chart_tone_css_var(seg.tone))
+                out.push("\"></span>")
+                push_chart_html_esc(mut out, seg.label)
+                out.push("</span>")
+                li = li + 1u64
+            }
+            out.push("</div>")
+        }
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let cn: u64 = self.columns.len()
+        if cn == 0u64 { out.push("  (no data)\n"); return out }
+        let col_tots: Vec<u64> = Vec.new()
+        let c0: u64 = 0u64
+        while c0 < cn {
+            let ct: u64 = 0u64
+            let s0: u64 = 0u64
+            while s0 < self.columns[c0].segments.len() {
+                ct = ct + self.columns[c0].segments[s0].value
+                s0 = s0 + 1u64
+            }
+            col_tots.push(ct)
+            c0 = c0 + 1u64
+        }
+        let col_pcts: Vec<u64> = largest_remainder_pcts(col_tots.clone())
+        let ci: u64 = 0u64
+        while ci < cn {
+            out.push("  ")
+            out.push(self.columns[ci].label)
+            out.push(" ("); out.push_u64(col_pcts[ci]); out.push("%)  ")
+            out.push_u64(col_tots[ci])
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push("\n")
+            ci = ci + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let cn: u64 = self.columns.len()
+        let grand: u64 = 0u64
+        let c0: u64 = 0u64
+        while c0 < cn {
+            let s0: u64 = 0u64
+            while s0 < self.columns[c0].segments.len() {
+                grand = grand + self.columns[c0].segments[s0].value
+                s0 = s0 + 1u64
+            }
+            c0 = c0 + 1u64
+        }
+        push_chart_ir_open(mut out, self.base, "marimekko_chart")
+        out.push(",\"unit\":\""); push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"grand_total\":"); out.push_u64(grand)
+        out.push(",\"columns\":[")
+        let ci: u64 = 0u64
+        while ci < cn {
+            if ci > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, self.columns[ci].label)
+            out.push("\",\"segments\":[")
+            let si: u64 = 0u64
+            while si < self.columns[ci].segments.len() {
+                let seg: MekkoSegment = self.columns[ci].segments[si]
+                if si > 0u64 { out.push_byte(44u8) }
+                out.push("{\"label\":\""); push_chart_json_esc(mut out, seg.label)
+                out.push("\",\"value\":"); out.push_u64(seg.value)
+                out.push(",\"tone\":\""); out.push(chart_tone_name(seg.tone))
+                out.push("\"}")
+                si = si + 1u64
+            }
+            out.push("]}")
+            ci = ci + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

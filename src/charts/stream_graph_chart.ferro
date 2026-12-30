@@ -1,0 +1,277 @@
+// Ferro Charts — Symmetric Baseline-Centered StreamGraph Chart (Cubic Bezier River).
+// 100% Pure Ferro, Zero JS, Zero trig, Fixed-Point SVG + TUI ANSI + IR JSON.
+namespace charts;
+
+pub struct StreamSeries {
+    pub name: str,
+    pub tone: ChartTone,
+    pub values: Vec<u64>,
+}
+
+pub fn StreamSeries.new(name: str, tone: ChartTone) -> StreamSeries {
+    StreamSeries {
+        name: name,
+        tone: tone,
+        values: Vec.new(),
+    }
+}
+
+pub struct StreamGraphChart {
+    pub base: ChartBase,
+    pub x_labels: Vec<str>,
+    pub series: Vec<StreamSeries>,
+    pub unit: str,
+}
+
+pub fn StreamGraphChart.new(base: ChartBase, unit: str) -> StreamGraphChart {
+    StreamGraphChart {
+        base: base,
+        x_labels: Vec.new(),
+        series: Vec.new(),
+        unit: unit,
+    }
+}
+
+impl ChartRenderer for StreamGraphChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-stream")
+
+        let sn: u64 = self.series.len()
+        if sn == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+        let tn: u64 = self.series[0u64].values.len()
+        if tn < 2u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        // Compute total stack at each time step
+        let col_tot: Vec<u64> = Vec.new()
+        let max_tot: u64 = 1u64
+        let t: u64 = 0u64
+        while t < tn {
+            let sum: u64 = 0u64
+            let si: u64 = 0u64
+            while si < sn {
+                if t < self.series[si].values.len() { sum = sum + self.series[si].values[t] }
+                si = si + 1u64
+            }
+            col_tot.push(sum)
+            if sum > max_tot { max_tot = sum }
+            t = t + 1u64
+        }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_l: i64 = 24i64
+        let pad_r: i64 = 24i64
+        let pad_t: i64 = 16i64
+        let pad_b: i64 = 28i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 32i64 { plot_w = 32i64 }
+        if plot_h < 32i64 { plot_h = 32i64 }
+        let cy_x100: i64 = (pad_t + plot_h / 2i64) * 100i64
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Subtle vertical time-axis gridlines & X labels
+        let ti: u64 = 0u64
+        while ti < tn {
+            let gx: i64 = pad_l * 100i64 + (ti.to_i64() * plot_w * 100i64) / (tn - 1u64).to_i64()
+            if self.base.show_grid {
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_x100(mut out, gx)
+                out.push("\" y1=\""); push_chart_i64(mut out, pad_t)
+                out.push("\" x2=\""); push_chart_x100(mut out, gx)
+                out.push("\" y2=\""); push_chart_i64(mut out, pad_t + plot_h)
+                out.push("\" />")
+            }
+            if ti < self.x_labels.len() {
+                out.push("<text class=\"fc-tick\" x=\"")
+                push_chart_x100(mut out, gx)
+                out.push("\" y=\""); push_chart_i64(mut out, h - 8i64)
+                out.push("\" text-anchor=\"middle\">")
+                push_chart_html_esc(mut out, self.x_labels[ti])
+                out.push("</text>")
+            }
+            ti = ti + 1u64
+        }
+
+        // Running lower baseline per time step (starts at -col_tot[t]/2)
+        let acc_low: Vec<i64> = Vec.new()
+        let t0: u64 = 0u64
+        while t0 < tn {
+            acc_low.push(0i64 - (col_tot[t0].to_i64() * 50i64))
+            t0 = t0 + 1u64
+        }
+
+        // Smooth cubic Bezier (C) river contour per series
+        let si: u64 = 0u64
+        while si < sn {
+            let col: str = chart_tone_css_var(self.series[si].tone)
+            let s_total: u64 = 0u64
+            let top_y: Vec<i64> = Vec.new()
+            let bot_y: Vec<i64> = Vec.new()
+            let xs: Vec<i64> = Vec.new()
+
+            let k: u64 = 0u64
+            while k < tn {
+                let v: u64 = if k < self.series[si].values.len() { self.series[si].values[k] } else { 0u64 }
+                s_total = s_total + v
+                let low_x100: i64 = acc_low[k]
+                let high_x100: i64 = low_x100 + (v.to_i64() * 100i64)
+                acc_low[k] = high_x100
+
+                let px: i64 = pad_l * 100i64 + (k.to_i64() * plot_w * 100i64) / (tn - 1u64).to_i64()
+                let y_hi: i64 = cy_x100 - (high_x100 * plot_h) / max_tot.to_i64()
+                let y_lo: i64 = cy_x100 - (low_x100 * plot_h) / max_tot.to_i64()
+                xs.push(px)
+                top_y.push(y_hi)
+                bot_y.push(y_lo)
+                k = k + 1u64
+            }
+
+            out.push("<path class=\"fc-arc\" d=\"M ")
+            push_chart_x100(mut out, xs[0u64]); out.push_byte(44u8); push_chart_x100(mut out, top_y[0u64])
+            let u: u64 = 1u64
+            while u < tn {
+                let mx: i64 = (xs[u - 1u64] + xs[u]) / 2i64
+                out.push(" C ")
+                push_chart_x100(mut out, mx); out.push_byte(44u8); push_chart_x100(mut out, top_y[u - 1u64])
+                out.push_byte(32u8)
+                push_chart_x100(mut out, mx); out.push_byte(44u8); push_chart_x100(mut out, top_y[u])
+                out.push_byte(32u8)
+                push_chart_x100(mut out, xs[u]); out.push_byte(44u8); push_chart_x100(mut out, top_y[u])
+                u = u + 1u64
+            }
+            out.push(" L ")
+            push_chart_x100(mut out, xs[tn - 1u64]); out.push_byte(44u8); push_chart_x100(mut out, bot_y[tn - 1u64])
+            let d: u64 = tn - 1u64
+            while d > 0u64 {
+                let prev: u64 = d - 1u64
+                let mx: i64 = (xs[d] + xs[prev]) / 2i64
+                out.push(" C ")
+                push_chart_x100(mut out, mx); out.push_byte(44u8); push_chart_x100(mut out, bot_y[d])
+                out.push_byte(32u8)
+                push_chart_x100(mut out, mx); out.push_byte(44u8); push_chart_x100(mut out, bot_y[prev])
+                out.push_byte(32u8)
+                push_chart_x100(mut out, xs[prev]); out.push_byte(44u8); push_chart_x100(mut out, bot_y[prev])
+                d = prev
+            }
+            out.push(" Z\" fill=\"")
+            out.push(col)
+            out.push("\" fill-opacity=\"0.78\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1\" data-tip=\"")
+            push_chart_html_esc(mut out, self.series[si].name)
+            out.push(" · Total: "); out.push_u64(s_total)
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push("\"><title>")
+            push_chart_html_esc(mut out, self.series[si].name)
+            out.push(": "); out.push_u64(s_total)
+            out.push("</title></path>")
+            si = si + 1u64
+        }
+
+        out.push("</svg>")
+
+        if self.base.show_legend {
+            out.push("<div class=\"fc-legend\">")
+            let li: u64 = 0u64
+            while li < sn {
+                out.push("<span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:")
+                out.push(chart_tone_css_var(self.series[li].tone))
+                out.push("\"></span>")
+                push_chart_html_esc(mut out, self.series[li].name)
+                out.push("</span>")
+                li = li + 1u64
+            }
+            out.push("</div>")
+        }
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let sn: u64 = self.series.len()
+        if sn == 0u64 { out.push("  (no data)\n"); return out }
+        let si: u64 = 0u64
+        while si < sn {
+            let sum: u64 = 0u64
+            let k: u64 = 0u64
+            while k < self.series[si].values.len() { sum = sum + self.series[si].values[k]; k = k + 1u64 }
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(self.series[si].tone))
+            out.push("≈≈≈ ")
+            out.push(self.series[si].name)
+            out.push(chart_ansi_reset())
+            out.push("  total="); out.push_u64(sum)
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push("\n")
+            si = si + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let sn: u64 = self.series.len()
+        let tn: u64 = if sn > 0u64 { self.series[0u64].values.len() } else { 0u64 }
+        let max_tot: u64 = 0u64
+        let t: u64 = 0u64
+        while t < tn {
+            let sum: u64 = 0u64
+            let si: u64 = 0u64
+            while si < sn {
+                if t < self.series[si].values.len() { sum = sum + self.series[si].values[t] }
+                si = si + 1u64
+            }
+            if sum > max_tot { max_tot = sum }
+            t = t + 1u64
+        }
+        push_chart_ir_open(mut out, self.base, "stream_graph_chart")
+        out.push(",\"unit\":\""); push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"max_total\":"); out.push_u64(max_tot)
+        out.push(",\"x_labels\":[")
+        let xi: u64 = 0u64
+        while xi < self.x_labels.len() {
+            if xi > 0u64 { out.push_byte(44u8) }
+            out.push_byte(34u8); push_chart_json_esc(mut out, self.x_labels[xi]); out.push_byte(34u8)
+            xi = xi + 1u64
+        }
+        out.push("],\"series\":[")
+        let si: u64 = 0u64
+        while si < sn {
+            if si > 0u64 { out.push_byte(44u8) }
+            out.push("{\"name\":\""); push_chart_json_esc(mut out, self.series[si].name)
+            out.push("\",\"tone\":\""); out.push(chart_tone_name(self.series[si].tone))
+            out.push("\",\"values\":[")
+            let vi: u64 = 0u64
+            while vi < self.series[si].values.len() {
+                if vi > 0u64 { out.push_byte(44u8) }
+                out.push_u64(self.series[si].values[vi])
+                vi = vi + 1u64
+            }
+            out.push("]}")
+            si = si + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}
