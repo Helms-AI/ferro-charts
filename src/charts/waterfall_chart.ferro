@@ -1,0 +1,305 @@
+// Ferro Charts — Cumulative Waterfall Chart (SVG + TUI ANSI + IR JSON).
+// Running cumulative bars with dashed connector lines and signed value labels.
+namespace charts;
+
+pub struct WaterfallStep {
+    pub label: str,
+    pub delta: i64,
+    pub is_total: bool,
+}
+
+pub struct WaterfallChart {
+    pub base: ChartBase,
+    pub unit: str,
+    pub steps: Vec<WaterfallStep>,
+}
+
+pub fn WaterfallChart.new(base: ChartBase, unit: str) -> WaterfallChart {
+    WaterfallChart {
+        base: base,
+        unit: unit,
+        steps: Vec.new(),
+    }
+}
+
+impl ChartRenderer for WaterfallChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-waterfall")
+
+        let n: u64 = self.steps.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        // First pass: compute running starts/ends & min/max
+        let starts: Vec<i64> = Vec.new()
+        let ends: Vec<i64> = Vec.new()
+        let acc: i64 = 0i64
+        let vmin: i64 = 0i64
+        let vmax: i64 = 0i64
+        let i: u64 = 0u64
+        while i < n {
+            let st: WaterfallStep = self.steps[i]
+            let s0: i64 = 0i64
+            let s1: i64 = 0i64
+            if st.is_total {
+                s0 = 0i64
+                if i == 0u64 {
+                    s1 = st.delta
+                    acc = st.delta
+                } else {
+                    s1 = acc
+                }
+            } else {
+                s0 = acc
+                s1 = acc + st.delta
+                acc = s1
+            }
+            starts.push(s0)
+            ends.push(s1)
+            if s0 < vmin { vmin = s0 }
+            if s1 < vmin { vmin = s1 }
+            if s0 > vmax { vmax = s0 }
+            if s1 > vmax { vmax = s1 }
+            i = i + 1u64
+        }
+        if vmin == vmax { vmax = vmin + 10i64 }
+        let span: i64 = vmax - vmin
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_l: i64 = 44i64
+        let pad_r: i64 = 16i64
+        let pad_t: i64 = 22i64
+        let pad_b: i64 = 28i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 24i64 { plot_w = 24i64 }
+        if plot_h < 24i64 { plot_h = 24i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Y gridlines & ticks
+        let ti: i64 = 0i64
+        while ti <= 4i64 {
+            let gy_x100: i64 = (pad_t + plot_h) * 100i64 - (ti * plot_h * 100i64) / 4i64
+            let tv: i64 = vmin + (ti * span) / 4i64
+            if self.base.show_grid {
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_i64(mut out, pad_l)
+                out.push("\" y1=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" x2=\"")
+                push_chart_i64(mut out, pad_l + plot_w)
+                out.push("\" y2=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" />")
+            }
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 8i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, gy_x100 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_i64(mut out, tv)
+            out.push("</text>")
+            ti = ti + 1i64
+        }
+
+        let zero_y_x100: i64 = (pad_t + plot_h) * 100i64 - ((0i64 - vmin) * plot_h * 100i64) / span
+        let step_w_x100: i64 = (plot_w * 100i64) / n.to_i64()
+        let bar_w_x100: i64 = (step_w_x100 * 56i64) / 100i64
+
+        // Bars, dashed connectors, signed value labels & X labels
+        let j: u64 = 0u64
+        while j < n {
+            let st: WaterfallStep = self.steps[j]
+            let s0: i64 = starts[j]
+            let s1: i64 = ends[j]
+            let hi_v: i64 = if s1 >= s0 { s1 } else { s0 }
+            let lo_v: i64 = if s1 >= s0 { s0 } else { s1 }
+            let y_top: i64 = (pad_t + plot_h) * 100i64 - ((hi_v - vmin) * plot_h * 100i64) / span
+            let y_bot: i64 = (pad_t + plot_h) * 100i64 - ((lo_v - vmin) * plot_h * 100i64) / span
+            let bh: i64 = if y_bot - y_top < 200i64 { 200i64 } else { y_bot - y_top }
+            let bx_x100: i64 = pad_l * 100i64 + j.to_i64() * step_w_x100 + (step_w_x100 - bar_w_x100) / 2i64
+            let cx_x100: i64 = bx_x100 + bar_w_x100 / 2i64
+
+            let col: str = if st.is_total {
+                if j == n - 1u64 { chart_tone_css_var(ChartTone.Accent) } else { chart_tone_css_var(ChartTone.Info) }
+            } else if st.delta >= 0i64 {
+                chart_tone_css_var(ChartTone.Success)
+            } else {
+                chart_tone_css_var(ChartTone.Danger)
+            }
+
+            // Connector line to next bar
+            if j + 1u64 < n {
+                let conn_y: i64 = (pad_t + plot_h) * 100i64 - ((s1 - vmin) * plot_h * 100i64) / span
+                let next_bx: i64 = pad_l * 100i64 + (j + 1u64).to_i64() * step_w_x100 + (step_w_x100 - bar_w_x100) / 2i64
+                out.push("<line class=\"fc-wf-conn\" x1=\"")
+                push_chart_x100(mut out, bx_x100 + bar_w_x100)
+                out.push("\" y1=\"")
+                push_chart_x100(mut out, conn_y)
+                out.push("\" x2=\"")
+                push_chart_x100(mut out, next_bx)
+                out.push("\" y2=\"")
+                push_chart_x100(mut out, conn_y)
+                out.push("\" />")
+            }
+
+            // Bar
+            let disp_v: i64 = if st.is_total { s1 } else { st.delta }
+            out.push("<rect class=\"fc-bar\" x=\"")
+            push_chart_x100(mut out, bx_x100)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, y_top)
+            out.push("\" width=\"")
+            push_chart_x100(mut out, bar_w_x100)
+            out.push("\" height=\"")
+            push_chart_x100(mut out, bh)
+            out.push("\" rx=\"2\" fill=\"")
+            out.push(col)
+            out.push("\" data-tip=\"")
+            push_chart_html_esc(mut out, st.label)
+            out.push(": ")
+            if !st.is_total && disp_v > 0i64 { out.push_byte(43u8) }
+            push_chart_i64(mut out, disp_v)
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push("\"><title>")
+            push_chart_html_esc(mut out, st.label)
+            out.push(": ")
+            push_chart_i64(mut out, disp_v)
+            out.push("</title></rect>")
+
+            // Signed value label above bar
+            out.push("<text class=\"fc-val-lbl\" x=\"")
+            push_chart_x100(mut out, cx_x100)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, y_top - 450i64)
+            out.push("\" text-anchor=\"middle\">")
+            if !st.is_total && disp_v > 0i64 { out.push_byte(43u8) }
+            push_chart_i64(mut out, disp_v)
+            out.push("</text>")
+
+            // X label
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, cx_x100)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, h - 8i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, st.label)
+            out.push("</text>")
+            j = j + 1u64
+        }
+
+        // Zero baseline
+        out.push("<line class=\"fc-axis\" x1=\"")
+        push_chart_i64(mut out, pad_l)
+        out.push("\" y1=\"")
+        push_chart_x100(mut out, zero_y_x100)
+        out.push("\" x2=\"")
+        push_chart_i64(mut out, pad_l + plot_w)
+        out.push("\" y2=\"")
+        push_chart_x100(mut out, zero_y_x100)
+        out.push("\" /></svg>")
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.steps.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let acc: i64 = 0i64
+        let i: u64 = 0u64
+        while i < n {
+            let st: WaterfallStep = self.steps[i]
+            let tone: ChartTone = if st.is_total { ChartTone.Info } else if st.delta >= 0i64 { ChartTone.Success } else { ChartTone.Danger }
+            if st.is_total {
+                if i == 0u64 { acc = st.delta }
+            } else {
+                acc = acc + st.delta
+            }
+            out.push("  ")
+            out.push(st.label)
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(tone))
+            if st.is_total {
+                out.push("=")
+                push_chart_i64(mut out, acc)
+            } else {
+                if st.delta > 0i64 { out.push("+") }
+                push_chart_i64(mut out, st.delta)
+            }
+            out.push(chart_ansi_reset())
+            out.push(" -> ")
+            push_chart_i64(mut out, acc)
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push("\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.steps.len()
+        let acc: i64 = 0i64
+        let i: u64 = 0u64
+        while i < n {
+            let st: WaterfallStep = self.steps[i]
+            if st.is_total { if i == 0u64 { acc = st.delta } }
+            else { acc = acc + st.delta }
+            i = i + 1u64
+        }
+        push_chart_ir_open(mut out, self.base, "waterfall_chart")
+        out.push(",\"unit\":\"")
+        push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"final_total\":")
+        push_chart_i64(mut out, acc)
+        out.push(",\"steps\":[")
+        let run: i64 = 0i64
+        let j: u64 = 0u64
+        while j < n {
+            let st: WaterfallStep = self.steps[j]
+            let s0: i64 = 0i64
+            let s1: i64 = 0i64
+            if st.is_total {
+                s0 = 0i64
+                if j == 0u64 { s1 = st.delta; run = st.delta } else { s1 = run }
+            } else {
+                s0 = run
+                s1 = run + st.delta
+                run = s1
+            }
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\"")
+            push_chart_json_esc(mut out, st.label)
+            out.push("\",\"delta\":")
+            push_chart_i64(mut out, st.delta)
+            out.push(",\"start\":")
+            push_chart_i64(mut out, s0)
+            out.push(",\"end\":")
+            push_chart_i64(mut out, s1)
+            out.push(",\"is_total\":")
+            out.push(if st.is_total { "true" } else { "false" })
+            out.push("}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

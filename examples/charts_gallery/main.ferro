@@ -192,6 +192,56 @@ priv fn cg_funnel() -> FunnelChart {
 }
 
 @noinline
+priv fn cg_candlestick() -> CandlestickChart {
+    let base: ChartBase = ChartBase.new("gal-candlestick", "FERRO/USD Session OHLC")
+        .with_subtitle("Price action, 3-interval SMA & volume")
+        .with_dimensions(520u32, 230u32)
+    let cs: CandlestickChart = CandlestickChart.new(base, "$", true, true)
+    cs.candles.push(OhlcCandle { label: "09:30", open: 100i64, high: 112i64, low: 96i64, close: 108i64, volume: 420u64 })
+    cs.candles.push(OhlcCandle { label: "10:00", open: 108i64, high: 118i64, low: 104i64, close: 115i64, volume: 580u64 })
+    cs.candles.push(OhlcCandle { label: "10:30", open: 115i64, high: 117i64, low: 102i64, close: 105i64, volume: 640u64 })
+    cs.candles.push(OhlcCandle { label: "11:00", open: 105i64, high: 121i64, low: 104i64, close: 119i64, volume: 710u64 })
+    cs.candles.push(OhlcCandle { label: "11:30", open: 119i64, high: 126i64, low: 116i64, close: 124i64, volume: 530u64 })
+    cs
+}
+
+@noinline
+priv fn cg_waterfall() -> WaterfallChart {
+    let base: ChartBase = ChartBase.new("gal-waterfall", "Frame Budget Breakdown")
+        .with_subtitle("Cumulative latency delta by pipeline stage (us)")
+        .with_dimensions(520u32, 220u32)
+    let wf: WaterfallChart = WaterfallChart.new(base, "us")
+    wf.steps.push(WaterfallStep { label: "Base", delta: 24i64, is_total: true })
+    wf.steps.push(WaterfallStep { label: "Layout", delta: 9i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "Cache", delta: -11i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "SVG", delta: 6i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "ZeroJS", delta: -8i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "Total", delta: 20i64, is_total: true })
+    wf
+}
+
+@noinline
+priv fn cg_sankey() -> SankeyChart {
+    let base: ChartBase = ChartBase.new("gal-sankey", "Compiler & Memory Pipeline Flow")
+        .with_subtitle("3-column pure-Ferro build & artifact allocation (MB)")
+        .with_dimensions(620u32, 230u32)
+    let sk: SankeyChart = SankeyChart.new(base, "MB")
+    sk.nodes.push(SankeyNode { id: "src", label: "Source AST", column: 0u32, tone: ChartTone.Info })
+    sk.nodes.push(SankeyNode { id: "pkg", label: "Packages", column: 0u32, tone: ChartTone.Accent })
+    sk.nodes.push(SankeyNode { id: "ir", label: "Typed IR", column: 1u32, tone: ChartTone.Success })
+    sk.nodes.push(SankeyNode { id: "opt", label: "LLVM Opt", column: 1u32, tone: ChartTone.Warning })
+    sk.nodes.push(SankeyNode { id: "bin", label: "Native Bin", column: 2u32, tone: ChartTone.Success })
+    sk.nodes.push(SankeyNode { id: "wasm", label: "WASM32", column: 2u32, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "src", target: "ir", value: 42u64, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "pkg", target: "ir", value: 28u64, tone: ChartTone.Accent })
+    sk.links.push(SankeyLink { source: "pkg", target: "opt", value: 18u64, tone: ChartTone.Warning })
+    sk.links.push(SankeyLink { source: "ir", target: "bin", value: 48u64, tone: ChartTone.Success })
+    sk.links.push(SankeyLink { source: "ir", target: "wasm", value: 22u64, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "opt", target: "bin", value: 18u64, tone: ChartTone.Warning })
+    sk
+}
+
+@noinline
 priv fn cg_build_inner_sections() -> str {
     let out: str = "<section class=\"gal-kpis\">\n"
     out.push(cg_spark_cpu().render_svg_html())
@@ -212,7 +262,11 @@ priv fn cg_build_inner_sections() -> str {
     out.push(cg_scatter().render_svg_html())
     out.push(cg_radar().render_svg_html())
     out.push(cg_funnel().render_svg_html())
+    out.push(cg_candlestick().render_svg_html())
+    out.push(cg_waterfall().render_svg_html())
     out.push("<div class=\"gal-full\">")
+    out.push(cg_sankey().render_svg_html())
+    out.push("</div><div class=\"gal-full\">")
     out.push(cg_timeline().render_svg_html())
     out.push("</div></section>\n")
     out
@@ -247,7 +301,7 @@ priv fn cg_build_html(theme_id: str) -> str {
     out.push(".gal-full{grid-column:1 / -1}\n")
     out.push(emit_charts_css())
     out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
-    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 11 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 14 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
     out.push(cg_build_inner_sections())
     out.push("</main>\n</body>\n</html>\n")
     out
@@ -280,6 +334,12 @@ priv fn cg_build_tui() -> str {
     out.push(cg_radar().render_tui_ansi())
     out.push("\n")
     out.push(cg_funnel().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_candlestick().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_waterfall().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_sankey().render_tui_ansi())
     out
 }
 
@@ -309,6 +369,12 @@ priv fn cg_build_ir() -> str {
     out.push(cg_radar().render_ir_json())
     out.push(",")
     out.push(cg_funnel().render_ir_json())
+    out.push(",")
+    out.push(cg_candlestick().render_ir_json())
+    out.push(",")
+    out.push(cg_waterfall().render_ir_json())
+    out.push(",")
+    out.push(cg_sankey().render_ir_json())
     out.push("]}\n")
     out
 }
@@ -338,6 +404,9 @@ priv fn cg_run_audit() -> u8 {
     let sc: ScatterChart = cg_scatter()
     let rd: RadarChart = cg_radar()
     let fn_c: FunnelChart = cg_funnel()
+    let cs: CandlestickChart = cg_candlestick()
+    let wf: WaterfallChart = cg_waterfall()
+    let sk: SankeyChart = cg_sankey()
 
     viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
     viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
@@ -351,6 +420,9 @@ priv fn cg_run_audit() -> u8 {
     viols = viols + cg_check_one(sc.render_svg_html(), sc.render_tui_ansi(), sc.render_ir_json())
     viols = viols + cg_check_one(rd.render_svg_html(), rd.render_tui_ansi(), rd.render_ir_json())
     viols = viols + cg_check_one(fn_c.render_svg_html(), fn_c.render_tui_ansi(), fn_c.render_ir_json())
+    viols = viols + cg_check_one(cs.render_svg_html(), cs.render_tui_ansi(), cs.render_ir_json())
+    viols = viols + cg_check_one(wf.render_svg_html(), wf.render_tui_ansi(), wf.render_ir_json())
+    viols = viols + cg_check_one(sk.render_svg_html(), sk.render_tui_ansi(), sk.render_ir_json())
 
     let html_dark: str = cg_build_html("ferro")
     let html_light: str = cg_build_html("ferro-light")
@@ -362,7 +434,7 @@ priv fn cg_run_audit() -> u8 {
     let ok: bool = viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"charts\":11,\"violations\":")
+    out.push(",\"charts\":14,\"violations\":")
     out.push_u64(viols)
     out.push("}\n")
     std.sys.Stdio.write_out(out)

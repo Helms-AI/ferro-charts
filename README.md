@@ -17,6 +17,9 @@ Every visualization implements `ChartRenderer` (`render_svg_html`, `render_tui_a
 - **`ScatterChart`** (`src/charts/scatter_chart.ferro`) — Scatter & bubble chart with dashed quadrant median guides, translucent bubbles, and pure-CSS tooltips.
 - **`RadarChart`** (`src/charts/radar_chart.ferro`) — Spider/radar chart using a pure-integer unit-circle LUT (3–8 axes, zero `libm` trig) with concentric rings and multi-series overlays.
 - **`FunnelChart`** (`src/charts/funnel_chart.ferro`) — Centered symmetric SVG trapezoid conversion funnel with step-to-step `%` readouts.
+- **`CandlestickChart`** (`src/charts/candlestick_chart.ferro`) — OHLC candlesticks with bullish emerald / bearish crimson bodies, wicks, optional SMA-3 polyline, and bottom volume bars.
+- **`WaterfallChart`** (`src/charts/waterfall_chart.ferro`) — Cumulative variance/latency breakdown bars with dashed connector lines and signed value labels.
+- **`SankeyChart`** (`src/charts/sankey_chart.ferro`) — 3-column flow diagram with smooth cubic Bézier (`C`) translucent flow ribbons proportional to value.
 
 ## Verification & Gallery CLI
 
