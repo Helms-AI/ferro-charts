@@ -315,6 +315,8 @@ pub fn emit_charts_css() -> str {
     css.push(".fc-donut-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}\n")
     css.push(".fc-donut-pct{font-family:var(--ui-font-mono,ui-monospace,monospace);color:var(--ui-text-secondary,#a1adbf)}\n")
     css.push(".fc-donut-center{fill:var(--ui-text-primary,#f1f5f9);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:15px;font-weight:700}\n")
+    css.push(".fc-sb-center{fill:var(--ui-text-primary,#f1f5f9);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:12px;font-weight:700}\n")
+    css.push(".fc-sb-lbl{fill:var(--ui-text-secondary,#a1adbf);font-size:9.5px}\n")
     css.push(".fc-gauge-center{fill:var(--ui-text-primary,#f1f5f9);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:22px;font-weight:700}\n")
     css.push(".fc-gauge-lbl{fill:var(--ui-text-secondary,#a1adbf);font-size:11px}\n")
     css.push(".fc-tl-today{stroke:var(--ui-accent,#dc2626);stroke-width:1.5;stroke-dasharray:4 3;fill:none}\n")

@@ -150,12 +150,12 @@ impl ChartRenderer for SunburstChart {
         }
 
         if self.center_value.len() > 0u64 {
-            out.push("<text class=\"fc-donut-center\" x=\"92\" y=\"90\" text-anchor=\"middle\">")
+            out.push("<text class=\"fc-sb-center\" x=\"92\" y=\"91\" text-anchor=\"middle\">")
             push_chart_html_esc(mut out, self.center_value)
             out.push("</text>")
         }
         if self.center_label.len() > 0u64 {
-            out.push("<text class=\"fc-gauge-lbl\" x=\"92\" y=\"107\" text-anchor=\"middle\">")
+            out.push("<text class=\"fc-sb-lbl\" x=\"92\" y=\"105\" text-anchor=\"middle\">")
             push_chart_html_esc(mut out, self.center_label)
             out.push("</text>")
         }

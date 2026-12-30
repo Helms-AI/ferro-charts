@@ -924,6 +924,8 @@ test "ch_20_sunburst_2ring_feed_hooks_and_xss" {
     assert svg.contains("<circle")
     assert svg.contains("stroke-dasharray=")
     assert svg.contains("10.0 GB")
+    assert svg.contains("fc-sb-center")
+    assert svg.contains("fc-sb-lbl")
     assert svg.contains("data-feed-out=\"chart.segment\"")
     assert svg.contains("data-feed-value=")
     assert svg.contains("data-tip=")
