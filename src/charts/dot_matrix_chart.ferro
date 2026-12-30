@@ -1,0 +1,162 @@
+// Ferro Charts — 10x10 Proportional Dot-Matrix / Waffle Chart (100 Exact Units).
+// Uses largest_remainder_pcts for exact 100-dot allocation, zero JS, TUI + IR JSON.
+namespace charts;
+
+pub struct DotCategory {
+    pub label: str,
+    pub units: u64,
+    pub tone: ChartTone,
+}
+
+pub struct DotMatrixChart {
+    pub base: ChartBase,
+    pub categories: Vec<DotCategory>,
+}
+
+pub fn DotMatrixChart.new(base: ChartBase) -> DotMatrixChart {
+    DotMatrixChart {
+        base: base,
+        categories: Vec.new(),
+    }
+}
+
+impl ChartRenderer for DotMatrixChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-dot-matrix")
+
+        let n: u64 = self.categories.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let vals: Vec<u64> = Vec.new()
+        let i: u64 = 0u64
+        while i < n { vals.push(self.categories[i].units); i = i + 1u64 }
+        let dots_per: Vec<u64> = largest_remainder_pcts(vals)
+
+        out.push("<div class=\"fc-donut-wrap\"><svg class=\"fc-svg\" style=\"width:184px;height:184px;flex-shrink:0\" viewBox=\"0 0 184 184\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Render 100 dots (10 rows x 10 cols, spacing 17px, radius 5.5px)
+        let cat_i: u64 = 0u64
+        let cat_rem: u64 = if n > 0u64 { dots_per[0u64] } else { 0u64 }
+        let idx: u64 = 0u64
+        while idx < 100u64 {
+            while cat_i < n && cat_rem == 0u64 {
+                cat_i = cat_i + 1u64
+                if cat_i < n { cat_rem = dots_per[cat_i] }
+            }
+            let r: i64 = (idx / 10u64).to_i64()
+            let c: i64 = (idx % 10u64).to_i64()
+            let cx: i64 = 15i64 + c * 17i64
+            let cy: i64 = 15i64 + r * 17i64
+
+            if cat_i < n {
+                let ct: DotCategory = self.categories[cat_i]
+                out.push("<circle class=\"fc-pt\" cx=\"")
+                push_chart_i64(mut out, cx)
+                out.push("\" cy=\""); push_chart_i64(mut out, cy)
+                out.push("\" r=\"5.5\" fill=\""); out.push(chart_tone_css_var(ct.tone))
+                out.push("\" data-tip=\""); push_chart_html_esc(mut out, ct.label)
+                out.push(": "); out.push_u64(dots_per[cat_i]); out.push("%\"><title>")
+                push_chart_html_esc(mut out, ct.label)
+                out.push(": "); out.push_u64(dots_per[cat_i]); out.push("%</title></circle>")
+                cat_rem = cat_rem - 1u64
+            } else {
+                out.push("<circle cx=\"")
+                push_chart_i64(mut out, cx)
+                out.push("\" cy=\""); push_chart_i64(mut out, cy)
+                out.push("\" r=\"5.5\" fill=\"var(--ui-bg-elevated,#1c212e)\" />")
+            }
+            idx = idx + 1u64
+        }
+
+        out.push("</svg>")
+
+        if self.base.show_legend {
+            out.push("<div class=\"fc-donut-leg\">")
+            let j: u64 = 0u64
+            while j < n {
+                let ct: DotCategory = self.categories[j]
+                out.push("<div class=\"fc-donut-row\"><span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:")
+                out.push(chart_tone_css_var(ct.tone))
+                out.push("\"></span>")
+                push_chart_html_esc(mut out, ct.label)
+                out.push("</span><span class=\"fc-donut-pct\">")
+                out.push_u64(dots_per[j])
+                out.push("%</span></div>")
+                j = j + 1u64
+            }
+            out.push("</div>")
+        }
+
+        out.push("</div>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.categories.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let vals: Vec<u64> = Vec.new()
+        let i: u64 = 0u64
+        while i < n { vals.push(self.categories[i].units); i = i + 1u64 }
+        let dots_per: Vec<u64> = largest_remainder_pcts(vals)
+
+        let j: u64 = 0u64
+        while j < n {
+            let ct: DotCategory = self.categories[j]
+            let count: u64 = dots_per[j] / 5u64
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(ct.tone))
+            let k: u64 = 0u64
+            while k < count { out.push("●"); k = k + 1u64 }
+            if count == 0u64 { out.push("·") }
+            out.push(chart_ansi_reset())
+            out.push(" ")
+            out.push(ct.label)
+            out.push(" "); out.push_u64(dots_per[j]); out.push("%\n")
+            j = j + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.categories.len()
+        let vals: Vec<u64> = Vec.new()
+        let tot: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            vals.push(self.categories[i].units)
+            tot = tot + self.categories[i].units
+            i = i + 1u64
+        }
+        let dots_per: Vec<u64> = largest_remainder_pcts(vals)
+        push_chart_ir_open(mut out, self.base, "dot_matrix_chart")
+        out.push(",\"total_units\":"); out.push_u64(tot)
+        out.push(",\"categories\":[")
+        let j: u64 = 0u64
+        while j < n {
+            let ct: DotCategory = self.categories[j]
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, ct.label)
+            out.push("\",\"units\":"); out.push_u64(ct.units)
+            out.push(",\"dots\":"); out.push_u64(dots_per[j])
+            out.push(",\"tone\":\""); out.push(chart_tone_name(ct.tone))
+            out.push("\"}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}
