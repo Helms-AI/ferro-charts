@@ -1,5 +1,5 @@
 // Ferro Charts — Standalone Precision Workstation Gallery CLI (100% Pure Ferro, Zero JS).
-// Supports: --mode html|fragment|tui|ir|audit, --theme ferro|ferro-light|obsidian|paper|helms|high-contrast, --out <path>.
+// Supports: --mode html|fragment|tui|ir|csv|audit, --theme ferro|ferro-light|obsidian|paper|helms|high-contrast, --out <path>.
 namespace charts.gallery;
 
 @noinline
@@ -283,6 +283,47 @@ priv fn cg_sunburst() -> SunburstChart {
 }
 
 @noinline
+priv fn cg_area_range() -> AreaRangeChart {
+    let base: ChartBase = ChartBase.new("gal-area-range", "Edge Latency Confidence Band")
+        .with_subtitle("p5 / p50 / p95 response interval (ms)")
+        .with_dimensions(520u32, 220u32)
+    let ar: AreaRangeChart = AreaRangeChart.new(base, "ms", ChartTone.Info)
+    ar.points.push(RangePoint { label: "00:00", low: 8i64, mid: 14i64, high: 28i64 })
+    ar.points.push(RangePoint { label: "04:00", low: 9i64, mid: 16i64, high: 34i64 })
+    ar.points.push(RangePoint { label: "08:00", low: 12i64, mid: 22i64, high: 48i64 })
+    ar.points.push(RangePoint { label: "12:00", low: 11i64, mid: 19i64, high: 42i64 })
+    ar.points.push(RangePoint { label: "16:00", low: 10i64, mid: 17i64, high: 36i64 })
+    ar
+}
+
+@noinline
+priv fn cg_polar_area() -> PolarAreaChart {
+    let base: ChartBase = ChartBase.new("gal-polar", "Runtime Subsystem Energy")
+        .with_subtitle("Nightingale radial profile with feed hooks (mW)")
+        .with_dimensions(420u32, 220u32)
+    let pa: PolarAreaChart = PolarAreaChart.new(base, "mW")
+    pa.slices.push(PolarSlice { label: "Lexer", value: 35u64, tone: ChartTone.Info })
+    pa.slices.push(PolarSlice { label: "Parser", value: 58u64, tone: ChartTone.Success })
+    pa.slices.push(PolarSlice { label: "Checker", value: 84u64, tone: ChartTone.Accent })
+    pa.slices.push(PolarSlice { label: "Codegen", value: 96u64, tone: ChartTone.Warning })
+    pa.slices.push(PolarSlice { label: "Linker", value: 44u64, tone: ChartTone.Muted })
+    pa.slices.push(PolarSlice { label: "IO", value: 29u64, tone: ChartTone.Info })
+    pa
+}
+
+@noinline
+priv fn cg_build_csv() -> str {
+    let hdrs: Vec<str> = Vec.new()
+    hdrs.push("Chart"); hdrs.push("Series"); hdrs.push("Value"); hdrs.push("Unit")
+    let cells: Vec<str> = Vec.new()
+    cells.push("Edge Latency Confidence Band"); cells.push("08:00 p95 Peak"); cells.push("48"); cells.push("ms")
+    cells.push("Runtime Subsystem Energy"); cells.push("Codegen"); cells.push("96"); cells.push("mW")
+    cells.push("SLA Performance Budgets"); cells.push("Cache Hit"); cells.push("92"); cells.push("%")
+    cells.push("FerroDisk Hierarchy Sunburst"); cells.push("Build/Release"); cells.push("340"); cells.push("units")
+    export_chart_csv(hdrs, cells)
+}
+
+@noinline
 priv fn cg_build_inner_sections() -> str {
     let out: str = "<section class=\"gal-kpis\">\n"
     out.push(cg_spark_cpu().render_svg_html())
@@ -311,6 +352,8 @@ priv fn cg_build_inner_sections() -> str {
     out.push(cg_boxplot().render_svg_html())
     out.push(cg_bullet().render_svg_html())
     out.push(cg_sunburst().render_svg_html())
+    out.push(cg_polar_area().render_svg_html())
+    out.push(cg_area_range().render_svg_html())
     out.push(cg_timeline().render_svg_html())
     out.push("</section>\n")
     out
@@ -345,7 +388,7 @@ priv fn cg_build_html(theme_id: str) -> str {
     out.push(".gal-full{grid-column:1 / -1}\n")
     out.push(emit_charts_css())
     out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
-    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 17 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 19 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
     out.push(cg_build_inner_sections())
     out.push("</main>\n</body>\n</html>\n")
     out
@@ -390,6 +433,10 @@ priv fn cg_build_tui() -> str {
     out.push(cg_bullet().render_tui_ansi())
     out.push("\n")
     out.push(cg_sunburst().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_area_range().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_polar_area().render_tui_ansi())
     out
 }
 
@@ -431,6 +478,10 @@ priv fn cg_build_ir() -> str {
     out.push(cg_bullet().render_ir_json())
     out.push(",")
     out.push(cg_sunburst().render_ir_json())
+    out.push(",")
+    out.push(cg_area_range().render_ir_json())
+    out.push(",")
+    out.push(cg_polar_area().render_ir_json())
     out.push("]}\n")
     out
 }
@@ -466,6 +517,8 @@ priv fn cg_run_audit() -> u8 {
     let bp: BoxPlotChart = cg_boxplot()
     let bl: BulletChart = cg_bullet()
     let sb: SunburstChart = cg_sunburst()
+    let ar: AreaRangeChart = cg_area_range()
+    let pa: PolarAreaChart = cg_polar_area()
 
     viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
     viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
@@ -485,6 +538,8 @@ priv fn cg_run_audit() -> u8 {
     viols = viols + cg_check_one(bp.render_svg_html(), bp.render_tui_ansi(), bp.render_ir_json())
     viols = viols + cg_check_one(bl.render_svg_html(), bl.render_tui_ansi(), bl.render_ir_json())
     viols = viols + cg_check_one(sb.render_svg_html(), sb.render_tui_ansi(), sb.render_ir_json())
+    viols = viols + cg_check_one(ar.render_svg_html(), ar.render_tui_ansi(), ar.render_ir_json())
+    viols = viols + cg_check_one(pa.render_svg_html(), pa.render_tui_ansi(), pa.render_ir_json())
 
     let html_dark: str = cg_build_html("ferro")
     let html_light: str = cg_build_html("ferro-light")
@@ -496,7 +551,7 @@ priv fn cg_run_audit() -> u8 {
     let ok: bool = viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"charts\":17,\"violations\":")
+    out.push(",\"charts\":19,\"violations\":")
     out.push_u64(viols)
     out.push("}\n")
     std.sys.Stdio.write_out(out)
@@ -532,6 +587,8 @@ pub fn main() -> u8 {
         cg_build_tui()
     } else if mode == "ir" {
         cg_build_ir()
+    } else if mode == "csv" {
+        cg_build_csv()
     } else if mode == "fragment" {
         cg_build_fragment()
     } else {

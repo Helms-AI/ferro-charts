@@ -23,6 +23,9 @@ Every visualization implements `ChartRenderer` (`render_svg_html`, `render_tui_a
 - **`BoxPlotChart`** (`src/charts/boxplot_chart.ferro`) — Statistical box-and-whisker plot with IQR boxes, median bars, whiskers + caps, and optional outlier dots.
 - **`BulletChart`** (`src/charts/bullet_chart.ferro`) — Compact Stephen Few KPI bullet bars with qualitative poor/satisfactory/good bands and target marker lines.
 - **`SunburstChart`** (`src/charts/sunburst_chart.ferro`) — 2-ring concentric hierarchy chart with zero-trig SVG arcs and reactive `[data-feed-out="chart.segment"]` / `data-feed-value` hooks.
+- **`AreaRangeChart`** (`src/charts/area_range_chart.ferro`) — Translucent p5–p95 confidence band polygon + crisp median line + peak callout.
+- **`PolarAreaChart`** (`src/charts/polar_area_chart.ferro`) — Nightingale / Coxcomb variable-radius radial sectors (zero-`libm` integer LUT) with `[data-feed-out="chart.polar"]` hooks.
+- **Export (`src/charts/export.ferro`)** — RFC-4180 formula-safe CSV (`export_chart_csv`) and standalone self-contained SVG XML (`export_standalone_svg`), plus `--mode csv` CLI verb.
 
 ## Verification & Gallery CLI
 

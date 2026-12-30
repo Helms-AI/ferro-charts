@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 ### Added
+- `AreaRangeChart` (`src/charts/area_range_chart.ferro`), `PolarAreaChart` (`src/charts/polar_area_chart.ferro`, zero-`libm` integer LUT + `data-feed-out="chart.polar"`), and `src/charts/export.ferro` (RFC-4180 formula-safe CSV + standalone `<svg xmlns>` serializer + `--mode csv` CLI) — expanding `@ferro/charts@1` from 17 → 19 pure-Ferro enterprise visualizations.
 - `BoxPlotChart` (`src/charts/boxplot_chart.ferro`), `BulletChart` (`src/charts/bullet_chart.ferro`), and `SunburstChart` (`src/charts/sunburst_chart.ferro`, 2-ring concentric hierarchy with `[data-feed-out="chart.segment"]` / `data-feed-value` reactive hooks) — expanding `@ferro/charts@1` from 14 → 17 pure-Ferro enterprise visualizations.
 - `CandlestickChart` (`src/charts/candlestick_chart.ferro`), `WaterfallChart` (`src/charts/waterfall_chart.ferro`), and `SankeyChart` (`src/charts/sankey_chart.ferro`) — expanding `@ferro/charts@1` from 11 → 14 pure-Ferro enterprise visualizations (HTML, `--mode fragment`, TUI ANSI, and RFC-8259 IR JSON).
 - `ScatterChart` / `BubbleChart` (`src/charts/scatter_chart.ferro`), `RadarChart` / `SpiderChart` (`src/charts/radar_chart.ferro`, pure-integer unit-circle LUT, zero `libm` trig), and `FunnelChart` (`src/charts/funnel_chart.ferro`) — expanding `@ferro/charts@1` to 11 pure-Ferro visualizations with `.gal-full` symmetric gallery layout.

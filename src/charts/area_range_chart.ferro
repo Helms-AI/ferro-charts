@@ -1,0 +1,262 @@
+// Ferro Charts — Confidence Band / Area Range Chart (SVG + TUI ANSI + IR JSON).
+// Translucent p5-p95 confidence envelope polygon + solid median line + peak callout.
+namespace charts;
+
+pub struct RangePoint {
+    pub label: str,
+    pub low: i64,
+    pub mid: i64,
+    pub high: i64,
+}
+
+pub struct AreaRangeChart {
+    pub base: ChartBase,
+    pub unit: str,
+    pub tone: ChartTone,
+    pub points: Vec<RangePoint>,
+}
+
+pub fn AreaRangeChart.new(base: ChartBase, unit: str, tone: ChartTone) -> AreaRangeChart {
+    AreaRangeChart {
+        base: base,
+        unit: unit,
+        tone: tone,
+        points: Vec.new(),
+    }
+}
+
+impl ChartRenderer for AreaRangeChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-area-range")
+
+        let n: u64 = self.points.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let vmin: i64 = self.points[0u64].low
+        let vmax: i64 = self.points[0u64].high
+        let peak_idx: u64 = 0u64
+        let i: u64 = 1u64
+        while i < n {
+            let p: RangePoint = self.points[i]
+            if p.low < vmin { vmin = p.low }
+            if p.high > vmax {
+                vmax = p.high
+                peak_idx = i
+            }
+            i = i + 1u64
+        }
+        let peak_val: i64 = vmax
+        if vmin == vmax { vmin = vmin - 5i64; vmax = vmax + 5i64 }
+        let span: i64 = vmax - vmin
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_l: i64 = 48i64
+        let pad_r: i64 = 18i64
+        let pad_t: i64 = 22i64
+        let pad_b: i64 = 28i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 24i64 { plot_w = 24i64 }
+        if plot_h < 24i64 { plot_h = 24i64 }
+        let col: str = chart_tone_css_var(self.tone)
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Y gridlines & ticks (0..4)
+        let ti: i64 = 0i64
+        while ti <= 4i64 {
+            let gy_x100: i64 = (pad_t + plot_h) * 100i64 - (ti * plot_h * 100i64) / 4i64
+            let tv: i64 = vmin + (ti * span) / 4i64
+            if self.base.show_grid {
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_i64(mut out, pad_l)
+                out.push("\" y1=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" x2=\"")
+                push_chart_i64(mut out, pad_l + plot_w)
+                out.push("\" y2=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" />")
+            }
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 8i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, gy_x100 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_i64(mut out, tv)
+            out.push("</text>")
+            ti = ti + 1i64
+        }
+
+        // Translucent confidence band polygon (upper left->right, lower right->left)
+        if n >= 2u64 {
+            out.push("<polygon fill=\"")
+            out.push(col)
+            out.push("\" fill-opacity=\"0.20\" points=\"")
+            let u: u64 = 0u64
+            while u < n {
+                let px: i64 = pad_l * 100i64 + (u.to_i64() * plot_w * 100i64) / (n - 1u64).to_i64()
+                let py: i64 = (pad_t + plot_h) * 100i64 - ((self.points[u].high - vmin) * plot_h * 100i64) / span
+                if u > 0u64 { out.push_byte(32u8) }
+                push_chart_x100(mut out, px); out.push_byte(44u8); push_chart_x100(mut out, py)
+                u = u + 1u64
+            }
+            let d: u64 = n
+            while d > 0u64 {
+                d = d - 1u64
+                let px: i64 = pad_l * 100i64 + (d.to_i64() * plot_w * 100i64) / (n - 1u64).to_i64()
+                let py: i64 = (pad_t + plot_h) * 100i64 - ((self.points[d].low - vmin) * plot_h * 100i64) / span
+                out.push_byte(32u8)
+                push_chart_x100(mut out, px); out.push_byte(44u8); push_chart_x100(mut out, py)
+            }
+            out.push("\" />")
+        }
+
+        // Solid median polyline
+        out.push("<polyline fill=\"none\" stroke=\"")
+        out.push(col)
+        out.push("\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"")
+        let mi: u64 = 0u64
+        while mi < n {
+            let px: i64 = if n == 1u64 {
+                (pad_l + plot_w / 2i64) * 100i64
+            } else {
+                pad_l * 100i64 + (mi.to_i64() * plot_w * 100i64) / (n - 1u64).to_i64()
+            }
+            let py: i64 = (pad_t + plot_h) * 100i64 - ((self.points[mi].mid - vmin) * plot_h * 100i64) / span
+            if mi > 0u64 { out.push_byte(32u8) }
+            push_chart_x100(mut out, px); out.push_byte(44u8); push_chart_x100(mut out, py)
+            mi = mi + 1u64
+        }
+        out.push("\" />")
+
+        // Data points, X labels & Peak callout
+        let pi: u64 = 0u64
+        while pi < n {
+            let pt: RangePoint = self.points[pi]
+            let px: i64 = if n == 1u64 {
+                (pad_l + plot_w / 2i64) * 100i64
+            } else {
+                pad_l * 100i64 + (pi.to_i64() * plot_w * 100i64) / (n - 1u64).to_i64()
+            }
+            let py_mid: i64 = (pad_t + plot_h) * 100i64 - ((pt.mid - vmin) * plot_h * 100i64) / span
+
+            out.push("<circle class=\"fc-pt\" cx=\"")
+            push_chart_x100(mut out, px)
+            out.push("\" cy=\"")
+            push_chart_x100(mut out, py_mid)
+            out.push("\" r=\"3.5\" fill=\"")
+            out.push(col)
+            out.push("\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.5\" data-tip=\"")
+            push_chart_html_esc(mut out, pt.label)
+            out.push(" · p5:"); push_chart_i64(mut out, pt.low)
+            out.push(" p50:"); push_chart_i64(mut out, pt.mid)
+            out.push(" p95:"); push_chart_i64(mut out, pt.high)
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push("\"><title>")
+            push_chart_html_esc(mut out, pt.label)
+            out.push(": "); push_chart_i64(mut out, pt.mid)
+            out.push("</title></circle><text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, px)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, h - 8i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, pt.label)
+            out.push("</text>")
+
+            if pi == peak_idx {
+                let py_hi: i64 = (pad_t + plot_h) * 100i64 - ((pt.high - vmin) * plot_h * 100i64) / span
+                out.push("<circle cx=\""); push_chart_x100(mut out, px)
+                out.push("\" cy=\""); push_chart_x100(mut out, py_hi)
+                out.push("\" r=\"3\" fill=\"var(--ui-accent,#dc2626)\" /><text class=\"fc-val-lbl\" x=\"")
+                push_chart_x100(mut out, px)
+                out.push("\" y=\"")
+                push_chart_x100(mut out, py_hi - 700i64)
+                out.push("\" text-anchor=\"middle\">Peak: ")
+                push_chart_i64(mut out, peak_val)
+                if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+                out.push("</text>")
+            }
+            pi = pi + 1u64
+        }
+
+        out.push("</svg>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.points.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let i: u64 = 0u64
+        while i < n {
+            let p: RangePoint = self.points[i]
+            out.push("  ")
+            out.push(p.label)
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(self.tone))
+            out.push("[")
+            push_chart_i64(mut out, p.low)
+            out.push(" .. ")
+            push_chart_i64(mut out, p.mid)
+            out.push(" .. ")
+            push_chart_i64(mut out, p.high)
+            out.push("]")
+            out.push(chart_ansi_reset())
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push("\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.points.len()
+        let vmin: i64 = if n > 0u64 { self.points[0u64].low } else { 0i64 }
+        let vmax: i64 = if n > 0u64 { self.points[0u64].high } else { 0i64 }
+        let i: u64 = 1u64
+        while i < n {
+            if self.points[i].low < vmin { vmin = self.points[i].low }
+            if self.points[i].high > vmax { vmax = self.points[i].high }
+            i = i + 1u64
+        }
+        push_chart_ir_open(mut out, self.base, "area_range_chart")
+        out.push(",\"unit\":\""); push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"tone\":\""); out.push(chart_tone_name(self.tone))
+        out.push("\",\"y_min\":"); push_chart_i64(mut out, vmin)
+        out.push(",\"y_max\":"); push_chart_i64(mut out, vmax)
+        out.push(",\"peak_val\":"); push_chart_i64(mut out, vmax)
+        out.push(",\"points\":[")
+        let j: u64 = 0u64
+        while j < n {
+            let p: RangePoint = self.points[j]
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, p.label)
+            out.push("\",\"low\":"); push_chart_i64(mut out, p.low)
+            out.push(",\"mid\":"); push_chart_i64(mut out, p.mid)
+            out.push(",\"high\":"); push_chart_i64(mut out, p.high)
+            out.push("}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

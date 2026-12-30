@@ -264,6 +264,33 @@ priv fn make_sample_sunburst() -> SunburstChart {
     sb
 }
 
+priv fn make_sample_area_range() -> AreaRangeChart {
+    let base: ChartBase = ChartBase.new("ar-p95", "Edge Latency Confidence Band")
+        .with_subtitle("p5 / p50 / p95 response envelope (ms)")
+        .with_dimensions(520u32, 220u32)
+    let ar: AreaRangeChart = AreaRangeChart.new(base, "ms", ChartTone.Info)
+    ar.points.push(RangePoint { label: "00:00", low: 8i64, mid: 14i64, high: 28i64 })
+    ar.points.push(RangePoint { label: "04:00", low: 9i64, mid: 16i64, high: 34i64 })
+    ar.points.push(RangePoint { label: "08:00", low: 12i64, mid: 22i64, high: 48i64 })
+    ar.points.push(RangePoint { label: "12:00", low: 11i64, mid: 19i64, high: 42i64 })
+    ar.points.push(RangePoint { label: "16:00", low: 10i64, mid: 17i64, high: 36i64 })
+    ar
+}
+
+priv fn make_sample_polar_area() -> PolarAreaChart {
+    let base: ChartBase = ChartBase.new("pa-sub", "Runtime Subsystem Energy")
+        .with_subtitle("Nightingale radial distribution (mW)")
+        .with_dimensions(420u32, 220u32)
+    let pa: PolarAreaChart = PolarAreaChart.new(base, "mW")
+    pa.slices.push(PolarSlice { label: "Lexer", value: 35u64, tone: ChartTone.Info })
+    pa.slices.push(PolarSlice { label: "Parser", value: 58u64, tone: ChartTone.Success })
+    pa.slices.push(PolarSlice { label: "Checker", value: 84u64, tone: ChartTone.Accent })
+    pa.slices.push(PolarSlice { label: "Codegen", value: 96u64, tone: ChartTone.Warning })
+    pa.slices.push(PolarSlice { label: "Linker", value: 44u64, tone: ChartTone.Muted })
+    pa.slices.push(PolarSlice { label: "IO", value: 29u64, tone: ChartTone.Info })
+    pa
+}
+
 test "ch_01_base_css_and_escapers" {
     let css: str = emit_charts_css()
     assert css.contains("--ui-accent")
@@ -524,7 +551,7 @@ test "ch_08_heatmap_matrix_and_xss" {
     assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
 }
 
-test "ch_09_full_17_chart_dashboard_perf_gate" {
+test "ch_09_full_19_chart_dashboard_perf_gate" {
     let sp: Sparkline = make_sample_sparkline()
     let lc: LineChart = make_sample_line_chart()
     let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
@@ -542,6 +569,8 @@ test "ch_09_full_17_chart_dashboard_perf_gate" {
     let bp: BoxPlotChart = make_sample_boxplot()
     let bl: BulletChart = make_sample_bullet()
     let sb: SunburstChart = make_sample_sunburst()
+    let ar: AreaRangeChart = make_sample_area_range()
+    let pa: PolarAreaChart = make_sample_polar_area()
 
     // Warmup
     let w: u64 = 0u64
@@ -563,6 +592,8 @@ test "ch_09_full_17_chart_dashboard_perf_gate" {
         let _15: str = bp.render_svg_html()
         let _16: str = bl.render_svg_html()
         let _17: str = sb.render_svg_html()
+        let _18: str = ar.render_svg_html()
+        let _19: str = pa.render_svg_html()
         w = w + 1u64
     }
 
@@ -589,7 +620,9 @@ test "ch_09_full_17_chart_dashboard_perf_gate" {
             let a15: str = bp.render_svg_html()
             let a16: str = bl.render_svg_html()
             let a17: str = sb.render_svg_html()
-            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64
+            let a18: str = ar.render_svg_html()
+            let a19: str = pa.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64
             k = k + 1u64
         }
         let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
@@ -599,8 +632,8 @@ test "ch_09_full_17_chart_dashboard_perf_gate" {
     sort_u64_ch(mut samples)
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
-    let gate_ns: u64 = if is_ci { 110000u64 } else { 45000u64 }
-    std.sys.Stdio.write_out("ch_09 17-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    let gate_ns: u64 = if is_ci { 130000u64 } else { 52000u64 }
+    std.sys.Stdio.write_out("ch_09 19-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
 
@@ -949,4 +982,93 @@ test "ch_20_sunburst_2ring_feed_hooks_and_xss" {
 
     let sb_e: SunburstChart = SunburstChart.new(ChartBase.new("sb-e", "Empty"), "0", "")
     assert sb_e.render_svg_html().contains("No data")
+}
+
+test "ch_21_area_range_confidence_band_and_xss" {
+    let ar: AreaRangeChart = make_sample_area_range()
+    let svg: str = render_chart_svg_html(ar)
+    assert svg.contains("<svg")
+    assert svg.contains("<polygon")
+    assert svg.contains("<polyline")
+    assert svg.contains("Peak: 48 ms")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(ar)
+    assert tui.contains("Edge Latency Confidence Band")
+    assert tui.contains("08:00")
+
+    let ir: str = render_chart_ir_json(ar)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"area_range_chart\"")
+    assert ir.contains("\"peak_val\":48")
+
+    // Adversarial: XSS + single point + empty
+    let ar_x: AreaRangeChart = AreaRangeChart.new(ChartBase.new("ar-x", "<script>a</script>"), "ms", ChartTone.Accent)
+    ar_x.points.push(RangePoint { label: "<img x>", low: 10i64, mid: 10i64, high: 10i64 })
+    let svg_x: str = ar_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let ar_e: AreaRangeChart = AreaRangeChart.new(ChartBase.new("ar-e", "Empty"), "ms", ChartTone.Info)
+    assert ar_e.render_svg_html().contains("No data")
+}
+
+test "ch_22_polar_area_coxcomb_feed_hooks_and_xss" {
+    let pa: PolarAreaChart = make_sample_polar_area()
+    let svg: str = render_chart_svg_html(pa)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains(" A ")
+    assert svg.contains("data-feed-out=\"chart.polar\"")
+    assert svg.contains("data-feed-value=")
+    assert svg.contains("Codegen")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(pa)
+    assert tui.contains("Runtime Subsystem Energy")
+    assert tui.contains("Codegen")
+
+    let ir: str = render_chart_ir_json(pa)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"polar_area_chart\"")
+    assert ir.contains("\"max_val\":96")
+
+    // Adversarial: XSS + zero values + empty
+    let pa_x: PolarAreaChart = PolarAreaChart.new(ChartBase.new("pa-x", "<script>p</script>"), "mW")
+    pa_x.slices.push(PolarSlice { label: "<img x>", value: 0u64, tone: ChartTone.Muted })
+    pa_x.slices.push(PolarSlice { label: "B", value: 0u64, tone: ChartTone.Muted })
+    pa_x.slices.push(PolarSlice { label: "C", value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = pa_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let pa_e: PolarAreaChart = PolarAreaChart.new(ChartBase.new("pa-e", "Empty"), "mW")
+    assert pa_e.render_svg_html().contains("No data")
+}
+
+test "ch_23_csv_rfc4180_injection_and_standalone_svg_export" {
+    let hdrs: Vec<str> = Vec.new()
+    hdrs.push("Metric"); hdrs.push("Label"); hdrs.push("Value")
+    let cells: Vec<str> = Vec.new()
+    cells.push("CPU, \"Peak\""); cells.push("=CMD|'/C calc'!A0"); cells.push("42")
+    cells.push("Mem"); cells.push("+SUM(A1:A2)"); cells.push("18")
+    cells.push("Net"); cells.push("@HYPERLINK(1)"); cells.push("-5")
+    let csv: str = export_chart_csv(hdrs, cells)
+    assert csv.contains("Metric,Label,Value\r\n")
+    assert csv.contains("\"CPU, \"\"Peak\"\"\"")
+    assert csv.contains("\"'=CMD|'/C calc'!A0\"")
+    assert csv.contains("\"'+SUM(A1:A2)\"")
+    assert csv.contains("\"'@HYPERLINK(1)\"")
+    assert csv.contains("\"'-5\"")
+
+    // Standalone SVG export
+    let sp_html: str = make_sample_sparkline().render_svg_html()
+    let standalone: str = export_standalone_svg(sp_html)
+    assert standalone.contains("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
+    assert standalone.contains("xmlns=\"http://www.w3.org/2000/svg\"")
+    assert standalone.contains("<style>")
+    assert standalone.contains("</svg>")
+    assert !standalone.contains("<script")
+    assert !standalone.contains("<figure")
 }
