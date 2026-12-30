@@ -291,6 +291,38 @@ priv fn make_sample_polar_area() -> PolarAreaChart {
     pa
 }
 
+priv fn make_sample_histogram() -> HistogramChart {
+    let base: ChartBase = ChartBase.new("hg-lat", "Build Time Histogram")
+        .with_subtitle("Distribution across 1,000 incremental builds (ms)")
+        .with_dimensions(520u32, 220u32)
+    let hg: HistogramChart = HistogramChart.new(base, "runs", ChartTone.Info, 2u32, 4u32)
+    hg.bins.push(HistogramBin { range_label: "0-50", count: 85u64 })
+    hg.bins.push(HistogramBin { range_label: "50-100", count: 240u64 })
+    hg.bins.push(HistogramBin { range_label: "100-150", count: 360u64 })
+    hg.bins.push(HistogramBin { range_label: "150-200", count: 195u64 })
+    hg.bins.push(HistogramBin { range_label: "200-250", count: 85u64 })
+    hg.bins.push(HistogramBin { range_label: "250+", count: 35u64 })
+    hg
+}
+
+priv fn make_sample_chord() -> ChordChart {
+    let base: ChartBase = ChartBase.new("cd-dep", "Subsystem Dependency Chord")
+        .with_subtitle("Cross-package call volume with feed hooks (k/s)")
+        .with_dimensions(420u32, 220u32)
+    let cd: ChordChart = ChordChart.new(base, "k/s")
+    cd.nodes.push(ChordNode { id: "ui", label: "ferro-ui", tone: ChartTone.Accent })
+    cd.nodes.push(ChordNode { id: "charts", label: "ferro-charts", tone: ChartTone.Info })
+    cd.nodes.push(ChordNode { id: "plugger", label: "ferro-plugger", tone: ChartTone.Success })
+    cd.nodes.push(ChordNode { id: "js", label: "ferro-js", tone: ChartTone.Warning })
+    cd.nodes.push(ChordNode { id: "core", label: "ferro-core", tone: ChartTone.Muted })
+    cd.flows.push(ChordFlow { source: "ui", target: "plugger", value: 84u64, tone: ChartTone.Accent })
+    cd.flows.push(ChordFlow { source: "charts", target: "ui", value: 62u64, tone: ChartTone.Info })
+    cd.flows.push(ChordFlow { source: "plugger", target: "js", value: 48u64, tone: ChartTone.Success })
+    cd.flows.push(ChordFlow { source: "js", target: "core", value: 36u64, tone: ChartTone.Warning })
+    cd.flows.push(ChordFlow { source: "ui", target: "core", value: 70u64, tone: ChartTone.Accent })
+    cd
+}
+
 test "ch_01_base_css_and_escapers" {
     let css: str = emit_charts_css()
     assert css.contains("--ui-accent")
@@ -551,7 +583,7 @@ test "ch_08_heatmap_matrix_and_xss" {
     assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
 }
 
-test "ch_09_full_19_chart_dashboard_perf_gate" {
+test "ch_09_full_21_chart_dashboard_perf_gate" {
     let sp: Sparkline = make_sample_sparkline()
     let lc: LineChart = make_sample_line_chart()
     let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
@@ -571,6 +603,8 @@ test "ch_09_full_19_chart_dashboard_perf_gate" {
     let sb: SunburstChart = make_sample_sunburst()
     let ar: AreaRangeChart = make_sample_area_range()
     let pa: PolarAreaChart = make_sample_polar_area()
+    let hg: HistogramChart = make_sample_histogram()
+    let cd: ChordChart = make_sample_chord()
 
     // Warmup
     let w: u64 = 0u64
@@ -594,6 +628,8 @@ test "ch_09_full_19_chart_dashboard_perf_gate" {
         let _17: str = sb.render_svg_html()
         let _18: str = ar.render_svg_html()
         let _19: str = pa.render_svg_html()
+        let _20: str = hg.render_svg_html()
+        let _21: str = cd.render_svg_html()
         w = w + 1u64
     }
 
@@ -622,7 +658,9 @@ test "ch_09_full_19_chart_dashboard_perf_gate" {
             let a17: str = sb.render_svg_html()
             let a18: str = ar.render_svg_html()
             let a19: str = pa.render_svg_html()
-            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64
+            let a20: str = hg.render_svg_html()
+            let a21: str = cd.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64 && a20.len() > 0u64 && a21.len() > 0u64
             k = k + 1u64
         }
         let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
@@ -632,8 +670,8 @@ test "ch_09_full_19_chart_dashboard_perf_gate" {
     sort_u64_ch(mut samples)
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
-    let gate_ns: u64 = if is_ci { 130000u64 } else { 52000u64 }
-    std.sys.Stdio.write_out("ch_09 19-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    let gate_ns: u64 = if is_ci { 150000u64 } else { 60000u64 }
+    std.sys.Stdio.write_out("ch_09 21-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
 
@@ -1071,4 +1109,70 @@ test "ch_23_csv_rfc4180_injection_and_standalone_svg_export" {
     assert standalone.contains("</svg>")
     assert !standalone.contains("<script")
     assert !standalone.contains("<figure")
+}
+
+test "ch_24_histogram_contiguous_bars_mean_p95_and_xss" {
+    let hg: HistogramChart = make_sample_histogram()
+    let svg: str = render_chart_svg_html(hg)
+    assert svg.contains("<svg")
+    assert svg.contains("<rect")
+    assert svg.contains("Mean")
+    assert svg.contains("p95")
+    assert svg.contains("100-150")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(hg)
+    assert tui.contains("Build Time Histogram")
+    assert tui.contains("mean")
+    assert tui.contains("p95")
+
+    let ir: str = render_chart_ir_json(hg)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"histogram_chart\"")
+    assert ir.contains("\"total_count\":1000")
+
+    // Adversarial: XSS + zero counts + out-of-bounds mean/p95 + empty
+    let hg_x: HistogramChart = HistogramChart.new(ChartBase.new("hg-x", "<script>h</script>"), "ms", ChartTone.Accent, 99u32, 99u32)
+    hg_x.bins.push(HistogramBin { range_label: "<img x>", count: 0u64 })
+    let svg_x: str = hg_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let hg_e: HistogramChart = HistogramChart.new(ChartBase.new("hg-e", "Empty"), "ms", ChartTone.Info, 0u32, 0u32)
+    assert hg_e.render_svg_html().contains("No data")
+}
+
+test "ch_25_chord_bezier_lut_feed_hooks_and_xss" {
+    let cd: ChordChart = make_sample_chord()
+    let svg: str = render_chart_svg_html(cd)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains(" Q 92,92 ")
+    assert svg.contains("data-feed-out=\"chart.chord\"")
+    assert svg.contains("data-feed-value=")
+    assert svg.contains("ferro-ui")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(cd)
+    assert tui.contains("Subsystem Dependency Chord")
+    assert tui.contains("ferro-ui")
+
+    let ir: str = render_chart_ir_json(cd)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"chord_chart\"")
+    assert ir.contains("\"source\":\"ui\"")
+
+    // Adversarial: XSS + zero flow + empty
+    let cd_x: ChordChart = ChordChart.new(ChartBase.new("cd-x", "<script>d</script>"), "op")
+    cd_x.nodes.push(ChordNode { id: "a", label: "<img a>", tone: ChartTone.Info })
+    cd_x.nodes.push(ChordNode { id: "b", label: "B", tone: ChartTone.Success })
+    cd_x.nodes.push(ChordNode { id: "c", label: "C", tone: ChartTone.Warning })
+    cd_x.flows.push(ChordFlow { source: "a", target: "b", value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = cd_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let cd_e: ChordChart = ChordChart.new(ChartBase.new("cd-e", "Empty"), "op")
+    assert cd_e.render_svg_html().contains("No data")
 }

@@ -25,6 +25,8 @@ Every visualization implements `ChartRenderer` (`render_svg_html`, `render_tui_a
 - **`SunburstChart`** (`src/charts/sunburst_chart.ferro`) — 2-ring concentric hierarchy chart with zero-trig SVG arcs and reactive `[data-feed-out="chart.segment"]` / `data-feed-value` hooks.
 - **`AreaRangeChart`** (`src/charts/area_range_chart.ferro`) — Translucent p5–p95 confidence band polygon + crisp median line + peak callout.
 - **`PolarAreaChart`** (`src/charts/polar_area_chart.ferro`) — Nightingale / Coxcomb variable-radius radial sectors (zero-`libm` integer LUT) with `[data-feed-out="chart.polar"]` hooks.
+- **`HistogramChart`** (`src/charts/histogram_chart.ferro`) — Contiguous distribution bars with dashed vertical Mean and p95 callout markers.
+- **`ChordChart`** (`src/charts/chord_chart.ferro`) — Circular cross-subsystem dependency diagram using quadratic Bézier (`Q`) chords, pure-integer LUT, and `[data-feed-out="chart.chord"]` hooks.
 - **Export (`src/charts/export.ferro`)** — RFC-4180 formula-safe CSV (`export_chart_csv`) and standalone self-contained SVG XML (`export_standalone_svg`), plus `--mode csv` CLI verb.
 
 ## Verification & Gallery CLI
