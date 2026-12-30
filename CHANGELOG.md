@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 ### Added
+- `SlopeChart` (`src/charts/slope_chart.ferro`, 2-column before/after slope comparison), `DumbbellChart` (`src/charts/dumbbell_chart.ferro`, horizontal barbell gap chart with signed `%` callouts), and largest-remainder 100% exact rounding in `MarimekkoChart` — expanding `@ferro/charts@1` from 25 → **27 pure-Ferro enterprise visualizations**.
 - `StreamGraphChart` (`src/charts/stream_graph_chart.ferro`, symmetric baseline-centered cubic Bézier river) and `MarimekkoChart` (`src/charts/marimekko_chart.ferro`, 2D variable-width proportional mosaic + `data-feed-out="chart.mekko"`) — expanding `@ferro/charts@1` from 23 → **25 pure-Ferro enterprise visualizations**.
 - `StackedBarChart` (`src/charts/stacked_bar_chart.ferro`, 100%-normalized & absolute stacked columns + `data-feed-out="chart.stack"`) and `ParallelCoordsChart` (`src/charts/parallel_coords_chart.ferro`, multi-axis normalized polylines) — expanding `@ferro/charts@1` from 21 → 23 pure-Ferro enterprise visualizations.
 - `HistogramChart` (`src/charts/histogram_chart.ferro`, contiguous bins + dashed Mean & p95 markers) and `ChordChart` (`src/charts/chord_chart.ferro`, quadratic Bézier chords + pure-integer LUT + `data-feed-out="chart.chord"`) plus distinct 6-tone `PolarAreaChart` palette — expanding `@ferro/charts@1` from 19 → 21 pure-Ferro enterprise visualizations.

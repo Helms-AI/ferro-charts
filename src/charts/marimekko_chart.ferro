@@ -34,6 +34,52 @@ pub fn MarimekkoChart.new(base: ChartBase, unit: str) -> MarimekkoChart {
     }
 }
 
+// Largest-remainder integer rounding so non-zero percentage shares ALWAYS sum to 100%.
+@noinline
+pub fn largest_remainder_pcts(vals: Vec<u64>) -> Vec<u64> {
+    let n: u64 = vals.len()
+    let pcts: Vec<u64> = Vec.new()
+    if n == 0u64 { return pcts }
+    let total: u64 = 0u64
+    let i: u64 = 0u64
+    while i < n { total = total + vals[i]; i = i + 1u64 }
+    if total == 0u64 {
+        let z: u64 = 0u64
+        while z < n { pcts.push(0u64); z = z + 1u64 }
+        return pcts
+    }
+    let rems: Vec<u64> = Vec.new()
+    let sum_p: u64 = 0u64
+    let j: u64 = 0u64
+    while j < n {
+        let scaled: u64 = vals[j] * 100u64
+        let fl: u64 = scaled / total
+        pcts.push(fl)
+        rems.push(scaled % total)
+        sum_p = sum_p + fl
+        j = j + 1u64
+    }
+    let rem_pts: u64 = if sum_p < 100u64 { 100u64 - sum_p } else { 0u64 }
+    let r: u64 = 0u64
+    while r < rem_pts {
+        let best_i: u64 = 0u64
+        let best_rem: u64 = 0u64
+        let k: u64 = 0u64
+        while k < n {
+            if rems[k] > best_rem {
+                best_rem = rems[k]
+                best_i = k
+            }
+            k = k + 1u64
+        }
+        if best_rem == 0u64 { break }
+        pcts[best_i] = pcts[best_i] + 1u64
+        rems[best_i] = 0u64
+        r = r + 1u64
+    }
+    pcts
+}
+
 impl ChartRenderer for MarimekkoChart {
     @noinline
     fn render_svg_html(self) -> str {
@@ -81,6 +127,7 @@ impl ChartRenderer for MarimekkoChart {
         push_chart_html_esc(mut out, self.base.title)
         out.push("\">")
 
+        let col_pcts: Vec<u64> = largest_remainder_pcts(col_tots.clone())
         let cur_x: i64 = pad_l * 100i64
         let ci: u64 = 0u64
         while ci < cn {
@@ -90,7 +137,15 @@ impl ChartRenderer for MarimekkoChart {
             } else {
                 (plot_w * 100i64) / cn.to_i64()
             }
-            let col_pct: u64 = if grand > 0u64 { (ct * 100u64) / grand } else { 0u64 }
+            let col_pct: u64 = col_pcts[ci]
+
+            let seg_vals: Vec<u64> = Vec.new()
+            let sv: u64 = 0u64
+            while sv < self.columns[ci].segments.len() {
+                seg_vals.push(self.columns[ci].segments[sv].value)
+                sv = sv + 1u64
+            }
+            let seg_pcts: Vec<u64> = largest_remainder_pcts(seg_vals)
 
             let cur_y: i64 = pad_t * 100i64
             let sn: u64 = self.columns[ci].segments.len()
@@ -104,7 +159,7 @@ impl ChartRenderer for MarimekkoChart {
                 } else {
                     0i64
                 }
-                let seg_pct: u64 = if ct > 0u64 { (seg.value * 100u64) / ct } else { 0u64 }
+                let seg_pct: u64 = seg_pcts[si]
 
                 if cw_x100 > 0i64 && sh_x100 > 0i64 {
                     out.push("<rect class=\"fc-tile\" x=\"")
@@ -179,27 +234,25 @@ impl ChartRenderer for MarimekkoChart {
         push_chart_tui_header(mut out, self.base)
         let cn: u64 = self.columns.len()
         if cn == 0u64 { out.push("  (no data)\n"); return out }
-        let grand: u64 = 0u64
+        let col_tots: Vec<u64> = Vec.new()
         let c0: u64 = 0u64
         while c0 < cn {
+            let ct: u64 = 0u64
             let s0: u64 = 0u64
             while s0 < self.columns[c0].segments.len() {
-                grand = grand + self.columns[c0].segments[s0].value
+                ct = ct + self.columns[c0].segments[s0].value
                 s0 = s0 + 1u64
             }
+            col_tots.push(ct)
             c0 = c0 + 1u64
         }
-        let safe_g: u64 = if grand > 0u64 { grand } else { 1u64 }
+        let col_pcts: Vec<u64> = largest_remainder_pcts(col_tots.clone())
         let ci: u64 = 0u64
         while ci < cn {
-            let ct: u64 = 0u64
-            let s: u64 = 0u64
-            while s < self.columns[ci].segments.len() { ct = ct + self.columns[ci].segments[s].value; s = s + 1u64 }
-            let pct: u64 = (ct * 100u64) / safe_g
             out.push("  ")
             out.push(self.columns[ci].label)
-            out.push(" ("); out.push_u64(pct); out.push("%)  ")
-            out.push_u64(ct)
+            out.push(" ("); out.push_u64(col_pcts[ci]); out.push("%)  ")
+            out.push_u64(col_tots[ci])
             if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
             out.push("\n")
             ci = ci + 1u64

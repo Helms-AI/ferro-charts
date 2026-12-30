@@ -424,6 +424,32 @@ priv fn cg_marimekko() -> MarimekkoChart {
 }
 
 @noinline
+priv fn cg_slope() -> SlopeChart {
+    let base: ChartBase = ChartBase.new("gal-slope", "Release Metric Shift")
+        .with_subtitle("Compiler & UI latency from v0.1 to v0.4 (us)")
+        .with_dimensions(480u32, 220u32)
+    let sl: SlopeChart = SlopeChart.new(base, "v0.1", "v0.4", "us")
+    sl.series.push(SlopeSeries { label: "Parse", before: 42i64, after: 18i64, tone: ChartTone.Info })
+    sl.series.push(SlopeSeries { label: "Check", before: 68i64, after: 26i64, tone: ChartTone.Accent })
+    sl.series.push(SlopeSeries { label: "Layout", before: 54i64, after: 14i64, tone: ChartTone.Success })
+    sl.series.push(SlopeSeries { label: "Emit", before: 35i64, after: 22i64, tone: ChartTone.Warning })
+    sl
+}
+
+@noinline
+priv fn cg_dumbbell() -> DumbbellChart {
+    let base: ChartBase = ChartBase.new("gal-dumbbell", "Ferro vs Baseline Footprint")
+        .with_subtitle("Concrete reductions across desktop runtime metrics")
+        .with_dimensions(520u32, 220u32)
+    let db: DumbbellChart = DumbbellChart.new(base, "Baseline", "Ferro")
+    db.rows.push(DumbbellRow { label: "Binary Size", start_val: 4200i64, end_val: 248i64, unit: "KB", tone: ChartTone.Success })
+    db.rows.push(DumbbellRow { label: "Cold Start", start_val: 1850i64, end_val: 110i64, unit: "ms", tone: ChartTone.Info })
+    db.rows.push(DumbbellRow { label: "Idle RSS", start_val: 320i64, end_val: 18i64, unit: "MB", tone: ChartTone.Accent })
+    db.rows.push(DumbbellRow { label: "Frame Render", start_val: 900i64, end_val: 62i64, unit: "us", tone: ChartTone.Warning })
+    db
+}
+
+@noinline
 priv fn cg_build_csv() -> str {
     let hdrs: Vec<str> = Vec.new()
     hdrs.push("Chart"); hdrs.push("Series"); hdrs.push("Value"); hdrs.push("Unit")
@@ -472,6 +498,8 @@ priv fn cg_build_inner_sections() -> str {
     out.push(cg_parallel_coords().render_svg_html())
     out.push(cg_stream_graph().render_svg_html())
     out.push(cg_marimekko().render_svg_html())
+    out.push(cg_slope().render_svg_html())
+    out.push(cg_dumbbell().render_svg_html())
     out.push(cg_timeline().render_svg_html())
     out.push("</section>\n")
     out
@@ -506,7 +534,7 @@ priv fn cg_build_html(theme_id: str) -> str {
     out.push(".gal-full{grid-column:1 / -1}\n")
     out.push(emit_charts_css())
     out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
-    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 25 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 27 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
     out.push(cg_build_inner_sections())
     out.push("</main>\n</body>\n</html>\n")
     out
@@ -567,6 +595,10 @@ priv fn cg_build_tui() -> str {
     out.push(cg_stream_graph().render_tui_ansi())
     out.push("\n")
     out.push(cg_marimekko().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_slope().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_dumbbell().render_tui_ansi())
     out
 }
 
@@ -624,6 +656,10 @@ priv fn cg_build_ir() -> str {
     out.push(cg_stream_graph().render_ir_json())
     out.push(",")
     out.push(cg_marimekko().render_ir_json())
+    out.push(",")
+    out.push(cg_slope().render_ir_json())
+    out.push(",")
+    out.push(cg_dumbbell().render_ir_json())
     out.push("]}\n")
     out
 }
@@ -667,6 +703,8 @@ priv fn cg_run_audit() -> u8 {
     let pc: ParallelCoordsChart = cg_parallel_coords()
     let sg: StreamGraphChart = cg_stream_graph()
     let mk: MarimekkoChart = cg_marimekko()
+    let sl: SlopeChart = cg_slope()
+    let db: DumbbellChart = cg_dumbbell()
 
     viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
     viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
@@ -694,6 +732,8 @@ priv fn cg_run_audit() -> u8 {
     viols = viols + cg_check_one(pc.render_svg_html(), pc.render_tui_ansi(), pc.render_ir_json())
     viols = viols + cg_check_one(sg.render_svg_html(), sg.render_tui_ansi(), sg.render_ir_json())
     viols = viols + cg_check_one(mk.render_svg_html(), mk.render_tui_ansi(), mk.render_ir_json())
+    viols = viols + cg_check_one(sl.render_svg_html(), sl.render_tui_ansi(), sl.render_ir_json())
+    viols = viols + cg_check_one(db.render_svg_html(), db.render_tui_ansi(), db.render_ir_json())
 
     let html_dark: str = cg_build_html("ferro")
     let html_light: str = cg_build_html("ferro-light")
@@ -705,7 +745,7 @@ priv fn cg_run_audit() -> u8 {
     let ok: bool = viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"charts\":25,\"violations\":")
+    out.push(",\"charts\":27,\"violations\":")
     out.push_u64(viols)
     out.push("}\n")
     std.sys.Stdio.write_out(out)

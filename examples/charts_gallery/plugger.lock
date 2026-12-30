@@ -30,7 +30,9 @@
         "../../src/charts/stacked_bar_chart.ferro",
         "../../src/charts/parallel_coords_chart.ferro",
         "../../src/charts/stream_graph_chart.ferro",
-        "../../src/charts/marimekko_chart.ferro"
+        "../../src/charts/marimekko_chart.ferro",
+        "../../src/charts/slope_chart.ferro",
+        "../../src/charts/dumbbell_chart.ferro"
       ],
       "link_flags": []
     },
@@ -63,7 +65,9 @@
         "../../src/charts/stacked_bar_chart.ferro",
         "../../src/charts/parallel_coords_chart.ferro",
         "../../src/charts/stream_graph_chart.ferro",
-        "../../src/charts/marimekko_chart.ferro"
+        "../../src/charts/marimekko_chart.ferro",
+        "../../src/charts/slope_chart.ferro",
+        "../../src/charts/dumbbell_chart.ferro"
       ],
       "link_flags": []
     },
@@ -96,7 +100,9 @@
         "../../src/charts/stacked_bar_chart.ferro",
         "../../src/charts/parallel_coords_chart.ferro",
         "../../src/charts/stream_graph_chart.ferro",
-        "../../src/charts/marimekko_chart.ferro"
+        "../../src/charts/marimekko_chart.ferro",
+        "../../src/charts/slope_chart.ferro",
+        "../../src/charts/dumbbell_chart.ferro"
       ],
       "link_flags": []
     },
@@ -129,7 +135,9 @@
         "../../src/charts/stacked_bar_chart.ferro",
         "../../src/charts/parallel_coords_chart.ferro",
         "../../src/charts/stream_graph_chart.ferro",
-        "../../src/charts/marimekko_chart.ferro"
+        "../../src/charts/marimekko_chart.ferro",
+        "../../src/charts/slope_chart.ferro",
+        "../../src/charts/dumbbell_chart.ferro"
       ],
       "link_flags": []
     }
