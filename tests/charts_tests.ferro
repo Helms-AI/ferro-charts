@@ -1816,6 +1816,9 @@ test "ch_38_bubble_chart_3var_and_xss" {
     assert svg.contains("Throughput (k/s)")
     assert svg.contains("edge-us1")
     assert svg.contains("data-tip=")
+    // Domain padding keeps bubbles strictly clear of raw min/max axis lines
+    assert !svg.contains("cx=\"52\"")
+    assert !svg.contains("cy=\"186\"")
     assert !svg.contains("<script")
 
     let tui: str = render_chart_tui_ansi(bb)

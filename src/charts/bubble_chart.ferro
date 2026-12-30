@@ -57,6 +57,14 @@ impl ChartRenderer for BubbleChart {
         }
         if xmin == xmax { xmin = xmin - 10i64; xmax = xmax + 10i64 }
         if ymin == ymax { ymin = ymin - 10i64; ymax = ymax + 10i64 }
+        let xpad: i64 = (xmax - xmin + 3i64) / 4i64
+        let ypad: i64 = (ymax - ymin + 2i64) / 3i64
+        if xpad < 2i64 { xpad = 2i64 }
+        if ypad < 2i64 { ypad = 2i64 }
+        xmin = xmin - xpad
+        xmax = xmax + xpad
+        ymin = ymin - ypad
+        ymax = ymax + ypad
         let xspan: i64 = xmax - xmin
         let yspan: i64 = ymax - ymin
 
@@ -126,13 +134,19 @@ impl ChartRenderer for BubbleChart {
             out.push("</text>")
         }
 
-        // Translucent 3-variable bubbles (r = 6..22px proportional to size)
+        // Translucent 3-variable bubbles (r = 6..22px proportional to size, clamped inside plot frame)
         let bi: u64 = 0u64
         while bi < n {
             let b: BubbleDatum = self.bubbles[bi]
-            let cx: i64 = pad_l * 100i64 + ((b.x - xmin) * plot_w * 100i64) / xspan
-            let cy: i64 = (pad_t + plot_h) * 100i64 - ((b.y - ymin) * plot_h * 100i64) / yspan
             let r_x100: i64 = 600i64 + ((b.size * 1600u64) / smax).to_i64()
+            let raw_cx: i64 = pad_l * 100i64 + ((b.x - xmin) * plot_w * 100i64) / xspan
+            let raw_cy: i64 = (pad_t + plot_h) * 100i64 - ((b.y - ymin) * plot_h * 100i64) / yspan
+            let min_cx: i64 = pad_l * 100i64 + r_x100 + 200i64
+            let max_cx: i64 = (pad_l + plot_w) * 100i64 - r_x100 - 200i64
+            let min_cy: i64 = pad_t * 100i64 + r_x100 + 200i64
+            let max_cy: i64 = (pad_t + plot_h) * 100i64 - r_x100 - 200i64
+            let cx: i64 = if raw_cx < min_cx { min_cx } else if raw_cx > max_cx { max_cx } else { raw_cx }
+            let cy: i64 = if raw_cy < min_cy { min_cy } else if raw_cy > max_cy { max_cy } else { raw_cy }
             let col: str = chart_tone_css_var(b.tone)
 
             out.push("<circle class=\"fc-pt\" cx=\""); push_chart_x100(mut out, cx)
