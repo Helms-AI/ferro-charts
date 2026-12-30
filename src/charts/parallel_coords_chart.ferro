@@ -1,0 +1,240 @@
+// Ferro Charts — Multi-Axis Parallel Coordinates Chart (SVG + TUI ANSI + IR JSON).
+// Normalized vertical axes with translucent multi-series polylines and vertex tooltips.
+namespace charts;
+
+pub struct ParallelAxis {
+    pub label: str,
+    pub min_val: i64,
+    pub max_val: i64,
+    pub unit: str,
+}
+
+pub struct ParallelSeries {
+    pub name: str,
+    pub tone: ChartTone,
+    pub values: Vec<i64>,
+}
+
+pub fn ParallelSeries.new(name: str, tone: ChartTone) -> ParallelSeries {
+    ParallelSeries {
+        name: name,
+        tone: tone,
+        values: Vec.new(),
+    }
+}
+
+pub struct ParallelCoordsChart {
+    pub base: ChartBase,
+    pub axes: Vec<ParallelAxis>,
+    pub series: Vec<ParallelSeries>,
+}
+
+pub fn ParallelCoordsChart.new(base: ChartBase) -> ParallelCoordsChart {
+    ParallelCoordsChart {
+        base: base,
+        axes: Vec.new(),
+        series: Vec.new(),
+    }
+}
+
+priv fn pc_norm_y_x100(val: i64, min_v: i64, max_v: i64, pad_t: i64, plot_h: i64) -> i64 {
+    let span: i64 = max_v - min_v
+    if span <= 0i64 { return (pad_t + plot_h / 2i64) * 100i64 }
+    let cl: i64 = if val < min_v { min_v } else if val > max_v { max_v } else { val }
+    (pad_t + plot_h) * 100i64 - ((cl - min_v) * plot_h * 100i64) / span
+}
+
+impl ChartRenderer for ParallelCoordsChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-parallel")
+
+        let an: u64 = self.axes.len()
+        let sn: u64 = self.series.len()
+        if an < 2u64 || sn == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_x: i64 = 44i64
+        let pad_t: i64 = 30i64
+        let pad_b: i64 = 24i64
+        let plot_w: i64 = w - pad_x * 2i64
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 40i64 { plot_w = 40i64 }
+        if plot_h < 32i64 { plot_h = 32i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Vertical normalized axes + header/min/max labels
+        let ai: u64 = 0u64
+        while ai < an {
+            let ax: ParallelAxis = self.axes[ai]
+            let ax_x: i64 = pad_x * 100i64 + (ai.to_i64() * plot_w * 100i64) / (an - 1u64).to_i64()
+            out.push("<line class=\"fc-axis\" x1=\"")
+            push_chart_x100(mut out, ax_x)
+            out.push("\" y1=\""); push_chart_i64(mut out, pad_t)
+            out.push("\" x2=\""); push_chart_x100(mut out, ax_x)
+            out.push("\" y2=\""); push_chart_i64(mut out, pad_t + plot_h)
+            out.push("\" /><text class=\"fc-val-lbl\" x=\"")
+            push_chart_x100(mut out, ax_x)
+            out.push("\" y=\"13\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, ax.label)
+            out.push("</text><text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, ax_x)
+            out.push("\" y=\"25\" text-anchor=\"middle\">")
+            push_chart_i64(mut out, ax.max_val)
+            if ax.unit.len() > 0u64 { push_chart_html_esc(mut out, ax.unit) }
+            out.push("</text><text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, ax_x)
+            out.push("\" y=\""); push_chart_i64(mut out, h - 6i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_i64(mut out, ax.min_val)
+            out.push("</text>")
+            ai = ai + 1u64
+        }
+
+        // Translucent multi-axis polylines + vertex tooltips
+        let si: u64 = 0u64
+        while si < sn {
+            let col: str = chart_tone_css_var(self.series[si].tone)
+            let vn: u64 = self.series[si].values.len()
+            let lim: u64 = if vn < an { vn } else { an }
+            if lim >= 2u64 {
+                out.push("<polyline fill=\"none\" stroke=\"")
+                out.push(col)
+                out.push("\" stroke-width=\"2.25\" stroke-opacity=\"0.82\" stroke-linejoin=\"round\" stroke-linecap=\"round\" points=\"")
+                let k: u64 = 0u64
+                while k < lim {
+                    let ax: ParallelAxis = self.axes[k]
+                    let px: i64 = pad_x * 100i64 + (k.to_i64() * plot_w * 100i64) / (an - 1u64).to_i64()
+                    let py: i64 = pc_norm_y_x100(self.series[si].values[k], ax.min_val, ax.max_val, pad_t, plot_h)
+                    if k > 0u64 { out.push_byte(32u8) }
+                    push_chart_x100(mut out, px); out.push_byte(44u8); push_chart_x100(mut out, py)
+                    k = k + 1u64
+                }
+                out.push("\" />")
+            }
+
+            let d: u64 = 0u64
+            while d < lim {
+                let ax: ParallelAxis = self.axes[d]
+                let v: i64 = self.series[si].values[d]
+                let px: i64 = pad_x * 100i64 + (d.to_i64() * plot_w * 100i64) / (an - 1u64).to_i64()
+                let py: i64 = pc_norm_y_x100(v, ax.min_val, ax.max_val, pad_t, plot_h)
+                out.push("<circle class=\"fc-pt\" cx=\"")
+                push_chart_x100(mut out, px)
+                out.push("\" cy=\"")
+                push_chart_x100(mut out, py)
+                out.push("\" r=\"3.5\" fill=\"")
+                out.push(col)
+                out.push("\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.2\" data-tip=\"")
+                push_chart_html_esc(mut out, self.series[si].name)
+                out.push(" · "); push_chart_html_esc(mut out, ax.label)
+                out.push(": "); push_chart_i64(mut out, v)
+                if ax.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, ax.unit) }
+                out.push("\"><title>")
+                push_chart_html_esc(mut out, self.series[si].name)
+                out.push(" "); push_chart_html_esc(mut out, ax.label)
+                out.push(": "); push_chart_i64(mut out, v)
+                out.push("</title></circle>")
+                d = d + 1u64
+            }
+            si = si + 1u64
+        }
+
+        out.push("</svg>")
+
+        if self.base.show_legend {
+            out.push("<div class=\"fc-legend\">")
+            let li: u64 = 0u64
+            while li < sn {
+                out.push("<span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:")
+                out.push(chart_tone_css_var(self.series[li].tone))
+                out.push("\"></span>")
+                push_chart_html_esc(mut out, self.series[li].name)
+                out.push("</span>")
+                li = li + 1u64
+            }
+            out.push("</div>")
+        }
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let an: u64 = self.axes.len()
+        let sn: u64 = self.series.len()
+        if an < 2u64 || sn == 0u64 { out.push("  (no data)\n"); return out }
+        let si: u64 = 0u64
+        while si < sn {
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(self.series[si].tone))
+            out.push(self.series[si].name)
+            out.push(chart_ansi_reset())
+            out.push("  ")
+            let k: u64 = 0u64
+            while k < an && k < self.series[si].values.len() {
+                if k > 0u64 { out.push(" · ") }
+                out.push(self.axes[k].label)
+                out.push("=")
+                push_chart_i64(mut out, self.series[si].values[k])
+                if self.axes[k].unit.len() > 0u64 { out.push(self.axes[k].unit) }
+                k = k + 1u64
+            }
+            out.push("\n")
+            si = si + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "parallel_coords_chart")
+        out.push(",\"axes\":[")
+        let ai: u64 = 0u64
+        while ai < self.axes.len() {
+            let ax: ParallelAxis = self.axes[ai]
+            if ai > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, ax.label)
+            out.push("\",\"min_val\":"); push_chart_i64(mut out, ax.min_val)
+            out.push(",\"max_val\":"); push_chart_i64(mut out, ax.max_val)
+            out.push(",\"unit\":\""); push_chart_json_esc(mut out, ax.unit)
+            out.push("\"}")
+            ai = ai + 1u64
+        }
+        out.push("],\"series\":[")
+        let si: u64 = 0u64
+        while si < self.series.len() {
+            if si > 0u64 { out.push_byte(44u8) }
+            out.push("{\"name\":\""); push_chart_json_esc(mut out, self.series[si].name)
+            out.push("\",\"tone\":\""); out.push(chart_tone_name(self.series[si].tone))
+            out.push("\",\"values\":[")
+            let vi: u64 = 0u64
+            while vi < self.series[si].values.len() {
+                if vi > 0u64 { out.push_byte(44u8) }
+                push_chart_i64(mut out, self.series[si].values[vi])
+                vi = vi + 1u64
+            }
+            out.push("]}")
+            si = si + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

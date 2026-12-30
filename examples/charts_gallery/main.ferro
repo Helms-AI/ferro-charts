@@ -346,6 +346,45 @@ priv fn cg_chord() -> ChordChart {
 }
 
 @noinline
+priv fn cg_stacked_bar() -> StackedBarChart {
+    let base: ChartBase = ChartBase.new("gal-stacked", "Runtime Memory Mix (100%)")
+        .with_subtitle("Normalized subsystem share per release with feed hooks")
+        .with_dimensions(520u32, 220u32)
+    let sb: StackedBarChart = StackedBarChart.new(base, "MB", true)
+    sb.categories.push("v0.1"); sb.categories.push("v0.2"); sb.categories.push("v0.3"); sb.categories.push("v0.4")
+    let s1: StackedSeries = StackedSeries.new("AST", ChartTone.Info)
+    s1.values.push(40u64); s1.values.push(35u64); s1.values.push(30u64); s1.values.push(28u64)
+    let s2: StackedSeries = StackedSeries.new("IR", ChartTone.Accent)
+    s2.values.push(35u64); s2.values.push(40u64); s2.values.push(42u64); s2.values.push(44u64)
+    let s3: StackedSeries = StackedSeries.new("Cache", ChartTone.Success)
+    s3.values.push(25u64); s3.values.push(25u64); s3.values.push(28u64); s3.values.push(28u64)
+    sb.series.push(s1); sb.series.push(s2); sb.series.push(s3)
+    sb
+}
+
+@noinline
+priv fn cg_parallel_coords() -> ParallelCoordsChart {
+    let base: ChartBase = ChartBase.new("gal-parallel", "Systems Toolchain Comparison")
+        .with_subtitle("Ferro vs Rust, Go & Swift across 4 normalized axes")
+        .with_dimensions(520u32, 220u32)
+    let pc: ParallelCoordsChart = ParallelCoordsChart.new(base)
+    pc.axes.push(ParallelAxis { label: "Build", min_val: 0i64, max_val: 5000i64, unit: "ms" })
+    pc.axes.push(ParallelAxis { label: "Binary", min_val: 0i64, max_val: 4000i64, unit: "KB" })
+    pc.axes.push(ParallelAxis { label: "Render", min_val: 0i64, max_val: 500i64, unit: "us" })
+    pc.axes.push(ParallelAxis { label: "Memory", min_val: 0i64, max_val: 200i64, unit: "MB" })
+    let s1: ParallelSeries = ParallelSeries.new("Ferro", ChartTone.Accent)
+    s1.values.push(650i64); s1.values.push(228i64); s1.values.push(38i64); s1.values.push(18i64)
+    let s2: ParallelSeries = ParallelSeries.new("Rust", ChartTone.Warning)
+    s2.values.push(4200i64); s2.values.push(1850i64); s2.values.push(62i64); s2.values.push(45i64)
+    let s3: ParallelSeries = ParallelSeries.new("Go", ChartTone.Info)
+    s3.values.push(1400i64); s3.values.push(3400i64); s3.values.push(140i64); s3.values.push(88i64)
+    let s4: ParallelSeries = ParallelSeries.new("Swift", ChartTone.Success)
+    s4.values.push(3800i64); s4.values.push(2600i64); s4.values.push(95i64); s4.values.push(110i64)
+    pc.series.push(s1); pc.series.push(s2); pc.series.push(s3); pc.series.push(s4)
+    pc
+}
+
+@noinline
 priv fn cg_build_csv() -> str {
     let hdrs: Vec<str> = Vec.new()
     hdrs.push("Chart"); hdrs.push("Series"); hdrs.push("Value"); hdrs.push("Unit")
@@ -390,6 +429,8 @@ priv fn cg_build_inner_sections() -> str {
     out.push(cg_area_range().render_svg_html())
     out.push(cg_histogram().render_svg_html())
     out.push(cg_chord().render_svg_html())
+    out.push(cg_stacked_bar().render_svg_html())
+    out.push(cg_parallel_coords().render_svg_html())
     out.push(cg_timeline().render_svg_html())
     out.push("</section>\n")
     out
@@ -424,7 +465,7 @@ priv fn cg_build_html(theme_id: str) -> str {
     out.push(".gal-full{grid-column:1 / -1}\n")
     out.push(emit_charts_css())
     out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
-    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 21 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 23 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
     out.push(cg_build_inner_sections())
     out.push("</main>\n</body>\n</html>\n")
     out
@@ -477,6 +518,10 @@ priv fn cg_build_tui() -> str {
     out.push(cg_histogram().render_tui_ansi())
     out.push("\n")
     out.push(cg_chord().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_stacked_bar().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_parallel_coords().render_tui_ansi())
     out
 }
 
@@ -526,6 +571,10 @@ priv fn cg_build_ir() -> str {
     out.push(cg_histogram().render_ir_json())
     out.push(",")
     out.push(cg_chord().render_ir_json())
+    out.push(",")
+    out.push(cg_stacked_bar().render_ir_json())
+    out.push(",")
+    out.push(cg_parallel_coords().render_ir_json())
     out.push("]}\n")
     out
 }
@@ -565,6 +614,8 @@ priv fn cg_run_audit() -> u8 {
     let pa: PolarAreaChart = cg_polar_area()
     let hg: HistogramChart = cg_histogram()
     let cd: ChordChart = cg_chord()
+    let st: StackedBarChart = cg_stacked_bar()
+    let pc: ParallelCoordsChart = cg_parallel_coords()
 
     viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
     viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
@@ -588,6 +639,8 @@ priv fn cg_run_audit() -> u8 {
     viols = viols + cg_check_one(pa.render_svg_html(), pa.render_tui_ansi(), pa.render_ir_json())
     viols = viols + cg_check_one(hg.render_svg_html(), hg.render_tui_ansi(), hg.render_ir_json())
     viols = viols + cg_check_one(cd.render_svg_html(), cd.render_tui_ansi(), cd.render_ir_json())
+    viols = viols + cg_check_one(st.render_svg_html(), st.render_tui_ansi(), st.render_ir_json())
+    viols = viols + cg_check_one(pc.render_svg_html(), pc.render_tui_ansi(), pc.render_ir_json())
 
     let html_dark: str = cg_build_html("ferro")
     let html_light: str = cg_build_html("ferro-light")
@@ -599,7 +652,7 @@ priv fn cg_run_audit() -> u8 {
     let ok: bool = viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"charts\":21,\"violations\":")
+    out.push(",\"charts\":23,\"violations\":")
     out.push_u64(viols)
     out.push("}\n")
     std.sys.Stdio.write_out(out)

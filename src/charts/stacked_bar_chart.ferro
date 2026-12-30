@@ -1,0 +1,279 @@
+// Ferro Charts — 100%-Normalized & Absolute Multi-Series Stacked Column Chart.
+// Crisp legend, segment [data-tip] tooltips, reactive data-feed-out="chart.stack".
+namespace charts;
+
+pub struct StackedSeries {
+    pub name: str,
+    pub tone: ChartTone,
+    pub values: Vec<u64>,
+}
+
+pub fn StackedSeries.new(name: str, tone: ChartTone) -> StackedSeries {
+    StackedSeries {
+        name: name,
+        tone: tone,
+        values: Vec.new(),
+    }
+}
+
+pub struct StackedBarChart {
+    pub base: ChartBase,
+    pub categories: Vec<str>,
+    pub series: Vec<StackedSeries>,
+    pub unit: str,
+    pub normalized_pct: bool,
+}
+
+pub fn StackedBarChart.new(base: ChartBase, unit: str, normalized_pct: bool) -> StackedBarChart {
+    StackedBarChart {
+        base: base,
+        categories: Vec.new(),
+        series: Vec.new(),
+        unit: unit,
+        normalized_pct: normalized_pct,
+    }
+}
+
+impl ChartRenderer for StackedBarChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-stacked-bar")
+
+        let cn: u64 = self.categories.len()
+        let sn: u64 = self.series.len()
+        if cn == 0u64 || sn == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let max_tot: u64 = 1u64
+        let ci: u64 = 0u64
+        while ci < cn {
+            let col_sum: u64 = 0u64
+            let si: u64 = 0u64
+            while si < sn {
+                if ci < self.series[si].values.len() {
+                    col_sum = col_sum + self.series[si].values[ci]
+                }
+                si = si + 1u64
+            }
+            if col_sum > max_tot { max_tot = col_sum }
+            ci = ci + 1u64
+        }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_l: i64 = 48i64
+        let pad_r: i64 = 16i64
+        let pad_t: i64 = 16i64
+        let pad_b: i64 = 28i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 24i64 { plot_w = 24i64 }
+        if plot_h < 24i64 { plot_h = 24i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Y gridlines & ticks (0..4)
+        let ti: i64 = 0i64
+        while ti <= 4i64 {
+            let gy_x100: i64 = (pad_t + plot_h) * 100i64 - (ti * plot_h * 100i64) / 4i64
+            if self.base.show_grid {
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_i64(mut out, pad_l)
+                out.push("\" y1=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" x2=\"")
+                push_chart_i64(mut out, pad_l + plot_w)
+                out.push("\" y2=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" />")
+            }
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 8i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, gy_x100 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            if self.normalized_pct {
+                out.push_u64((ti * 25i64).to_u64())
+                out.push("%")
+            } else {
+                out.push_u64((ti.to_u64() * max_tot) / 4u64)
+            }
+            out.push("</text>")
+            ti = ti + 1i64
+        }
+
+        // Stacked columns + X labels
+        let col_w_x100: i64 = (plot_w * 100i64) / cn.to_i64()
+        let bar_w_x100: i64 = (col_w_x100 * 56i64) / 100i64
+        let c: u64 = 0u64
+        while c < cn {
+            let col_sum: u64 = 0u64
+            let s0: u64 = 0u64
+            while s0 < sn {
+                if c < self.series[s0].values.len() { col_sum = col_sum + self.series[s0].values[c] }
+                s0 = s0 + 1u64
+            }
+            let denom: u64 = if self.normalized_pct {
+                if col_sum > 0u64 { col_sum } else { 1u64 }
+            } else {
+                max_tot
+            }
+            let bx_x100: i64 = pad_l * 100i64 + c.to_i64() * col_w_x100 + (col_w_x100 - bar_w_x100) / 2i64
+            let acc_v: u64 = 0u64
+
+            let si: u64 = 0u64
+            while si < sn {
+                let v: u64 = if c < self.series[si].values.len() { self.series[si].values[c] } else { 0u64 }
+                if v > 0u64 {
+                    let y_bot: i64 = (pad_t + plot_h) * 100i64 - ((acc_v * plot_h.to_u64() * 100u64) / denom).to_i64()
+                    acc_v = acc_v + v
+                    let y_top: i64 = (pad_t + plot_h) * 100i64 - ((acc_v * plot_h.to_u64() * 100u64) / denom).to_i64()
+                    let bh: i64 = if y_bot - y_top < 150i64 { 150i64 } else { y_bot - y_top }
+                    let pct: u64 = if col_sum > 0u64 { (v * 100u64) / col_sum } else { 0u64 }
+
+                    out.push("<rect class=\"fc-bar\" x=\"")
+                    push_chart_x100(mut out, bx_x100)
+                    out.push("\" y=\"")
+                    push_chart_x100(mut out, y_top)
+                    out.push("\" width=\"")
+                    push_chart_x100(mut out, bar_w_x100)
+                    out.push("\" height=\"")
+                    push_chart_x100(mut out, bh)
+                    out.push("\" fill=\"")
+                    out.push(chart_tone_css_var(self.series[si].tone))
+                    out.push("\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1\" data-feed-out=\"chart.stack\" data-feed-value=\"")
+                    push_chart_html_esc(mut out, self.categories[c])
+                    out.push(":"); push_chart_html_esc(mut out, self.series[si].name)
+                    out.push(":"); out.push_u64(v)
+                    out.push("\" data-tip=\"")
+                    push_chart_html_esc(mut out, self.categories[c])
+                    out.push(" · "); push_chart_html_esc(mut out, self.series[si].name)
+                    out.push(": "); out.push_u64(v)
+                    if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+                    out.push(" ("); out.push_u64(pct); out.push("%)\"><title>")
+                    push_chart_html_esc(mut out, self.series[si].name)
+                    out.push(": "); out.push_u64(v)
+                    out.push("</title></rect>")
+                }
+                si = si + 1u64
+            }
+
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, bx_x100 + bar_w_x100 / 2i64)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, h - 8i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.categories[c])
+            out.push("</text>")
+            c = c + 1u64
+        }
+
+        out.push("<line class=\"fc-axis\" x1=\"")
+        push_chart_i64(mut out, pad_l)
+        out.push("\" y1=\""); push_chart_i64(mut out, pad_t + plot_h)
+        out.push("\" x2=\""); push_chart_i64(mut out, pad_l + plot_w)
+        out.push("\" y2=\""); push_chart_i64(mut out, pad_t + plot_h)
+        out.push("\" /></svg>")
+
+        if self.base.show_legend {
+            out.push("<div class=\"fc-legend\">")
+            let li: u64 = 0u64
+            while li < sn {
+                out.push("<span class=\"fc-leg-item\" data-feed-out=\"chart.stack\" data-feed-value=\"")
+                push_chart_html_esc(mut out, self.series[li].name)
+                out.push("\"><span class=\"fc-leg-dot\" style=\"background:")
+                out.push(chart_tone_css_var(self.series[li].tone))
+                out.push("\"></span>")
+                push_chart_html_esc(mut out, self.series[li].name)
+                out.push("</span>")
+                li = li + 1u64
+            }
+            out.push("</div>")
+        }
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let cn: u64 = self.categories.len()
+        let sn: u64 = self.series.len()
+        if cn == 0u64 || sn == 0u64 { out.push("  (no data)\n"); return out }
+        let c: u64 = 0u64
+        while c < cn {
+            let tot: u64 = 0u64
+            let s0: u64 = 0u64
+            while s0 < sn {
+                if c < self.series[s0].values.len() { tot = tot + self.series[s0].values[c] }
+                s0 = s0 + 1u64
+            }
+            let safe_tot: u64 = if tot > 0u64 { tot } else { 1u64 }
+            out.push("  ")
+            out.push(self.categories[c])
+            out.push("  [")
+            let si: u64 = 0u64
+            while si < sn {
+                let v: u64 = if c < self.series[si].values.len() { self.series[si].values[c] } else { 0u64 }
+                let blocks: u64 = (v * 20u64) / safe_tot
+                out.push(chart_tone_ansi_fg(self.series[si].tone))
+                let k: u64 = 0u64
+                while k < blocks { out.push("█"); k = k + 1u64 }
+                out.push(chart_ansi_reset())
+                si = si + 1u64
+            }
+            out.push("] ")
+            out.push_u64(tot)
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push("\n")
+            c = c + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "stacked_bar_chart")
+        out.push(",\"normalized_pct\":")
+        out.push(if self.normalized_pct { "true" } else { "false" })
+        out.push(",\"unit\":\""); push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"categories\":[")
+        let ci: u64 = 0u64
+        while ci < self.categories.len() {
+            if ci > 0u64 { out.push_byte(44u8) }
+            out.push_byte(34u8); push_chart_json_esc(mut out, self.categories[ci]); out.push_byte(34u8)
+            ci = ci + 1u64
+        }
+        out.push("],\"series\":[")
+        let si: u64 = 0u64
+        while si < self.series.len() {
+            if si > 0u64 { out.push_byte(44u8) }
+            out.push("{\"name\":\""); push_chart_json_esc(mut out, self.series[si].name)
+            out.push("\",\"tone\":\""); out.push(chart_tone_name(self.series[si].tone))
+            out.push("\",\"values\":[")
+            let vi: u64 = 0u64
+            while vi < self.series[si].values.len() {
+                if vi > 0u64 { out.push_byte(44u8) }
+                out.push_u64(self.series[si].values[vi])
+                vi = vi + 1u64
+            }
+            out.push("]}")
+            si = si + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

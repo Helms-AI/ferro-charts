@@ -26,7 +26,9 @@
         "../../src/charts/polar_area_chart.ferro",
         "../../src/charts/export.ferro",
         "../../src/charts/histogram_chart.ferro",
-        "../../src/charts/chord_chart.ferro"
+        "../../src/charts/chord_chart.ferro",
+        "../../src/charts/stacked_bar_chart.ferro",
+        "../../src/charts/parallel_coords_chart.ferro"
       ],
       "link_flags": []
     },
@@ -55,7 +57,9 @@
         "../../src/charts/polar_area_chart.ferro",
         "../../src/charts/export.ferro",
         "../../src/charts/histogram_chart.ferro",
-        "../../src/charts/chord_chart.ferro"
+        "../../src/charts/chord_chart.ferro",
+        "../../src/charts/stacked_bar_chart.ferro",
+        "../../src/charts/parallel_coords_chart.ferro"
       ],
       "link_flags": []
     },
@@ -84,7 +88,9 @@
         "../../src/charts/polar_area_chart.ferro",
         "../../src/charts/export.ferro",
         "../../src/charts/histogram_chart.ferro",
-        "../../src/charts/chord_chart.ferro"
+        "../../src/charts/chord_chart.ferro",
+        "../../src/charts/stacked_bar_chart.ferro",
+        "../../src/charts/parallel_coords_chart.ferro"
       ],
       "link_flags": []
     },
@@ -113,7 +119,9 @@
         "../../src/charts/polar_area_chart.ferro",
         "../../src/charts/export.ferro",
         "../../src/charts/histogram_chart.ferro",
-        "../../src/charts/chord_chart.ferro"
+        "../../src/charts/chord_chart.ferro",
+        "../../src/charts/stacked_bar_chart.ferro",
+        "../../src/charts/parallel_coords_chart.ferro"
       ],
       "link_flags": []
     }

@@ -323,6 +323,43 @@ priv fn make_sample_chord() -> ChordChart {
     cd
 }
 
+priv fn make_sample_stacked_bar(norm: bool) -> StackedBarChart {
+    let base: ChartBase = ChartBase.new("sb-mix", "Runtime Memory Mix")
+        .with_subtitle("Normalized subsystem share per release")
+        .with_dimensions(520u32, 220u32)
+    let sb: StackedBarChart = StackedBarChart.new(base, "MB", norm)
+    sb.categories.push("v0.1"); sb.categories.push("v0.2"); sb.categories.push("v0.3"); sb.categories.push("v0.4")
+    let s1: StackedSeries = StackedSeries.new("AST", ChartTone.Info)
+    s1.values.push(40u64); s1.values.push(35u64); s1.values.push(30u64); s1.values.push(28u64)
+    let s2: StackedSeries = StackedSeries.new("IR", ChartTone.Accent)
+    s2.values.push(35u64); s2.values.push(40u64); s2.values.push(42u64); s2.values.push(44u64)
+    let s3: StackedSeries = StackedSeries.new("Cache", ChartTone.Success)
+    s3.values.push(25u64); s3.values.push(25u64); s3.values.push(28u64); s3.values.push(28u64)
+    sb.series.push(s1); sb.series.push(s2); sb.series.push(s3)
+    sb
+}
+
+priv fn make_sample_parallel_coords() -> ParallelCoordsChart {
+    let base: ChartBase = ChartBase.new("pc-lang", "Systems Toolchain Comparison")
+        .with_subtitle("Normalized multi-axis profile across 4 metrics")
+        .with_dimensions(520u32, 220u32)
+    let pc: ParallelCoordsChart = ParallelCoordsChart.new(base)
+    pc.axes.push(ParallelAxis { label: "Build", min_val: 0i64, max_val: 5000i64, unit: "ms" })
+    pc.axes.push(ParallelAxis { label: "Binary", min_val: 0i64, max_val: 4000i64, unit: "KB" })
+    pc.axes.push(ParallelAxis { label: "Render", min_val: 0i64, max_val: 500i64, unit: "us" })
+    pc.axes.push(ParallelAxis { label: "Memory", min_val: 0i64, max_val: 200i64, unit: "MB" })
+    let s1: ParallelSeries = ParallelSeries.new("Ferro", ChartTone.Accent)
+    s1.values.push(650i64); s1.values.push(228i64); s1.values.push(38i64); s1.values.push(18i64)
+    let s2: ParallelSeries = ParallelSeries.new("Rust", ChartTone.Warning)
+    s2.values.push(4200i64); s2.values.push(1850i64); s2.values.push(62i64); s2.values.push(45i64)
+    let s3: ParallelSeries = ParallelSeries.new("Go", ChartTone.Info)
+    s3.values.push(1400i64); s3.values.push(3400i64); s3.values.push(140i64); s3.values.push(88i64)
+    let s4: ParallelSeries = ParallelSeries.new("Swift", ChartTone.Success)
+    s4.values.push(3800i64); s4.values.push(2600i64); s4.values.push(95i64); s4.values.push(110i64)
+    pc.series.push(s1); pc.series.push(s2); pc.series.push(s3); pc.series.push(s4)
+    pc
+}
+
 test "ch_01_base_css_and_escapers" {
     let css: str = emit_charts_css()
     assert css.contains("--ui-accent")
@@ -583,7 +620,7 @@ test "ch_08_heatmap_matrix_and_xss" {
     assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
 }
 
-test "ch_09_full_21_chart_dashboard_perf_gate" {
+test "ch_09_full_23_chart_dashboard_perf_gate" {
     let sp: Sparkline = make_sample_sparkline()
     let lc: LineChart = make_sample_line_chart()
     let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
@@ -605,6 +642,8 @@ test "ch_09_full_21_chart_dashboard_perf_gate" {
     let pa: PolarAreaChart = make_sample_polar_area()
     let hg: HistogramChart = make_sample_histogram()
     let cd: ChordChart = make_sample_chord()
+    let st: StackedBarChart = make_sample_stacked_bar(true)
+    let pc: ParallelCoordsChart = make_sample_parallel_coords()
 
     // Warmup
     let w: u64 = 0u64
@@ -630,6 +669,8 @@ test "ch_09_full_21_chart_dashboard_perf_gate" {
         let _19: str = pa.render_svg_html()
         let _20: str = hg.render_svg_html()
         let _21: str = cd.render_svg_html()
+        let _22: str = st.render_svg_html()
+        let _23: str = pc.render_svg_html()
         w = w + 1u64
     }
 
@@ -660,7 +701,9 @@ test "ch_09_full_21_chart_dashboard_perf_gate" {
             let a19: str = pa.render_svg_html()
             let a20: str = hg.render_svg_html()
             let a21: str = cd.render_svg_html()
-            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64 && a20.len() > 0u64 && a21.len() > 0u64
+            let a22: str = st.render_svg_html()
+            let a23: str = pc.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64 && a20.len() > 0u64 && a21.len() > 0u64 && a22.len() > 0u64 && a23.len() > 0u64
             k = k + 1u64
         }
         let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
@@ -670,8 +713,8 @@ test "ch_09_full_21_chart_dashboard_perf_gate" {
     sort_u64_ch(mut samples)
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
-    let gate_ns: u64 = if is_ci { 150000u64 } else { 60000u64 }
-    std.sys.Stdio.write_out("ch_09 21-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    let gate_ns: u64 = if is_ci { 175000u64 } else { 68000u64 }
+    std.sys.Stdio.write_out("ch_09 23-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
 
@@ -1175,4 +1218,79 @@ test "ch_25_chord_bezier_lut_feed_hooks_and_xss" {
 
     let cd_e: ChordChart = ChordChart.new(ChartBase.new("cd-e", "Empty"), "op")
     assert cd_e.render_svg_html().contains("No data")
+}
+
+test "ch_26_stacked_bar_normalized_absolute_feed_hooks_and_xss" {
+    let st_n: StackedBarChart = make_sample_stacked_bar(true)
+    let svg_n: str = render_chart_svg_html(st_n)
+    assert svg_n.contains("<svg")
+    assert svg_n.contains("<rect")
+    assert svg_n.contains("100%")
+    assert svg_n.contains("data-feed-out=\"chart.stack\"")
+    assert svg_n.contains("data-feed-value=")
+    assert svg_n.contains("data-tip=")
+    assert !svg_n.contains("<script")
+
+    let st_a: StackedBarChart = make_sample_stacked_bar(false)
+    let svg_a: str = render_chart_svg_html(st_a)
+    assert svg_a.contains("<rect")
+    assert !svg_a.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(st_n)
+    assert tui.contains("Runtime Memory Mix")
+    assert tui.contains("v0.1")
+
+    let ir: str = render_chart_ir_json(st_n)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"stacked_bar_chart\"")
+    assert ir.contains("\"normalized_pct\":true")
+
+    // Adversarial: XSS + zero totals + empty
+    let st_x: StackedBarChart = StackedBarChart.new(ChartBase.new("st-x", "<script>s</script>"), "MB", true)
+    st_x.categories.push("<img x>")
+    let sx: StackedSeries = StackedSeries.new("<b>A</b>", ChartTone.Muted)
+    sx.values.push(0u64)
+    st_x.series.push(sx)
+    let svg_x: str = st_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let st_e: StackedBarChart = StackedBarChart.new(ChartBase.new("st-e", "Empty"), "MB", false)
+    assert st_e.render_svg_html().contains("No data")
+}
+
+test "ch_27_parallel_coords_multi_axis_and_xss" {
+    let pc: ParallelCoordsChart = make_sample_parallel_coords()
+    let svg: str = render_chart_svg_html(pc)
+    assert svg.contains("<svg")
+    assert svg.contains("<polyline")
+    assert svg.contains("<circle")
+    assert svg.contains("Build")
+    assert svg.contains("Ferro")
+    assert svg.contains("Rust")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(pc)
+    assert tui.contains("Systems Toolchain Comparison")
+    assert tui.contains("Ferro")
+
+    let ir: str = render_chart_ir_json(pc)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"parallel_coords_chart\"")
+    assert ir.contains("\"label\":\"Build\"")
+
+    // Adversarial: XSS + equal min/max + empty
+    let pc_x: ParallelCoordsChart = ParallelCoordsChart.new(ChartBase.new("pc-x", "<script>p</script>"))
+    pc_x.axes.push(ParallelAxis { label: "<img a>", min_val: 10i64, max_val: 10i64, unit: "" })
+    pc_x.axes.push(ParallelAxis { label: "B", min_val: 0i64, max_val: 100i64, unit: "" })
+    let ps: ParallelSeries = ParallelSeries.new("<b>S</b>", ChartTone.Info)
+    ps.values.push(10i64); ps.values.push(50i64)
+    pc_x.series.push(ps)
+    let svg_x: str = pc_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let pc_e: ParallelCoordsChart = ParallelCoordsChart.new(ChartBase.new("pc-e", "Empty"))
+    assert pc_e.render_svg_html().contains("No data")
 }
