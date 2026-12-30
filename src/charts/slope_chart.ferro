@@ -1,0 +1,201 @@
+// Ferro Charts — 2-Column Before/After Slope Comparison Chart (SVG + TUI + IR JSON).
+namespace charts;
+
+pub struct SlopeSeries {
+    pub label: str,
+    pub before: i64,
+    pub after: i64,
+    pub tone: ChartTone,
+}
+
+pub struct SlopeChart {
+    pub base: ChartBase,
+    pub left_label: str,
+    pub right_label: str,
+    pub unit: str,
+    pub series: Vec<SlopeSeries>,
+}
+
+pub fn SlopeChart.new(base: ChartBase, left_label: str, right_label: str, unit: str) -> SlopeChart {
+    SlopeChart {
+        base: base,
+        left_label: left_label,
+        right_label: right_label,
+        unit: unit,
+        series: Vec.new(),
+    }
+}
+
+impl ChartRenderer for SlopeChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-slope")
+
+        let n: u64 = self.series.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let vmin: i64 = self.series[0u64].before
+        let vmax: i64 = vmin
+        let i: u64 = 0u64
+        while i < n {
+            let s: SlopeSeries = self.series[i]
+            if s.before < vmin { vmin = s.before }
+            if s.after < vmin { vmin = s.after }
+            if s.before > vmax { vmax = s.before }
+            if s.after > vmax { vmax = s.after }
+            i = i + 1u64
+        }
+        if vmin == vmax { vmin = vmin - 5i64; vmax = vmax + 5i64 }
+        let span: i64 = vmax - vmin
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 480i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let x_left: i64 = 128i64
+        let x_right: i64 = w - 128i64
+        if x_right < x_left + 80i64 { x_right = x_left + 80i64 }
+        let pad_t: i64 = 28i64
+        let pad_b: i64 = 18i64
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_h < 32i64 { plot_h = 32i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Left & Right vertical guide axes + column headers
+        out.push("<line class=\"fc-axis\" x1=\""); push_chart_i64(mut out, x_left)
+        out.push("\" y1=\""); push_chart_i64(mut out, pad_t)
+        out.push("\" x2=\""); push_chart_i64(mut out, x_left)
+        out.push("\" y2=\""); push_chart_i64(mut out, pad_t + plot_h)
+        out.push("\" /><line class=\"fc-axis\" x1=\""); push_chart_i64(mut out, x_right)
+        out.push("\" y1=\""); push_chart_i64(mut out, pad_t)
+        out.push("\" x2=\""); push_chart_i64(mut out, x_right)
+        out.push("\" y2=\""); push_chart_i64(mut out, pad_t + plot_h)
+        out.push("\" /><text class=\"fc-val-lbl\" x=\""); push_chart_i64(mut out, x_left)
+        out.push("\" y=\"16\" text-anchor=\"middle\">")
+        push_chart_html_esc(mut out, self.left_label)
+        out.push("</text><text class=\"fc-val-lbl\" x=\""); push_chart_i64(mut out, x_right)
+        out.push("\" y=\"16\" text-anchor=\"middle\">")
+        push_chart_html_esc(mut out, self.right_label)
+        out.push("</text>")
+
+        // Slope lines, endpoint dots, and left/right value labels
+        let si: u64 = 0u64
+        while si < n {
+            let s: SlopeSeries = self.series[si]
+            let col: str = chart_tone_css_var(s.tone)
+            let y0: i64 = (pad_t + plot_h) * 100i64 - ((s.before - vmin) * plot_h * 100i64) / span
+            let y1: i64 = (pad_t + plot_h) * 100i64 - ((s.after - vmin) * plot_h * 100i64) / span
+            let delta: i64 = s.after - s.before
+
+            out.push("<g class=\"fc-arc\" data-tip=\"")
+            push_chart_html_esc(mut out, s.label)
+            out.push(": "); push_chart_i64(mut out, s.before)
+            out.push(" -> "); push_chart_i64(mut out, s.after)
+            out.push(" (")
+            if delta > 0i64 { out.push_byte(43u8) }
+            push_chart_i64(mut out, delta)
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push(")\"><line x1=\""); push_chart_i64(mut out, x_left)
+            out.push("\" y1=\""); push_chart_x100(mut out, y0)
+            out.push("\" x2=\""); push_chart_i64(mut out, x_right)
+            out.push("\" y2=\""); push_chart_x100(mut out, y1)
+            out.push("\" stroke=\""); out.push(col)
+            out.push("\" stroke-width=\"2.25\" stroke-linecap=\"round\"><title>")
+            push_chart_html_esc(mut out, s.label)
+            out.push(": "); push_chart_i64(mut out, s.before)
+            out.push(" -> "); push_chart_i64(mut out, s.after)
+            out.push("</title></line><circle cx=\""); push_chart_i64(mut out, x_left)
+            out.push("\" cy=\""); push_chart_x100(mut out, y0)
+            out.push("\" r=\"4\" fill=\""); out.push(col)
+            out.push("\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.2\" /><circle cx=\"")
+            push_chart_i64(mut out, x_right)
+            out.push("\" cy=\""); push_chart_x100(mut out, y1)
+            out.push("\" r=\"4\" fill=\""); out.push(col)
+            out.push("\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.2\" /></g>")
+
+            // Left label & Right value+delta
+            out.push("<text class=\"fc-tick\" x=\""); push_chart_i64(mut out, x_left - 10i64)
+            out.push("\" y=\""); push_chart_x100(mut out, y0 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_html_esc(mut out, s.label)
+            out.push(" · "); push_chart_i64(mut out, s.before)
+            out.push("</text><text class=\"fc-val-lbl\" x=\""); push_chart_i64(mut out, x_right + 10i64)
+            out.push("\" y=\""); push_chart_x100(mut out, y1 + 350i64)
+            out.push("\" text-anchor=\"start\">")
+            push_chart_i64(mut out, s.after)
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push(" (")
+            if delta > 0i64 { out.push_byte(43u8) }
+            push_chart_i64(mut out, delta)
+            out.push(")</text>")
+
+            si = si + 1u64
+        }
+
+        out.push("</svg>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.series.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let i: u64 = 0u64
+        while i < n {
+            let s: SlopeSeries = self.series[i]
+            let delta: i64 = s.after - s.before
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(s.tone))
+            out.push(s.label)
+            out.push(chart_ansi_reset())
+            out.push("  ")
+            push_chart_i64(mut out, s.before)
+            out.push(" -> ")
+            push_chart_i64(mut out, s.after)
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push(" (")
+            if delta > 0i64 { out.push("+") }
+            push_chart_i64(mut out, delta)
+            out.push(")\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "slope_chart")
+        out.push(",\"left_label\":\""); push_chart_json_esc(mut out, self.left_label)
+        out.push("\",\"right_label\":\""); push_chart_json_esc(mut out, self.right_label)
+        out.push("\",\"unit\":\""); push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"series\":[")
+        let i: u64 = 0u64
+        while i < self.series.len() {
+            let s: SlopeSeries = self.series[i]
+            if i > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, s.label)
+            out.push("\",\"before\":"); push_chart_i64(mut out, s.before)
+            out.push(",\"after\":"); push_chart_i64(mut out, s.after)
+            out.push(",\"delta\":"); push_chart_i64(mut out, s.after - s.before)
+            out.push(",\"tone\":\""); out.push(chart_tone_name(s.tone))
+            out.push("\"}")
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

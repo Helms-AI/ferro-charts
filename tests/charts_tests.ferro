@@ -397,6 +397,30 @@ priv fn make_sample_marimekko() -> MarimekkoChart {
     mk
 }
 
+priv fn make_sample_slope() -> SlopeChart {
+    let base: ChartBase = ChartBase.new("sl-ver", "Release Metric Shift")
+        .with_subtitle("Compiler & UI latency from v0.1 to v0.4 (us)")
+        .with_dimensions(480u32, 220u32)
+    let sl: SlopeChart = SlopeChart.new(base, "v0.1", "v0.4", "us")
+    sl.series.push(SlopeSeries { label: "Parse", before: 42i64, after: 18i64, tone: ChartTone.Info })
+    sl.series.push(SlopeSeries { label: "Check", before: 68i64, after: 26i64, tone: ChartTone.Accent })
+    sl.series.push(SlopeSeries { label: "Layout", before: 54i64, after: 14i64, tone: ChartTone.Success })
+    sl.series.push(SlopeSeries { label: "Emit", before: 35i64, after: 22i64, tone: ChartTone.Warning })
+    sl
+}
+
+priv fn make_sample_dumbbell() -> DumbbellChart {
+    let base: ChartBase = ChartBase.new("db-opt", "Ferro vs Baseline Footprint")
+        .with_subtitle("Concrete reductions across desktop runtime metrics")
+        .with_dimensions(520u32, 220u32)
+    let db: DumbbellChart = DumbbellChart.new(base, "Baseline", "Ferro")
+    db.rows.push(DumbbellRow { label: "Binary Size", start_val: 4200i64, end_val: 248i64, unit: "KB", tone: ChartTone.Success })
+    db.rows.push(DumbbellRow { label: "Cold Start", start_val: 1850i64, end_val: 110i64, unit: "ms", tone: ChartTone.Info })
+    db.rows.push(DumbbellRow { label: "Idle RSS", start_val: 320i64, end_val: 18i64, unit: "MB", tone: ChartTone.Accent })
+    db.rows.push(DumbbellRow { label: "Frame Render", start_val: 900i64, end_val: 62i64, unit: "us", tone: ChartTone.Warning })
+    db
+}
+
 test "ch_01_base_css_and_escapers" {
     let css: str = emit_charts_css()
     assert css.contains("--ui-accent")
@@ -657,7 +681,7 @@ test "ch_08_heatmap_matrix_and_xss" {
     assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
 }
 
-test "ch_09_full_25_chart_dashboard_perf_gate" {
+test "ch_09_full_27_chart_dashboard_perf_gate" {
     let sp: Sparkline = make_sample_sparkline()
     let lc: LineChart = make_sample_line_chart()
     let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
@@ -683,6 +707,8 @@ test "ch_09_full_25_chart_dashboard_perf_gate" {
     let pc: ParallelCoordsChart = make_sample_parallel_coords()
     let sg: StreamGraphChart = make_sample_stream_graph()
     let mk: MarimekkoChart = make_sample_marimekko()
+    let sl: SlopeChart = make_sample_slope()
+    let db: DumbbellChart = make_sample_dumbbell()
 
     // Warmup
     let w: u64 = 0u64
@@ -712,6 +738,8 @@ test "ch_09_full_25_chart_dashboard_perf_gate" {
         let _23: str = pc.render_svg_html()
         let _24: str = sg.render_svg_html()
         let _25: str = mk.render_svg_html()
+        let _26: str = sl.render_svg_html()
+        let _27: str = db.render_svg_html()
         w = w + 1u64
     }
 
@@ -746,7 +774,9 @@ test "ch_09_full_25_chart_dashboard_perf_gate" {
             let a23: str = pc.render_svg_html()
             let a24: str = sg.render_svg_html()
             let a25: str = mk.render_svg_html()
-            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64 && a20.len() > 0u64 && a21.len() > 0u64 && a22.len() > 0u64 && a23.len() > 0u64 && a24.len() > 0u64 && a25.len() > 0u64
+            let a26: str = sl.render_svg_html()
+            let a27: str = db.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64 && a20.len() > 0u64 && a21.len() > 0u64 && a22.len() > 0u64 && a23.len() > 0u64 && a24.len() > 0u64 && a25.len() > 0u64 && a26.len() > 0u64 && a27.len() > 0u64
             k = k + 1u64
         }
         let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
@@ -756,8 +786,8 @@ test "ch_09_full_25_chart_dashboard_perf_gate" {
     sort_u64_ch(mut samples)
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
-    let gate_ns: u64 = if is_ci { 195000u64 } else { 76000u64 }
-    std.sys.Stdio.write_out("ch_09 25-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    let gate_ns: u64 = if is_ci { 215000u64 } else { 85000u64 }
+    std.sys.Stdio.write_out("ch_09 27-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
 
@@ -1377,15 +1407,23 @@ test "ch_29_marimekko_2d_mosaic_feed_hooks_and_xss" {
     let svg: str = render_chart_svg_html(mk)
     assert svg.contains("<svg")
     assert svg.contains("<rect")
-    assert svg.contains("US-East")
+    assert svg.contains("US-East (50%)")
+    assert svg.contains("EU-West (31%)")
+    assert svg.contains("AP-South (19%)")
     assert svg.contains("data-feed-out=\"chart.mekko\"")
     assert svg.contains("data-feed-value=")
     assert svg.contains("data-tip=")
     assert !svg.contains("<script")
 
+    // Largest-remainder exact 100% rounding regression check
+    let thirds: Vec<u64> = Vec.new()
+    thirds.push(1u64); thirds.push(1u64); thirds.push(1u64)
+    let rp: Vec<u64> = largest_remainder_pcts(thirds)
+    assert rp.len() == 3u64 && (rp[0u64] + rp[1u64] + rp[2u64]) == 100u64
+
     let tui: str = render_chart_tui_ansi(mk)
     assert tui.contains("Regional Compute Mosaic")
-    assert tui.contains("US-East")
+    assert tui.contains("AP-South (19%)")
 
     let ir: str = render_chart_ir_json(mk)
     assert ir.contains("\"schema_version\":1")
@@ -1403,4 +1441,67 @@ test "ch_29_marimekko_2d_mosaic_feed_hooks_and_xss" {
 
     let mk_e: MarimekkoChart = MarimekkoChart.new(ChartBase.new("mk-e", "Empty"), "TB")
     assert mk_e.render_svg_html().contains("No data")
+}
+
+test "ch_30_slope_chart_before_after_and_xss" {
+    let sl: SlopeChart = make_sample_slope()
+    let svg: str = render_chart_svg_html(sl)
+    assert svg.contains("<svg")
+    assert svg.contains("<line")
+    assert svg.contains("<circle")
+    assert svg.contains("v0.1")
+    assert svg.contains("v0.4")
+    assert svg.contains("Parse")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sl)
+    assert tui.contains("Release Metric Shift")
+    assert tui.contains("Parse")
+
+    let ir: str = render_chart_ir_json(sl)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"slope_chart\"")
+    assert ir.contains("\"delta\":-24")
+
+    // Adversarial: XSS + flat values + empty
+    let sl_x: SlopeChart = SlopeChart.new(ChartBase.new("sl-x", "<script>s</script>"), "<b>A</b>", "B", "ms")
+    sl_x.series.push(SlopeSeries { label: "<img x>", before: 10i64, after: 10i64, tone: ChartTone.Muted })
+    let svg_x: str = sl_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let sl_e: SlopeChart = SlopeChart.new(ChartBase.new("sl-e", "Empty"), "A", "B", "ms")
+    assert sl_e.render_svg_html().contains("No data")
+}
+
+test "ch_31_dumbbell_barbell_gap_and_xss" {
+    let db: DumbbellChart = make_sample_dumbbell()
+    let svg: str = render_chart_svg_html(db)
+    assert svg.contains("<svg")
+    assert svg.contains("<line")
+    assert svg.contains("<circle")
+    assert svg.contains("Binary Size")
+    assert svg.contains("-94%")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(db)
+    assert tui.contains("Ferro vs Baseline Footprint")
+    assert tui.contains("Binary Size")
+
+    let ir: str = render_chart_ir_json(db)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"dumbbell_chart\"")
+    assert ir.contains("\"pct_change\":-94")
+
+    // Adversarial: XSS + zero start_val + empty
+    let db_x: DumbbellChart = DumbbellChart.new(ChartBase.new("db-x", "<script>d</script>"), "<b>Before</b>", "After")
+    db_x.rows.push(DumbbellRow { label: "<img x>", start_val: 0i64, end_val: 10i64, unit: "ms", tone: ChartTone.Info })
+    let svg_x: str = db_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let db_e: DumbbellChart = DumbbellChart.new(ChartBase.new("db-e", "Empty"), "A", "B")
+    assert db_e.render_svg_html().contains("No data")
 }
