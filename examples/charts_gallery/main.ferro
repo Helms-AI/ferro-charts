@@ -242,6 +242,47 @@ priv fn cg_sankey() -> SankeyChart {
 }
 
 @noinline
+priv fn cg_boxplot() -> BoxPlotChart {
+    let base: ChartBase = ChartBase.new("gal-boxplot", "Compiler Pass Latency Distribution")
+        .with_subtitle("Min / Q1 / Median / Q3 / Max with outliers (us)")
+        .with_dimensions(520u32, 220u32)
+    let bp: BoxPlotChart = BoxPlotChart.new(base, "us")
+    bp.groups.push(BoxPlotGroup { label: "Parse", min: 8i64, q1: 12i64, median: 16i64, q3: 21i64, max: 28i64, has_outlier: true, outlier: 36i64, tone: ChartTone.Info })
+    bp.groups.push(BoxPlotGroup { label: "Check", min: 14i64, q1: 20i64, median: 26i64, q3: 33i64, max: 42i64, has_outlier: false, outlier: 0i64, tone: ChartTone.Accent })
+    bp.groups.push(BoxPlotGroup { label: "Emit", min: 10i64, q1: 15i64, median: 19i64, q3: 24i64, max: 31i64, has_outlier: true, outlier: 44i64, tone: ChartTone.Success })
+    bp
+}
+
+@noinline
+priv fn cg_bullet() -> BulletChart {
+    let base: ChartBase = ChartBase.new("gal-bullet", "SLA Performance Budgets")
+        .with_subtitle("Actual vs target against qualitative bands")
+        .with_dimensions(520u32, 220u32)
+    let bl: BulletChart = BulletChart.new(base)
+    bl.metrics.push(BulletMetric { label: "Render Speed", value: 88u32, target: 85u32, poor_max: 50u32, ok_max: 78u32, good_max: 100u32, unit: "%", tone: ChartTone.Success })
+    bl.metrics.push(BulletMetric { label: "Cache Hit", value: 92u32, target: 90u32, poor_max: 60u32, ok_max: 82u32, good_max: 100u32, unit: "%", tone: ChartTone.Info })
+    bl.metrics.push(BulletMetric { label: "RSS Headroom", value: 74u32, target: 80u32, poor_max: 45u32, ok_max: 70u32, good_max: 100u32, unit: "%", tone: ChartTone.Warning })
+    bl
+}
+
+@noinline
+priv fn cg_sunburst() -> SunburstChart {
+    let base: ChartBase = ChartBase.new("gal-sunburst", "FerroDisk Hierarchy Sunburst")
+        .with_subtitle("2-ring folder breakdown with reactive feed hooks")
+        .with_dimensions(420u32, 220u32)
+    let sb: SunburstChart = SunburstChart.new(base, "10.0 GB", "Total Disk")
+    sb.nodes.push(SunburstRingNode { label: "Build", parent_idx: -1i32, value: 520u64, tone: ChartTone.Accent })
+    sb.nodes.push(SunburstRingNode { label: "Cache", parent_idx: -1i32, value: 300u64, tone: ChartTone.Info })
+    sb.nodes.push(SunburstRingNode { label: "Docs", parent_idx: -1i32, value: 180u64, tone: ChartTone.Success })
+    sb.nodes.push(SunburstRingNode { label: "Release", parent_idx: 0i32, value: 340u64, tone: ChartTone.Accent })
+    sb.nodes.push(SunburstRingNode { label: "Debug", parent_idx: 0i32, value: 180u64, tone: ChartTone.Warning })
+    sb.nodes.push(SunburstRingNode { label: "IR Store", parent_idx: 1i32, value: 210u64, tone: ChartTone.Info })
+    sb.nodes.push(SunburstRingNode { label: "Pkg Tar", parent_idx: 1i32, value: 90u64, tone: ChartTone.Muted })
+    sb.nodes.push(SunburstRingNode { label: "Guides", parent_idx: 2i32, value: 180u64, tone: ChartTone.Success })
+    sb
+}
+
+@noinline
 priv fn cg_build_inner_sections() -> str {
     let out: str = "<section class=\"gal-kpis\">\n"
     out.push(cg_spark_cpu().render_svg_html())
@@ -266,9 +307,12 @@ priv fn cg_build_inner_sections() -> str {
     out.push(cg_waterfall().render_svg_html())
     out.push("<div class=\"gal-full\">")
     out.push(cg_sankey().render_svg_html())
-    out.push("</div><div class=\"gal-full\">")
+    out.push("</div>")
+    out.push(cg_boxplot().render_svg_html())
+    out.push(cg_bullet().render_svg_html())
+    out.push(cg_sunburst().render_svg_html())
     out.push(cg_timeline().render_svg_html())
-    out.push("</div></section>\n")
+    out.push("</section>\n")
     out
 }
 
@@ -301,7 +345,7 @@ priv fn cg_build_html(theme_id: str) -> str {
     out.push(".gal-full{grid-column:1 / -1}\n")
     out.push(emit_charts_css())
     out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
-    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 14 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 17 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
     out.push(cg_build_inner_sections())
     out.push("</main>\n</body>\n</html>\n")
     out
@@ -340,6 +384,12 @@ priv fn cg_build_tui() -> str {
     out.push(cg_waterfall().render_tui_ansi())
     out.push("\n")
     out.push(cg_sankey().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_boxplot().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_bullet().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_sunburst().render_tui_ansi())
     out
 }
 
@@ -375,6 +425,12 @@ priv fn cg_build_ir() -> str {
     out.push(cg_waterfall().render_ir_json())
     out.push(",")
     out.push(cg_sankey().render_ir_json())
+    out.push(",")
+    out.push(cg_boxplot().render_ir_json())
+    out.push(",")
+    out.push(cg_bullet().render_ir_json())
+    out.push(",")
+    out.push(cg_sunburst().render_ir_json())
     out.push("]}\n")
     out
 }
@@ -407,6 +463,9 @@ priv fn cg_run_audit() -> u8 {
     let cs: CandlestickChart = cg_candlestick()
     let wf: WaterfallChart = cg_waterfall()
     let sk: SankeyChart = cg_sankey()
+    let bp: BoxPlotChart = cg_boxplot()
+    let bl: BulletChart = cg_bullet()
+    let sb: SunburstChart = cg_sunburst()
 
     viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
     viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
@@ -423,6 +482,9 @@ priv fn cg_run_audit() -> u8 {
     viols = viols + cg_check_one(cs.render_svg_html(), cs.render_tui_ansi(), cs.render_ir_json())
     viols = viols + cg_check_one(wf.render_svg_html(), wf.render_tui_ansi(), wf.render_ir_json())
     viols = viols + cg_check_one(sk.render_svg_html(), sk.render_tui_ansi(), sk.render_ir_json())
+    viols = viols + cg_check_one(bp.render_svg_html(), bp.render_tui_ansi(), bp.render_ir_json())
+    viols = viols + cg_check_one(bl.render_svg_html(), bl.render_tui_ansi(), bl.render_ir_json())
+    viols = viols + cg_check_one(sb.render_svg_html(), sb.render_tui_ansi(), sb.render_ir_json())
 
     let html_dark: str = cg_build_html("ferro")
     let html_light: str = cg_build_html("ferro-light")
@@ -434,7 +496,7 @@ priv fn cg_run_audit() -> u8 {
     let ok: bool = viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"charts\":14,\"violations\":")
+    out.push(",\"charts\":17,\"violations\":")
     out.push_u64(viols)
     out.push("}\n")
     std.sys.Stdio.write_out(out)

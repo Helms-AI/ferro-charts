@@ -226,6 +226,44 @@ priv fn make_sample_sankey() -> SankeyChart {
     sk
 }
 
+priv fn make_sample_boxplot() -> BoxPlotChart {
+    let base: ChartBase = ChartBase.new("bp-lat", "Compiler Pass Latency Distribution")
+        .with_subtitle("Min / Q1 / Median / Q3 / Max (us)")
+        .with_dimensions(520u32, 220u32)
+    let bp: BoxPlotChart = BoxPlotChart.new(base, "us")
+    bp.groups.push(BoxPlotGroup { label: "Parse", min: 8i64, q1: 12i64, median: 16i64, q3: 21i64, max: 28i64, has_outlier: true, outlier: 36i64, tone: ChartTone.Info })
+    bp.groups.push(BoxPlotGroup { label: "Check", min: 14i64, q1: 20i64, median: 26i64, q3: 33i64, max: 42i64, has_outlier: false, outlier: 0i64, tone: ChartTone.Accent })
+    bp.groups.push(BoxPlotGroup { label: "Emit", min: 10i64, q1: 15i64, median: 19i64, q3: 24i64, max: 31i64, has_outlier: true, outlier: 44i64, tone: ChartTone.Success })
+    bp
+}
+
+priv fn make_sample_bullet() -> BulletChart {
+    let base: ChartBase = ChartBase.new("bl-sla", "SLA Performance Budgets")
+        .with_subtitle("Actual vs target against qualitative bands")
+        .with_dimensions(520u32, 220u32)
+    let bl: BulletChart = BulletChart.new(base)
+    bl.metrics.push(BulletMetric { label: "Render Speed", value: 88u32, target: 85u32, poor_max: 50u32, ok_max: 78u32, good_max: 100u32, unit: "%", tone: ChartTone.Success })
+    bl.metrics.push(BulletMetric { label: "Cache Hit", value: 92u32, target: 90u32, poor_max: 60u32, ok_max: 82u32, good_max: 100u32, unit: "%", tone: ChartTone.Info })
+    bl.metrics.push(BulletMetric { label: "RSS Headroom", value: 74u32, target: 80u32, poor_max: 45u32, ok_max: 70u32, good_max: 100u32, unit: "%", tone: ChartTone.Warning })
+    bl
+}
+
+priv fn make_sample_sunburst() -> SunburstChart {
+    let base: ChartBase = ChartBase.new("sb-disk", "FerroDisk Hierarchy Sunburst")
+        .with_subtitle("2-ring folder allocation with reactive feed hooks")
+        .with_dimensions(420u32, 220u32)
+    let sb: SunburstChart = SunburstChart.new(base, "10.0 GB", "Total Disk")
+    sb.nodes.push(SunburstRingNode { label: "Build", parent_idx: -1i32, value: 520u64, tone: ChartTone.Accent })
+    sb.nodes.push(SunburstRingNode { label: "Cache", parent_idx: -1i32, value: 300u64, tone: ChartTone.Info })
+    sb.nodes.push(SunburstRingNode { label: "Docs", parent_idx: -1i32, value: 180u64, tone: ChartTone.Success })
+    sb.nodes.push(SunburstRingNode { label: "Release", parent_idx: 0i32, value: 340u64, tone: ChartTone.Accent })
+    sb.nodes.push(SunburstRingNode { label: "Debug", parent_idx: 0i32, value: 180u64, tone: ChartTone.Warning })
+    sb.nodes.push(SunburstRingNode { label: "IR Store", parent_idx: 1i32, value: 210u64, tone: ChartTone.Info })
+    sb.nodes.push(SunburstRingNode { label: "Pkg Tar", parent_idx: 1i32, value: 90u64, tone: ChartTone.Muted })
+    sb.nodes.push(SunburstRingNode { label: "Guides", parent_idx: 2i32, value: 180u64, tone: ChartTone.Success })
+    sb
+}
+
 test "ch_01_base_css_and_escapers" {
     let css: str = emit_charts_css()
     assert css.contains("--ui-accent")
@@ -486,7 +524,7 @@ test "ch_08_heatmap_matrix_and_xss" {
     assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
 }
 
-test "ch_09_full_14_chart_dashboard_perf_gate" {
+test "ch_09_full_17_chart_dashboard_perf_gate" {
     let sp: Sparkline = make_sample_sparkline()
     let lc: LineChart = make_sample_line_chart()
     let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
@@ -501,6 +539,9 @@ test "ch_09_full_14_chart_dashboard_perf_gate" {
     let cs: CandlestickChart = make_sample_candlestick()
     let wf: WaterfallChart = make_sample_waterfall()
     let sk: SankeyChart = make_sample_sankey()
+    let bp: BoxPlotChart = make_sample_boxplot()
+    let bl: BulletChart = make_sample_bullet()
+    let sb: SunburstChart = make_sample_sunburst()
 
     // Warmup
     let w: u64 = 0u64
@@ -519,6 +560,9 @@ test "ch_09_full_14_chart_dashboard_perf_gate" {
         let _12: str = cs.render_svg_html()
         let _13: str = wf.render_svg_html()
         let _14: str = sk.render_svg_html()
+        let _15: str = bp.render_svg_html()
+        let _16: str = bl.render_svg_html()
+        let _17: str = sb.render_svg_html()
         w = w + 1u64
     }
 
@@ -542,7 +586,10 @@ test "ch_09_full_14_chart_dashboard_perf_gate" {
             let a12: str = cs.render_svg_html()
             let a13: str = wf.render_svg_html()
             let a14: str = sk.render_svg_html()
-            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64
+            let a15: str = bp.render_svg_html()
+            let a16: str = bl.render_svg_html()
+            let a17: str = sb.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64
             k = k + 1u64
         }
         let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
@@ -552,8 +599,8 @@ test "ch_09_full_14_chart_dashboard_perf_gate" {
     sort_u64_ch(mut samples)
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
-    let gate_ns: u64 = if is_ci { 65000u64 } else { 35000u64 }
-    std.sys.Stdio.write_out("ch_09 14-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    let gate_ns: u64 = if is_ci { 80000u64 } else { 45000u64 }
+    std.sys.Stdio.write_out("ch_09 17-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
 
@@ -806,4 +853,98 @@ test "ch_17_sankey_3col_bezier_ribbons_and_xss" {
 
     let sk_e: SankeyChart = SankeyChart.new(ChartBase.new("sk-e", "Empty"), "KB")
     assert sk_e.render_svg_html().contains("No data")
+}
+
+test "ch_18_boxplot_iqr_whiskers_outlier_and_xss" {
+    let bp: BoxPlotChart = make_sample_boxplot()
+    let svg: str = render_chart_svg_html(bp)
+    assert svg.contains("<svg")
+    assert svg.contains("<rect")
+    assert svg.contains("<line")
+    assert svg.contains("<circle")
+    assert svg.contains("Parse")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(bp)
+    assert tui.contains("Compiler Pass Latency Distribution")
+    assert tui.contains("Parse")
+
+    let ir: str = render_chart_ir_json(bp)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"boxplot_chart\"")
+    assert ir.contains("\"median\":16")
+
+    // Adversarial: XSS + flat values + empty
+    let bp_x: BoxPlotChart = BoxPlotChart.new(ChartBase.new("bp-x", "<script>b</script>"), "ms")
+    bp_x.groups.push(BoxPlotGroup { label: "<img x>", min: 5i64, q1: 5i64, median: 5i64, q3: 5i64, max: 5i64, has_outlier: false, outlier: 0i64, tone: ChartTone.Muted })
+    let svg_x: str = bp_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let bp_e: BoxPlotChart = BoxPlotChart.new(ChartBase.new("bp-e", "Empty"), "ms")
+    assert bp_e.render_svg_html().contains("No data")
+}
+
+test "ch_19_bullet_qualitative_ranges_target_and_xss" {
+    let bl: BulletChart = make_sample_bullet()
+    let svg: str = render_chart_svg_html(bl)
+    assert svg.contains("<svg")
+    assert svg.contains("<rect")
+    assert svg.contains("<line")
+    assert svg.contains("Render Speed")
+    assert svg.contains("88%")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(bl)
+    assert tui.contains("SLA Performance Budgets")
+    assert tui.contains("│")
+
+    let ir: str = render_chart_ir_json(bl)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"bullet_chart\"")
+    assert ir.contains("\"target\":85")
+
+    // Adversarial: XSS + zero good_max + empty
+    let bl_x: BulletChart = BulletChart.new(ChartBase.new("bl-x", "<script>u</script>"))
+    bl_x.metrics.push(BulletMetric { label: "<b>M</b>", value: 10u32, target: 5u32, poor_max: 0u32, ok_max: 0u32, good_max: 0u32, unit: "%", tone: ChartTone.Danger })
+    let svg_x: str = bl_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<b>")
+
+    let bl_e: BulletChart = BulletChart.new(ChartBase.new("bl-e", "Empty"))
+    assert bl_e.render_svg_html().contains("No data")
+}
+
+test "ch_20_sunburst_2ring_feed_hooks_and_xss" {
+    let sb: SunburstChart = make_sample_sunburst()
+    let svg: str = render_chart_svg_html(sb)
+    assert svg.contains("<svg")
+    assert svg.contains("<circle")
+    assert svg.contains("stroke-dasharray=")
+    assert svg.contains("10.0 GB")
+    assert svg.contains("data-feed-out=\"chart.segment\"")
+    assert svg.contains("data-feed-value=")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sb)
+    assert tui.contains("FerroDisk Hierarchy Sunburst")
+    assert tui.contains("Build")
+
+    let ir: str = render_chart_ir_json(sb)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"sunburst_chart\"")
+    assert ir.contains("\"total\":1000")
+
+    // Adversarial: XSS + zero value + empty
+    let sb_x: SunburstChart = SunburstChart.new(ChartBase.new("sb-x", "<script>s</script>"), "<b>0</b>", "None")
+    sb_x.nodes.push(SunburstRingNode { label: "<img x>", parent_idx: -1i32, value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = sb_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let sb_e: SunburstChart = SunburstChart.new(ChartBase.new("sb-e", "Empty"), "0", "")
+    assert sb_e.render_svg_html().contains("No data")
 }

@@ -20,6 +20,9 @@ Every visualization implements `ChartRenderer` (`render_svg_html`, `render_tui_a
 - **`CandlestickChart`** (`src/charts/candlestick_chart.ferro`) — OHLC candlesticks with bullish emerald / bearish crimson bodies, wicks, optional SMA-3 polyline, and bottom volume bars.
 - **`WaterfallChart`** (`src/charts/waterfall_chart.ferro`) — Cumulative variance/latency breakdown bars with dashed connector lines and signed value labels.
 - **`SankeyChart`** (`src/charts/sankey_chart.ferro`) — 3-column flow diagram with smooth cubic Bézier (`C`) translucent flow ribbons proportional to value.
+- **`BoxPlotChart`** (`src/charts/boxplot_chart.ferro`) — Statistical box-and-whisker plot with IQR boxes, median bars, whiskers + caps, and optional outlier dots.
+- **`BulletChart`** (`src/charts/bullet_chart.ferro`) — Compact Stephen Few KPI bullet bars with qualitative poor/satisfactory/good bands and target marker lines.
+- **`SunburstChart`** (`src/charts/sunburst_chart.ferro`) — 2-ring concentric hierarchy chart with zero-trig SVG arcs and reactive `[data-feed-out="chart.segment"]` / `data-feed-value` hooks.
 
 ## Verification & Gallery CLI
 

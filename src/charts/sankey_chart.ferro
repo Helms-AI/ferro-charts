@@ -143,8 +143,14 @@ impl ChartRenderer for SankeyChart {
         while li < self.links.len() {
             let lk: SankeyLink = self.links[li]
             if lk.value > 0u64 {
-                let si_i: i64 = sk_find_node(self.nodes.clone(), lk.source)
-                let ti_i: i64 = sk_find_node(self.nodes.clone(), lk.target)
+                let si_i: i64 = -1i64
+                let ti_i: i64 = -1i64
+                let fi: u64 = 0u64
+                while fi < nn {
+                    if self.nodes[fi].id == lk.source { si_i = fi.to_i64() }
+                    if self.nodes[fi].id == lk.target { ti_i = fi.to_i64() }
+                    fi = fi + 1u64
+                }
                 if si_i >= 0i64 && ti_i >= 0i64 {
                     let si: u64 = si_i.to_u64()
                     let ti: u64 = ti_i.to_u64()

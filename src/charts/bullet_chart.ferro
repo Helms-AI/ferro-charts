@@ -1,0 +1,191 @@
+// Ferro Charts — Stephen Few Compact KPI Bullet Chart (SVG + TUI ANSI + IR JSON).
+// Qualitative poor/satisfactory/good background ranges + performance bar + target marker.
+namespace charts;
+
+pub struct BulletMetric {
+    pub label: str,
+    pub value: u32,
+    pub target: u32,
+    pub poor_max: u32,
+    pub ok_max: u32,
+    pub good_max: u32,
+    pub unit: str,
+    pub tone: ChartTone,
+}
+
+pub struct BulletChart {
+    pub base: ChartBase,
+    pub metrics: Vec<BulletMetric>,
+}
+
+pub fn BulletChart.new(base: ChartBase) -> BulletChart {
+    BulletChart {
+        base: base,
+        metrics: Vec.new(),
+    }
+}
+
+priv fn bl_clamp_u64(v: u32, mx: u64) -> u64 {
+    let u: u64 = v.to_u64()
+    if u > mx { mx } else { u }
+}
+
+impl ChartRenderer for BulletChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-bullet")
+
+        let n: u64 = self.metrics.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let row_h: i64 = 54i64
+        let h: i64 = n.to_i64() * row_h + 12i64
+        let pad_x: i64 = 12i64
+        let track_w: i64 = w - pad_x * 2i64
+        if track_w < 60i64 { track_w = 60i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        let i: u64 = 0u64
+        while i < n {
+            let m: BulletMetric = self.metrics[i]
+            let safe_max: u64 = if m.good_max > 0u32 { m.good_max.to_u64() } else { 100u64 }
+            let poor_w: i64 = ((bl_clamp_u64(m.poor_max, safe_max) * track_w.to_u64() * 100u64) / safe_max).to_i64()
+            let ok_w: i64 = ((bl_clamp_u64(m.ok_max, safe_max) * track_w.to_u64() * 100u64) / safe_max).to_i64()
+            let val_w: i64 = ((bl_clamp_u64(m.value, safe_max) * track_w.to_u64() * 100u64) / safe_max).to_i64()
+            let tgt_x: i64 = pad_x * 100i64 + ((bl_clamp_u64(m.target, safe_max) * track_w.to_u64() * 100u64) / safe_max).to_i64()
+            let y0: i64 = 8i64 + i.to_i64() * row_h
+
+            // Metric label + actual/target tabular readout
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_x)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, y0 + 12i64)
+            out.push("\">")
+            push_chart_html_esc(mut out, m.label)
+            out.push("</text><text class=\"fc-val-lbl\" x=\"")
+            push_chart_i64(mut out, w - pad_x)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, y0 + 12i64)
+            out.push("\" text-anchor=\"end\">")
+            out.push_u64(m.value.to_u64())
+            push_chart_html_esc(mut out, m.unit)
+            out.push(" / ")
+            out.push_u64(m.target.to_u64())
+            push_chart_html_esc(mut out, m.unit)
+            out.push("</text>")
+
+            // Qualitative ranges: good (full), satisfactory (ok), poor
+            out.push("<rect x=\""); push_chart_i64(mut out, pad_x)
+            out.push("\" y=\""); push_chart_i64(mut out, y0 + 20i64)
+            out.push("\" width=\""); push_chart_i64(mut out, track_w)
+            out.push("\" height=\"20\" rx=\"3\" fill=\"var(--ui-bg-elevated,#1c212e)\" />")
+
+            if ok_w > 0i64 {
+                out.push("<rect x=\""); push_chart_i64(mut out, pad_x)
+                out.push("\" y=\""); push_chart_i64(mut out, y0 + 20i64)
+                out.push("\" width=\""); push_chart_x100(mut out, ok_w)
+                out.push("\" height=\"20\" rx=\"3\" fill=\"var(--ui-border-subtle,#272e3f)\" fill-opacity=\"0.65\" />")
+            }
+            if poor_w > 0i64 {
+                out.push("<rect x=\""); push_chart_i64(mut out, pad_x)
+                out.push("\" y=\""); push_chart_i64(mut out, y0 + 20i64)
+                out.push("\" width=\""); push_chart_x100(mut out, poor_w)
+                out.push("\" height=\"20\" rx=\"3\" fill=\"var(--ui-border-strong,#3e4860)\" fill-opacity=\"0.55\" />")
+            }
+
+            // Foreground performance bar
+            out.push("<rect class=\"fc-bar\" x=\""); push_chart_i64(mut out, pad_x)
+            out.push("\" y=\""); push_chart_i64(mut out, y0 + 25i64)
+            out.push("\" width=\""); push_chart_x100(mut out, if val_w < 200i64 { 200i64 } else { val_w })
+            out.push("\" height=\"10\" rx=\"2\" fill=\""); out.push(chart_tone_css_var(m.tone))
+            out.push("\" data-tip=\""); push_chart_html_esc(mut out, m.label)
+            out.push(": "); out.push_u64(m.value.to_u64()); push_chart_html_esc(mut out, m.unit)
+            out.push(" (target "); out.push_u64(m.target.to_u64()); push_chart_html_esc(mut out, m.unit)
+            out.push(")\"><title>"); push_chart_html_esc(mut out, m.label)
+            out.push(": "); out.push_u64(m.value.to_u64()); push_chart_html_esc(mut out, m.unit)
+            out.push("</title></rect>")
+
+            // Target marker line
+            out.push("<line x1=\""); push_chart_x100(mut out, tgt_x)
+            out.push("\" y1=\""); push_chart_i64(mut out, y0 + 17i64)
+            out.push("\" x2=\""); push_chart_x100(mut out, tgt_x)
+            out.push("\" y2=\""); push_chart_i64(mut out, y0 + 43i64)
+            out.push("\" stroke=\"var(--ui-text-primary,#f1f5f9)\" stroke-width=\"2.5\" />")
+
+            i = i + 1u64
+        }
+
+        out.push("</svg>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.metrics.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let i: u64 = 0u64
+        while i < n {
+            let m: BulletMetric = self.metrics[i]
+            let safe_max: u64 = if m.good_max > 0u32 { m.good_max.to_u64() } else { 100u64 }
+            let filled: u64 = (bl_clamp_u64(m.value, safe_max) * 20u64) / safe_max
+            let t_pos: u64 = (bl_clamp_u64(m.target, safe_max) * 20u64) / safe_max
+            out.push("  ")
+            out.push(m.label)
+            out.push(" [")
+            let k: u64 = 0u64
+            while k < 20u64 {
+                if k == t_pos { out.push("│") }
+                else if k < filled {
+                    out.push(chart_tone_ansi_fg(m.tone)); out.push("█"); out.push(chart_ansi_reset())
+                } else { out.push("░") }
+                k = k + 1u64
+            }
+            out.push("] ")
+            out.push_u64(m.value.to_u64()); out.push(m.unit)
+            out.push(" / "); out.push_u64(m.target.to_u64()); out.push(m.unit)
+            out.push("\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "bullet_chart")
+        out.push(",\"metrics\":[")
+        let i: u64 = 0u64
+        while i < self.metrics.len() {
+            let m: BulletMetric = self.metrics[i]
+            if i > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, m.label)
+            out.push("\",\"value\":"); out.push_u64(m.value.to_u64())
+            out.push(",\"target\":"); out.push_u64(m.target.to_u64())
+            out.push(",\"poor_max\":"); out.push_u64(m.poor_max.to_u64())
+            out.push(",\"ok_max\":"); out.push_u64(m.ok_max.to_u64())
+            out.push(",\"good_max\":"); out.push_u64(m.good_max.to_u64())
+            out.push(",\"unit\":\""); push_chart_json_esc(mut out, m.unit)
+            out.push("\",\"tone\":\""); out.push(chart_tone_name(m.tone))
+            out.push("\"}")
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}
