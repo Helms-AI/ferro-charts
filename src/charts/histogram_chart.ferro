@@ -1,0 +1,241 @@
+// Ferro Charts — Statistical Distribution Histogram with Mean & p95 Markers.
+// Contiguous bars, dashed mean & p95 callout lines, zero JS, TUI ANSI & IR JSON.
+namespace charts;
+
+pub struct HistogramBin {
+    pub range_label: str,
+    pub count: u64,
+}
+
+pub struct HistogramChart {
+    pub base: ChartBase,
+    pub unit: str,
+    pub tone: ChartTone,
+    pub bins: Vec<HistogramBin>,
+    pub mean_idx: u32,
+    pub p95_idx: u32,
+}
+
+pub fn HistogramChart.new(
+    base: ChartBase,
+    unit: str,
+    tone: ChartTone,
+    mean_idx: u32,
+    p95_idx: u32,
+) -> HistogramChart {
+    HistogramChart {
+        base: base,
+        unit: unit,
+        tone: tone,
+        bins: Vec.new(),
+        mean_idx: mean_idx,
+        p95_idx: p95_idx,
+    }
+}
+
+impl ChartRenderer for HistogramChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-histogram")
+
+        let n: u64 = self.bins.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let max_c: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.bins[i].count > max_c { max_c = self.bins[i].count }
+            i = i + 1u64
+        }
+        let safe_max: u64 = if max_c > 0u64 { max_c } else { 1u64 }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_l: i64 = 44i64
+        let pad_r: i64 = 16i64
+        let pad_t: i64 = 24i64
+        let pad_b: i64 = 28i64
+        let plot_w: i64 = w - pad_l - pad_r
+        let plot_h: i64 = h - pad_t - pad_b
+        if plot_w < 24i64 { plot_w = 24i64 }
+        if plot_h < 24i64 { plot_h = 24i64 }
+        let col: str = chart_tone_css_var(self.tone)
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Y gridlines & ticks (0..4)
+        let ti: i64 = 0i64
+        while ti <= 4i64 {
+            let gy_x100: i64 = (pad_t + plot_h) * 100i64 - (ti * plot_h * 100i64) / 4i64
+            let tv: u64 = (ti.to_u64() * max_c) / 4u64
+            if self.base.show_grid {
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_i64(mut out, pad_l)
+                out.push("\" y1=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" x2=\"")
+                push_chart_i64(mut out, pad_l + plot_w)
+                out.push("\" y2=\"")
+                push_chart_x100(mut out, gy_x100)
+                out.push("\" />")
+            }
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 8i64)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, gy_x100 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            out.push_u64(tv)
+            out.push("</text>")
+            ti = ti + 1i64
+        }
+
+        // Contiguous distribution bars + X-axis bin labels
+        let bin_w_x100: i64 = (plot_w * 100i64) / n.to_i64()
+        let bi: u64 = 0u64
+        while bi < n {
+            let b: HistogramBin = self.bins[bi]
+            let bx_x100: i64 = pad_l * 100i64 + bi.to_i64() * bin_w_x100
+            let bh_x100: i64 = ((b.count * plot_h.to_u64() * 100u64) / safe_max).to_i64()
+            let draw_h: i64 = if b.count > 0u64 && bh_x100 < 200i64 { 200i64 } else { bh_x100 }
+            let by_x100: i64 = (pad_t + plot_h) * 100i64 - draw_h
+
+            out.push("<rect class=\"fc-bar\" x=\"")
+            push_chart_x100(mut out, bx_x100)
+            out.push("\" y=\"")
+            push_chart_x100(mut out, by_x100)
+            out.push("\" width=\"")
+            push_chart_x100(mut out, bin_w_x100)
+            out.push("\" height=\"")
+            push_chart_x100(mut out, draw_h)
+            out.push("\" fill=\"")
+            out.push(col)
+            out.push("\" fill-opacity=\"0.78\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1\" data-tip=\"")
+            push_chart_html_esc(mut out, b.range_label)
+            out.push(": "); out.push_u64(b.count)
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push("\"><title>")
+            push_chart_html_esc(mut out, b.range_label)
+            out.push(": "); out.push_u64(b.count)
+            out.push("</title></rect><text class=\"fc-tick\" x=\"")
+            push_chart_x100(mut out, bx_x100 + bin_w_x100 / 2i64)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, h - 8i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, b.range_label)
+            out.push("</text>")
+            bi = bi + 1u64
+        }
+
+        // Dashed Mean vertical marker
+        if self.mean_idx.to_u64() < n {
+            let mx: i64 = pad_l * 100i64 + self.mean_idx.to_i64() * bin_w_x100 + bin_w_x100 / 2i64
+            out.push("<line x1=\""); push_chart_x100(mut out, mx)
+            out.push("\" y1=\""); push_chart_i64(mut out, pad_t - 4i64)
+            out.push("\" x2=\""); push_chart_x100(mut out, mx)
+            out.push("\" y2=\""); push_chart_i64(mut out, pad_t + plot_h)
+            out.push("\" stroke=\"var(--ui-success,#22c55e)\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\" /><text class=\"fc-val-lbl\" x=\"")
+            push_chart_x100(mut out, mx)
+            out.push("\" y=\"15\" text-anchor=\"middle\">Mean</text>")
+        }
+
+        // Dashed p95 vertical marker
+        if self.p95_idx.to_u64() < n {
+            let px: i64 = pad_l * 100i64 + self.p95_idx.to_i64() * bin_w_x100 + bin_w_x100 / 2i64
+            out.push("<line x1=\""); push_chart_x100(mut out, px)
+            out.push("\" y1=\""); push_chart_i64(mut out, pad_t - 4i64)
+            out.push("\" x2=\""); push_chart_x100(mut out, px)
+            out.push("\" y2=\""); push_chart_i64(mut out, pad_t + plot_h)
+            out.push("\" stroke=\"var(--ui-accent,#dc2626)\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\" /><text class=\"fc-val-lbl\" x=\"")
+            push_chart_x100(mut out, px)
+            out.push("\" y=\"15\" text-anchor=\"middle\">p95</text>")
+        }
+
+        // Baseline
+        out.push("<line class=\"fc-axis\" x1=\"")
+        push_chart_i64(mut out, pad_l)
+        out.push("\" y1=\""); push_chart_i64(mut out, pad_t + plot_h)
+        out.push("\" x2=\""); push_chart_i64(mut out, pad_l + plot_w)
+        out.push("\" y2=\""); push_chart_i64(mut out, pad_t + plot_h)
+        out.push("\" /></svg>")
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.bins.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let max_c: u64 = 1u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.bins[i].count > max_c { max_c = self.bins[i].count }
+            i = i + 1u64
+        }
+        let j: u64 = 0u64
+        while j < n {
+            let b: HistogramBin = self.bins[j]
+            let blocks: u64 = (b.count * 22u64) / max_c
+            out.push("  ")
+            out.push(b.range_label)
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(self.tone))
+            let k: u64 = 0u64
+            while k < blocks { out.push("█"); k = k + 1u64 }
+            if blocks == 0u64 { out.push("▏") }
+            out.push(chart_ansi_reset())
+            out.push(" ")
+            out.push_u64(b.count)
+            if j == self.mean_idx.to_u64() { out.push(" ← mean") }
+            if j == self.p95_idx.to_u64() { out.push(" ← p95") }
+            out.push("\n")
+            j = j + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.bins.len()
+        let tot: u64 = 0u64
+        let max_c: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            tot = tot + self.bins[i].count
+            if self.bins[i].count > max_c { max_c = self.bins[i].count }
+            i = i + 1u64
+        }
+        push_chart_ir_open(mut out, self.base, "histogram_chart")
+        out.push(",\"unit\":\""); push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"tone\":\""); out.push(chart_tone_name(self.tone))
+        out.push("\",\"mean_idx\":"); out.push_u64(self.mean_idx.to_u64())
+        out.push(",\"p95_idx\":"); out.push_u64(self.p95_idx.to_u64())
+        out.push(",\"total_count\":"); out.push_u64(tot)
+        out.push(",\"max_count\":"); out.push_u64(max_c)
+        out.push(",\"bins\":[")
+        let j: u64 = 0u64
+        while j < n {
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"range_label\":\""); push_chart_json_esc(mut out, self.bins[j].range_label)
+            out.push("\",\"count\":"); out.push_u64(self.bins[j].count)
+            out.push("}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

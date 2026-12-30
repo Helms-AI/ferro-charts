@@ -24,7 +24,9 @@
         "../../src/charts/sunburst_chart.ferro",
         "../../src/charts/area_range_chart.ferro",
         "../../src/charts/polar_area_chart.ferro",
-        "../../src/charts/export.ferro"
+        "../../src/charts/export.ferro",
+        "../../src/charts/histogram_chart.ferro",
+        "../../src/charts/chord_chart.ferro"
       ],
       "link_flags": []
     },
@@ -51,7 +53,9 @@
         "../../src/charts/sunburst_chart.ferro",
         "../../src/charts/area_range_chart.ferro",
         "../../src/charts/polar_area_chart.ferro",
-        "../../src/charts/export.ferro"
+        "../../src/charts/export.ferro",
+        "../../src/charts/histogram_chart.ferro",
+        "../../src/charts/chord_chart.ferro"
       ],
       "link_flags": []
     },
@@ -78,7 +82,9 @@
         "../../src/charts/sunburst_chart.ferro",
         "../../src/charts/area_range_chart.ferro",
         "../../src/charts/polar_area_chart.ferro",
-        "../../src/charts/export.ferro"
+        "../../src/charts/export.ferro",
+        "../../src/charts/histogram_chart.ferro",
+        "../../src/charts/chord_chart.ferro"
       ],
       "link_flags": []
     },
@@ -105,7 +111,9 @@
         "../../src/charts/sunburst_chart.ferro",
         "../../src/charts/area_range_chart.ferro",
         "../../src/charts/polar_area_chart.ferro",
-        "../../src/charts/export.ferro"
+        "../../src/charts/export.ferro",
+        "../../src/charts/histogram_chart.ferro",
+        "../../src/charts/chord_chart.ferro"
       ],
       "link_flags": []
     }

@@ -307,8 +307,42 @@ priv fn cg_polar_area() -> PolarAreaChart {
     pa.slices.push(PolarSlice { label: "Checker", value: 84u64, tone: ChartTone.Accent })
     pa.slices.push(PolarSlice { label: "Codegen", value: 96u64, tone: ChartTone.Warning })
     pa.slices.push(PolarSlice { label: "Linker", value: 44u64, tone: ChartTone.Muted })
-    pa.slices.push(PolarSlice { label: "IO", value: 29u64, tone: ChartTone.Info })
+    pa.slices.push(PolarSlice { label: "IO", value: 29u64, tone: ChartTone.Danger })
     pa
+}
+
+@noinline
+priv fn cg_histogram() -> HistogramChart {
+    let base: ChartBase = ChartBase.new("gal-histogram", "Build Time Histogram")
+        .with_subtitle("1,000 incremental builds with Mean & p95 markers (ms)")
+        .with_dimensions(520u32, 220u32)
+    let hg: HistogramChart = HistogramChart.new(base, "runs", ChartTone.Info, 2u32, 4u32)
+    hg.bins.push(HistogramBin { range_label: "0-50", count: 85u64 })
+    hg.bins.push(HistogramBin { range_label: "50-100", count: 240u64 })
+    hg.bins.push(HistogramBin { range_label: "100-150", count: 360u64 })
+    hg.bins.push(HistogramBin { range_label: "150-200", count: 195u64 })
+    hg.bins.push(HistogramBin { range_label: "200-250", count: 85u64 })
+    hg.bins.push(HistogramBin { range_label: "250+", count: 35u64 })
+    hg
+}
+
+@noinline
+priv fn cg_chord() -> ChordChart {
+    let base: ChartBase = ChartBase.new("gal-chord", "Subsystem Dependency Chord")
+        .with_subtitle("Cross-package call volume with feed hooks (k/s)")
+        .with_dimensions(420u32, 220u32)
+    let cd: ChordChart = ChordChart.new(base, "k/s")
+    cd.nodes.push(ChordNode { id: "ui", label: "ferro-ui", tone: ChartTone.Accent })
+    cd.nodes.push(ChordNode { id: "charts", label: "ferro-charts", tone: ChartTone.Info })
+    cd.nodes.push(ChordNode { id: "plugger", label: "ferro-plugger", tone: ChartTone.Success })
+    cd.nodes.push(ChordNode { id: "js", label: "ferro-js", tone: ChartTone.Warning })
+    cd.nodes.push(ChordNode { id: "core", label: "ferro-core", tone: ChartTone.Muted })
+    cd.flows.push(ChordFlow { source: "ui", target: "plugger", value: 84u64, tone: ChartTone.Accent })
+    cd.flows.push(ChordFlow { source: "charts", target: "ui", value: 62u64, tone: ChartTone.Info })
+    cd.flows.push(ChordFlow { source: "plugger", target: "js", value: 48u64, tone: ChartTone.Success })
+    cd.flows.push(ChordFlow { source: "js", target: "core", value: 36u64, tone: ChartTone.Warning })
+    cd.flows.push(ChordFlow { source: "ui", target: "core", value: 70u64, tone: ChartTone.Accent })
+    cd
 }
 
 @noinline
@@ -354,6 +388,8 @@ priv fn cg_build_inner_sections() -> str {
     out.push(cg_sunburst().render_svg_html())
     out.push(cg_polar_area().render_svg_html())
     out.push(cg_area_range().render_svg_html())
+    out.push(cg_histogram().render_svg_html())
+    out.push(cg_chord().render_svg_html())
     out.push(cg_timeline().render_svg_html())
     out.push("</section>\n")
     out
@@ -388,7 +424,7 @@ priv fn cg_build_html(theme_id: str) -> str {
     out.push(".gal-full{grid-column:1 / -1}\n")
     out.push(emit_charts_css())
     out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
-    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 19 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 21 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
     out.push(cg_build_inner_sections())
     out.push("</main>\n</body>\n</html>\n")
     out
@@ -437,6 +473,10 @@ priv fn cg_build_tui() -> str {
     out.push(cg_area_range().render_tui_ansi())
     out.push("\n")
     out.push(cg_polar_area().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_histogram().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_chord().render_tui_ansi())
     out
 }
 
@@ -482,6 +522,10 @@ priv fn cg_build_ir() -> str {
     out.push(cg_area_range().render_ir_json())
     out.push(",")
     out.push(cg_polar_area().render_ir_json())
+    out.push(",")
+    out.push(cg_histogram().render_ir_json())
+    out.push(",")
+    out.push(cg_chord().render_ir_json())
     out.push("]}\n")
     out
 }
@@ -519,6 +563,8 @@ priv fn cg_run_audit() -> u8 {
     let sb: SunburstChart = cg_sunburst()
     let ar: AreaRangeChart = cg_area_range()
     let pa: PolarAreaChart = cg_polar_area()
+    let hg: HistogramChart = cg_histogram()
+    let cd: ChordChart = cg_chord()
 
     viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
     viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
@@ -540,6 +586,8 @@ priv fn cg_run_audit() -> u8 {
     viols = viols + cg_check_one(sb.render_svg_html(), sb.render_tui_ansi(), sb.render_ir_json())
     viols = viols + cg_check_one(ar.render_svg_html(), ar.render_tui_ansi(), ar.render_ir_json())
     viols = viols + cg_check_one(pa.render_svg_html(), pa.render_tui_ansi(), pa.render_ir_json())
+    viols = viols + cg_check_one(hg.render_svg_html(), hg.render_tui_ansi(), hg.render_ir_json())
+    viols = viols + cg_check_one(cd.render_svg_html(), cd.render_tui_ansi(), cd.render_ir_json())
 
     let html_dark: str = cg_build_html("ferro")
     let html_light: str = cg_build_html("ferro-light")
@@ -551,7 +599,7 @@ priv fn cg_run_audit() -> u8 {
     let ok: bool = viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"charts\":19,\"violations\":")
+    out.push(",\"charts\":21,\"violations\":")
     out.push_u64(viols)
     out.push("}\n")
     std.sys.Stdio.write_out(out)
