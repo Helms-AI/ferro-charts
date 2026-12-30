@@ -1,0 +1,196 @@
+// Ferro Charts — Nightingale / Coxcomb Polar Area Chart (Zero-libm Integer LUT).
+// Variable-radius radial sectors, concentric reference rings, data-feed-out="chart.polar".
+namespace charts;
+
+pub struct PolarSlice {
+    pub label: str,
+    pub value: u64,
+    pub tone: ChartTone,
+}
+
+pub struct PolarAreaChart {
+    pub base: ChartBase,
+    pub unit: str,
+    pub slices: Vec<PolarSlice>,
+}
+
+pub fn PolarAreaChart.new(base: ChartBase, unit: str) -> PolarAreaChart {
+    PolarAreaChart {
+        base: base,
+        unit: unit,
+        slices: Vec.new(),
+    }
+}
+
+impl ChartRenderer for PolarAreaChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-polar")
+
+        let n: u64 = self.slices.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let max_v: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.slices[i].value > max_v { max_v = self.slices[i].value }
+            i = i + 1u64
+        }
+
+        let eff_n: u64 = if n < 3u64 { 3u64 } else if n > 8u64 { 8u64 } else { n }
+        let cx: i64 = 92i64
+        let cy: i64 = 92i64
+        let max_r: i64 = 78i64
+
+        out.push("<div class=\"fc-donut-wrap\"><svg class=\"fc-svg\" style=\"width:184px;height:184px;flex-shrink:0\" viewBox=\"0 0 184 184\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Concentric reference grid rings (25%, 50%, 75%, 100%)
+        if self.base.show_grid {
+            let ring: i64 = 1i64
+            while ring <= 4i64 {
+                let rr: i64 = (max_r * ring) / 4i64
+                out.push("<circle class=\"fc-grid\" cx=\"92\" cy=\"92\" r=\"")
+                push_chart_i64(mut out, rr)
+                out.push("\" />")
+                ring = ring + 1i64
+            }
+        }
+
+        // Variable-radius Coxcomb sectors using pure-integer unit-circle LUT
+        let si: u64 = 0u64
+        while si < n && si < eff_n {
+            let sl: PolarSlice = self.slices[si]
+            let r_x100: i64 = if max_v > 0u64 && sl.value > 0u64 {
+                let raw: i64 = ((sl.value * max_r.to_u64() * 100u64) / max_v).to_i64()
+                if raw < 1000i64 { 1000i64 } else { raw }
+            } else {
+                0i64
+            }
+            if r_x100 > 0i64 {
+                let next_i: u64 = if si + 1u64 < eff_n { si + 1u64 } else { 0u64 }
+                let x0: i64 = cx * 100i64 + (radar_cos_x1000(eff_n, si) * r_x100) / 1000i64
+                let y0: i64 = cy * 100i64 + (radar_sin_x1000(eff_n, si) * r_x100) / 1000i64
+                let x1: i64 = cx * 100i64 + (radar_cos_x1000(eff_n, next_i) * r_x100) / 1000i64
+                let y1: i64 = cy * 100i64 + (radar_sin_x1000(eff_n, next_i) * r_x100) / 1000i64
+                let col: str = chart_tone_css_var(sl.tone)
+
+                out.push("<path class=\"fc-arc\" d=\"M 92,92 L ")
+                push_chart_x100(mut out, x0); out.push_byte(44u8); push_chart_x100(mut out, y0)
+                out.push(" A ")
+                push_chart_x100(mut out, r_x100); out.push_byte(44u8); push_chart_x100(mut out, r_x100)
+                out.push(" 0 0 1 ")
+                push_chart_x100(mut out, x1); out.push_byte(44u8); push_chart_x100(mut out, y1)
+                out.push(" Z\" fill=\"")
+                out.push(col)
+                out.push("\" fill-opacity=\"0.78\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.5\" data-feed-out=\"chart.polar\" data-feed-value=\"")
+                push_chart_html_esc(mut out, sl.label)
+                out.push(":"); out.push_u64(sl.value)
+                out.push("\" data-tip=\"")
+                push_chart_html_esc(mut out, sl.label)
+                out.push(": "); out.push_u64(sl.value)
+                if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+                out.push("\"><title>")
+                push_chart_html_esc(mut out, sl.label)
+                out.push(": "); out.push_u64(sl.value)
+                out.push("</title></path>")
+            }
+            si = si + 1u64
+        }
+
+        out.push("</svg>")
+
+        // Tabular legend with reactive feed hooks
+        if self.base.show_legend {
+            out.push("<div class=\"fc-donut-leg\">")
+            let li: u64 = 0u64
+            while li < n {
+                let sl: PolarSlice = self.slices[li]
+                out.push("<div class=\"fc-donut-row\" data-feed-out=\"chart.polar\" data-feed-value=\"")
+                push_chart_html_esc(mut out, sl.label)
+                out.push(":"); out.push_u64(sl.value)
+                out.push("\"><span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:")
+                out.push(chart_tone_css_var(sl.tone))
+                out.push("\"></span>")
+                push_chart_html_esc(mut out, sl.label)
+                out.push("</span><span class=\"fc-donut-pct\">")
+                out.push_u64(sl.value)
+                if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+                out.push("</span></div>")
+                li = li + 1u64
+            }
+            out.push("</div>")
+        }
+
+        out.push("</div>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.slices.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let max_v: u64 = 1u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.slices[i].value > max_v { max_v = self.slices[i].value }
+            i = i + 1u64
+        }
+        let j: u64 = 0u64
+        while j < n {
+            let sl: PolarSlice = self.slices[j]
+            let blocks: u64 = (sl.value * 20u64) / max_v
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(sl.tone))
+            let k: u64 = 0u64
+            while k < blocks { out.push("█"); k = k + 1u64 }
+            if blocks == 0u64 { out.push("▏") }
+            out.push(chart_ansi_reset())
+            out.push(" ")
+            out.push(sl.label)
+            out.push(" ")
+            out.push_u64(sl.value)
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push("\n")
+            j = j + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.slices.len()
+        let max_v: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.slices[i].value > max_v { max_v = self.slices[i].value }
+            i = i + 1u64
+        }
+        push_chart_ir_open(mut out, self.base, "polar_area_chart")
+        out.push(",\"unit\":\""); push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"max_val\":"); out.push_u64(max_v)
+        out.push(",\"slices\":[")
+        let j: u64 = 0u64
+        while j < n {
+            let sl: PolarSlice = self.slices[j]
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, sl.label)
+            out.push("\",\"value\":"); out.push_u64(sl.value)
+            out.push(",\"tone\":\""); out.push(chart_tone_name(sl.tone))
+            out.push("\"}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

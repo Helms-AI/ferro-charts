@@ -34,7 +34,7 @@ priv fn rd_clamp_100(v: u32) -> u32 {
 }
 
 // Precomputed clockwise-from-top (-90 deg) unit-circle cos * 1000 for 3..8 axes (zero libm!).
-priv fn radar_cos_x1000(n: u64, idx: u64) -> i64 {
+pub fn radar_cos_x1000(n: u64, idx: u64) -> i64 {
     if n == 3u64 {
         if idx == 0u64 { 0i64 } else if idx == 1u64 { 866i64 } else { -866i64 }
     } else if n == 4u64 {
@@ -51,7 +51,7 @@ priv fn radar_cos_x1000(n: u64, idx: u64) -> i64 {
 }
 
 // Precomputed clockwise-from-top (-90 deg) unit-circle sin * 1000 for 3..8 axes (zero libm!).
-priv fn radar_sin_x1000(n: u64, idx: u64) -> i64 {
+pub fn radar_sin_x1000(n: u64, idx: u64) -> i64 {
     if n == 3u64 {
         if idx == 0u64 { -1000i64 } else { 500i64 }
     } else if n == 4u64 {

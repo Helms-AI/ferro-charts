@@ -1,0 +1,105 @@
+// Ferro Charts — RFC-4180 Formula-Safe CSV Export & Standalone SVG Serializer.
+// Pure Ferro, zero JS, neutralizes spreadsheet formula injection (=, +, -, @, TAB, CR).
+namespace charts;
+
+@noinline
+pub fn push_csv_cell(mut out: str, raw: str) {
+    let n: u64 = raw.len()
+    let formula_risk: bool = false
+    if n > 0u64 {
+        let b0: u8 = raw.byte(0u64)
+        if b0 == 61u8 || b0 == 43u8 || b0 == 45u8 || b0 == 64u8 || b0 == 9u8 || b0 == 13u8 {
+            formula_risk = true
+        }
+    }
+    let needs_quote: bool = formula_risk
+    let i: u64 = 0u64
+    while i < n && !needs_quote {
+        let b: u8 = raw.byte(i)
+        if b == 44u8 || b == 34u8 || b == 10u8 || b == 13u8 {
+            needs_quote = true
+        }
+        i = i + 1u64
+    }
+    if needs_quote {
+        out.push_byte(34u8)
+        if formula_risk { out.push_byte(39u8) }
+        let j: u64 = 0u64
+        while j < n {
+            let b: u8 = raw.byte(j)
+            if b == 34u8 { out.push("\"\"") }
+            else { out.push_byte(b) }
+            j = j + 1u64
+        }
+        out.push_byte(34u8)
+    } else {
+        out.push(raw)
+    }
+}
+
+// Exports tabular chart data as RFC-4180 CRLF CSV with formula-injection protection.
+// `cells` is row-major with `headers.len()` columns per row.
+@noinline
+pub fn export_chart_csv(headers: Vec<str>, cells: Vec<str>) -> str {
+    let out: str = ""
+    let cols: u64 = headers.len()
+    if cols == 0u64 { return out }
+    let hi: u64 = 0u64
+    while hi < cols {
+        if hi > 0u64 { out.push_byte(44u8) }
+        push_csv_cell(mut out, headers[hi])
+        hi = hi + 1u64
+    }
+    out.push("\r\n")
+    let total: u64 = cells.len()
+    let ci: u64 = 0u64
+    while ci < total {
+        let col: u64 = ci % cols
+        if col > 0u64 { out.push_byte(44u8) }
+        push_csv_cell(mut out, cells[ci])
+        if col == cols - 1u64 || ci == total - 1u64 {
+            out.push("\r\n")
+        }
+        ci = ci + 1u64
+    }
+    out
+}
+
+priv fn svg_slice(s: str, start: u64, end: u64) -> str {
+    let out: str = ""
+    let i: u64 = start
+    let lim: u64 = if end > s.len() { s.len() } else { end }
+    while i < lim {
+        out.push_byte(s.byte(i))
+        i = i + 1u64
+    }
+    out
+}
+
+// Extracts <svg ...>...</svg> from rendered chart HTML and wraps it as a standalone XML SVG file.
+@noinline
+pub fn export_standalone_svg(svg_html: str) -> str {
+    let open_idx: u64 = svg_html.find("<svg")
+    let close_pat: str = "</svg>"
+    let close_idx: u64 = svg_html.find(close_pat)
+    if open_idx >= svg_html.len() || close_idx >= svg_html.len() || close_idx < open_idx {
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>\n"
+    }
+    let inner_end: u64 = close_idx + close_pat.len()
+    let raw_svg: str = svg_slice(svg_html, open_idx, inner_end)
+    let tag_end: u64 = raw_svg.find(">")
+    if tag_end >= raw_svg.len() { return raw_svg }
+
+    let out: str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+    let head_tag: str = svg_slice(raw_svg, 0u64, tag_end)
+    out.push(head_tag)
+    if !head_tag.contains("xmlns=") {
+        out.push(" xmlns=\"http://www.w3.org/2000/svg\"")
+    }
+    out.push("><style>")
+    out.push(emit_charts_css())
+    out.push("</style>")
+    out.push(svg_slice(raw_svg, tag_end + 1u64, raw_svg.len()))
+    out.push("\n")
+    out
+}
