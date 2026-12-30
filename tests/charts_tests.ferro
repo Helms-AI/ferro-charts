@@ -179,6 +179,53 @@ priv fn make_sample_funnel() -> FunnelChart {
     fn_c
 }
 
+priv fn make_sample_candlestick() -> CandlestickChart {
+    let base: ChartBase = ChartBase.new("cs-mkt", "FERRO/USD Session OHLC")
+        .with_subtitle("5-interval price action, SMA-3 & volume")
+        .with_dimensions(520u32, 230u32)
+    let cs: CandlestickChart = CandlestickChart.new(base, "$", true, true)
+    cs.candles.push(OhlcCandle { label: "09:30", open: 100i64, high: 112i64, low: 96i64, close: 108i64, volume: 420u64 })
+    cs.candles.push(OhlcCandle { label: "10:00", open: 108i64, high: 118i64, low: 104i64, close: 115i64, volume: 580u64 })
+    cs.candles.push(OhlcCandle { label: "10:30", open: 115i64, high: 117i64, low: 102i64, close: 105i64, volume: 640u64 })
+    cs.candles.push(OhlcCandle { label: "11:00", open: 105i64, high: 121i64, low: 104i64, close: 119i64, volume: 710u64 })
+    cs.candles.push(OhlcCandle { label: "11:30", open: 119i64, high: 126i64, low: 116i64, close: 124i64, volume: 530u64 })
+    cs
+}
+
+priv fn make_sample_waterfall() -> WaterfallChart {
+    let base: ChartBase = ChartBase.new("wf-lat", "Frame Budget Breakdown")
+        .with_subtitle("Latency delta by pipeline stage (us)")
+        .with_dimensions(520u32, 220u32)
+    let wf: WaterfallChart = WaterfallChart.new(base, "us")
+    wf.steps.push(WaterfallStep { label: "Base", delta: 24i64, is_total: true })
+    wf.steps.push(WaterfallStep { label: "Layout", delta: 9i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "Cache", delta: -11i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "SVG", delta: 6i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "ZeroJS", delta: -8i64, is_total: false })
+    wf.steps.push(WaterfallStep { label: "Total", delta: 20i64, is_total: true })
+    wf
+}
+
+priv fn make_sample_sankey() -> SankeyChart {
+    let base: ChartBase = ChartBase.new("sk-pipe", "Compiler & Memory Flow")
+        .with_subtitle("3-stage pure-Ferro pipeline allocation (MB)")
+        .with_dimensions(560u32, 230u32)
+    let sk: SankeyChart = SankeyChart.new(base, "MB")
+    sk.nodes.push(SankeyNode { id: "src", label: "Source AST", column: 0u32, tone: ChartTone.Info })
+    sk.nodes.push(SankeyNode { id: "pkg", label: "Packages", column: 0u32, tone: ChartTone.Accent })
+    sk.nodes.push(SankeyNode { id: "ir", label: "Typed IR", column: 1u32, tone: ChartTone.Success })
+    sk.nodes.push(SankeyNode { id: "opt", label: "LLVM Opt", column: 1u32, tone: ChartTone.Warning })
+    sk.nodes.push(SankeyNode { id: "bin", label: "Native Bin", column: 2u32, tone: ChartTone.Success })
+    sk.nodes.push(SankeyNode { id: "wasm", label: "WASM32", column: 2u32, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "src", target: "ir", value: 42u64, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "pkg", target: "ir", value: 28u64, tone: ChartTone.Accent })
+    sk.links.push(SankeyLink { source: "pkg", target: "opt", value: 18u64, tone: ChartTone.Warning })
+    sk.links.push(SankeyLink { source: "ir", target: "bin", value: 48u64, tone: ChartTone.Success })
+    sk.links.push(SankeyLink { source: "ir", target: "wasm", value: 22u64, tone: ChartTone.Info })
+    sk.links.push(SankeyLink { source: "opt", target: "bin", value: 18u64, tone: ChartTone.Warning })
+    sk
+}
+
 test "ch_01_base_css_and_escapers" {
     let css: str = emit_charts_css()
     assert css.contains("--ui-accent")
@@ -439,7 +486,7 @@ test "ch_08_heatmap_matrix_and_xss" {
     assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
 }
 
-test "ch_09_full_11_chart_dashboard_perf_gate" {
+test "ch_09_full_14_chart_dashboard_perf_gate" {
     let sp: Sparkline = make_sample_sparkline()
     let lc: LineChart = make_sample_line_chart()
     let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
@@ -451,6 +498,9 @@ test "ch_09_full_11_chart_dashboard_perf_gate" {
     let sc: ScatterChart = make_sample_scatter()
     let rd: RadarChart = make_sample_radar()
     let fn_c: FunnelChart = make_sample_funnel()
+    let cs: CandlestickChart = make_sample_candlestick()
+    let wf: WaterfallChart = make_sample_waterfall()
+    let sk: SankeyChart = make_sample_sankey()
 
     // Warmup
     let w: u64 = 0u64
@@ -466,6 +516,9 @@ test "ch_09_full_11_chart_dashboard_perf_gate" {
         let _9: str = sc.render_svg_html()
         let _10: str = rd.render_svg_html()
         let _11: str = fn_c.render_svg_html()
+        let _12: str = cs.render_svg_html()
+        let _13: str = wf.render_svg_html()
+        let _14: str = sk.render_svg_html()
         w = w + 1u64
     }
 
@@ -486,7 +539,10 @@ test "ch_09_full_11_chart_dashboard_perf_gate" {
             let a9: str = sc.render_svg_html()
             let a10: str = rd.render_svg_html()
             let a11: str = fn_c.render_svg_html()
-            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64
+            let a12: str = cs.render_svg_html()
+            let a13: str = wf.render_svg_html()
+            let a14: str = sk.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64
             k = k + 1u64
         }
         let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
@@ -496,8 +552,8 @@ test "ch_09_full_11_chart_dashboard_perf_gate" {
     sort_u64_ch(mut samples)
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
-    let gate_ns: u64 = if is_ci { 45000u64 } else { 25000u64 }
-    std.sys.Stdio.write_out("ch_09 11-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    let gate_ns: u64 = if is_ci { 65000u64 } else { 35000u64 }
+    std.sys.Stdio.write_out("ch_09 14-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
 
@@ -651,4 +707,103 @@ test "ch_14_funnel_chart_svg_tui_ir_and_zero_edge" {
 
     let fn_e: FunnelChart = FunnelChart.new(ChartBase.new("fn-e", "Empty"))
     assert fn_e.render_svg_html().contains("No data")
+}
+
+test "ch_15_candlestick_ohlc_sma_volume_and_xss" {
+    let cs: CandlestickChart = make_sample_candlestick()
+    let svg: str = render_chart_svg_html(cs)
+    assert svg.contains("<svg")
+    assert svg.contains("<line")
+    assert svg.contains("<rect")
+    assert svg.contains("<polyline")
+    assert svg.contains("--ui-success")
+    assert svg.contains("--ui-danger")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(cs)
+    assert tui.contains("FERRO/USD Session OHLC")
+    assert tui.contains("09:30")
+
+    let ir: str = render_chart_ir_json(cs)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"candlestick_chart\"")
+    assert ir.contains("\"show_sma\":true")
+
+    // Adversarial: doji candle, zero volume, XSS, empty
+    let cs_x: CandlestickChart = CandlestickChart.new(ChartBase.new("cs-x", "<script>c</script>"), "$", false, true)
+    cs_x.candles.push(OhlcCandle { label: "<img x>", open: 50i64, high: 50i64, low: 50i64, close: 50i64, volume: 0u64 })
+    let svg_x: str = cs_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+    assert svg_x.contains("<rect")
+
+    let cs_e: CandlestickChart = CandlestickChart.new(ChartBase.new("cs-e", "Empty"), "$", true, true)
+    assert cs_e.render_svg_html().contains("No data")
+}
+
+test "ch_16_waterfall_cumulative_connectors_and_xss" {
+    let wf: WaterfallChart = make_sample_waterfall()
+    let svg: str = render_chart_svg_html(wf)
+    assert svg.contains("<svg")
+    assert svg.contains("<rect")
+    assert svg.contains("fc-wf-conn")
+    assert svg.contains("+9")
+    assert svg.contains("-11")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(wf)
+    assert tui.contains("Frame Budget Breakdown")
+    assert tui.contains("Layout")
+
+    let ir: str = render_chart_ir_json(wf)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"waterfall_chart\"")
+    assert ir.contains("\"final_total\":20")
+
+    // Adversarial: XSS + empty
+    let wf_x: WaterfallChart = WaterfallChart.new(ChartBase.new("wf-x", "<script>w</script>"), "ms")
+    wf_x.steps.push(WaterfallStep { label: "<b>S</b>", delta: -5i64, is_total: false })
+    let svg_x: str = wf_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<b>")
+    assert svg_x.contains("<rect")
+
+    let wf_e: WaterfallChart = WaterfallChart.new(ChartBase.new("wf-e", "Empty"), "ms")
+    assert wf_e.render_svg_html().contains("No data")
+}
+
+test "ch_17_sankey_3col_bezier_ribbons_and_xss" {
+    let sk: SankeyChart = make_sample_sankey()
+    let svg: str = render_chart_svg_html(sk)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains(" C ")
+    assert svg.contains("<rect")
+    assert svg.contains("Source AST")
+    assert svg.contains("Native Bin")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sk)
+    assert tui.contains("Compiler & Memory Flow")
+    assert tui.contains("Source AST")
+
+    let ir: str = render_chart_ir_json(sk)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"sankey_chart\"")
+    assert ir.contains("\"source\":\"src\"")
+
+    // Adversarial: XSS + zero-value link + empty
+    let sk_x: SankeyChart = SankeyChart.new(ChartBase.new("sk-x", "<script>k</script>"), "KB")
+    sk_x.nodes.push(SankeyNode { id: "a", label: "<img a>", column: 0u32, tone: ChartTone.Info })
+    sk_x.nodes.push(SankeyNode { id: "b", label: "B", column: 2u32, tone: ChartTone.Success })
+    sk_x.links.push(SankeyLink { source: "a", target: "b", value: 0u64, tone: ChartTone.Muted })
+    let svg_x: str = sk_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let sk_e: SankeyChart = SankeyChart.new(ChartBase.new("sk-e", "Empty"), "KB")
+    assert sk_e.render_svg_html().contains("No data")
 }

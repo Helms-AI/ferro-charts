@@ -321,6 +321,8 @@ pub fn emit_charts_css() -> str {
     css.push(".fc-quadrant{stroke:var(--ui-border-strong,#3e4860);stroke-width:1;stroke-dasharray:4 4;fill:none}\n")
     css.push(".fc-funnel-lbl{fill:#ffffff;font-size:11px;font-weight:600;pointer-events:none}\n")
     css.push(".fc-funnel-conv{fill:var(--ui-text-secondary,#a1adbf);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:11px}\n")
+    css.push(".fc-wf-conn{stroke:var(--ui-border-strong,#3e4860);stroke-width:1;stroke-dasharray:3 2;fill:none}\n")
+    css.push(".fc-sk-lbl{fill:var(--ui-text-primary,#f1f5f9);font-size:11px;font-weight:500}\n")
     css.push(".fc-fragment{display:flex;flex-direction:column;gap:14px}\n")
     css.push(".fc-tm-lbl{fill:#ffffff;font-size:11px;font-weight:600;pointer-events:none}\n")
     css.push(".fc-tm-sz{fill:rgba(255,255,255,.82);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:10px;pointer-events:none}\n")

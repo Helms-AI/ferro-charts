@@ -15,7 +15,10 @@
         "../../src/charts/timeline.ferro",
         "../../src/charts/scatter_chart.ferro",
         "../../src/charts/radar_chart.ferro",
-        "../../src/charts/funnel_chart.ferro"
+        "../../src/charts/funnel_chart.ferro",
+        "../../src/charts/candlestick_chart.ferro",
+        "../../src/charts/waterfall_chart.ferro",
+        "../../src/charts/sankey_chart.ferro"
       ],
       "link_flags": []
     },
@@ -33,7 +36,10 @@
         "../../src/charts/timeline.ferro",
         "../../src/charts/scatter_chart.ferro",
         "../../src/charts/radar_chart.ferro",
-        "../../src/charts/funnel_chart.ferro"
+        "../../src/charts/funnel_chart.ferro",
+        "../../src/charts/candlestick_chart.ferro",
+        "../../src/charts/waterfall_chart.ferro",
+        "../../src/charts/sankey_chart.ferro"
       ],
       "link_flags": []
     },
@@ -51,7 +57,10 @@
         "../../src/charts/timeline.ferro",
         "../../src/charts/scatter_chart.ferro",
         "../../src/charts/radar_chart.ferro",
-        "../../src/charts/funnel_chart.ferro"
+        "../../src/charts/funnel_chart.ferro",
+        "../../src/charts/candlestick_chart.ferro",
+        "../../src/charts/waterfall_chart.ferro",
+        "../../src/charts/sankey_chart.ferro"
       ],
       "link_flags": []
     },
@@ -69,7 +78,10 @@
         "../../src/charts/timeline.ferro",
         "../../src/charts/scatter_chart.ferro",
         "../../src/charts/radar_chart.ferro",
-        "../../src/charts/funnel_chart.ferro"
+        "../../src/charts/funnel_chart.ferro",
+        "../../src/charts/candlestick_chart.ferro",
+        "../../src/charts/waterfall_chart.ferro",
+        "../../src/charts/sankey_chart.ferro"
       ],
       "link_flags": []
     }
