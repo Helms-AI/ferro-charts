@@ -33,6 +33,9 @@ Every visualization implements `ChartRenderer` (`render_svg_html`, `render_tui_a
 - **`MarimekkoChart`** (`src/charts/marimekko_chart.ferro`) — 2D variable-width proportional mosaic with largest-remainder 100% rounding and `[data-feed-out="chart.mekko"]` hooks.
 - **`SlopeChart`** (`src/charts/slope_chart.ferro`) — 2-column before/after slope comparison lines with endpoint dots and delta tooltips.
 - **`DumbbellChart`** (`src/charts/dumbbell_chart.ferro`) — Horizontal barbell gap chart showing baseline → optimized reductions with signed `%` callouts.
+- **`LollipopChart`** (`src/charts/lollipop_chart.ferro`) — Ranked minimal horizontal stem-and-dot comparison chart with right-aligned tabular readouts.
+- **`RadialBarChart`** (`src/charts/radial_bar_chart.ferro`) — Concentric radial progress rings (`stroke-dasharray`, zero `libm`) with `[data-feed-out="chart.radial"]` hooks.
+- **`DotMatrixChart`** (`src/charts/dot_matrix_chart.ferro`) — 10×10 proportional 100-unit dot-matrix waffle chart with largest-remainder normalization.
 - **Export (`src/charts/export.ferro`)** — RFC-4180 formula-safe CSV (`export_chart_csv`) and standalone self-contained SVG XML (`export_standalone_svg`), plus `--mode csv` CLI verb.
 
 ## Verification & Gallery CLI

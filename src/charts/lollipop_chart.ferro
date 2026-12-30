@@ -1,0 +1,188 @@
+// Ferro Charts — Ranked Minimal Horizontal Lollipop Chart (SVG + TUI ANSI + IR JSON).
+namespace charts;
+
+pub struct LollipopItem {
+    pub label: str,
+    pub value: u64,
+    pub tone: ChartTone,
+}
+
+pub struct LollipopChart {
+    pub base: ChartBase,
+    pub unit: str,
+    pub items: Vec<LollipopItem>,
+}
+
+pub fn LollipopChart.new(base: ChartBase, unit: str) -> LollipopChart {
+    LollipopChart {
+        base: base,
+        unit: unit,
+        items: Vec.new(),
+    }
+}
+
+impl ChartRenderer for LollipopChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-lollipop")
+
+        let n: u64 = self.items.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let max_v: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.items[i].value > max_v { max_v = self.items[i].value }
+            i = i + 1u64
+        }
+        let safe_max: u64 = if max_v > 0u64 { max_v } else { 1u64 }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 520i64 }
+        let row_h: i64 = 36i64
+        let h: i64 = n.to_i64() * row_h + 20i64
+        let pad_l: i64 = 96i64
+        let pad_r: i64 = 72i64
+        let pad_t: i64 = 10i64
+        let plot_w: i64 = w - pad_l - pad_r
+        if plot_w < 60i64 { plot_w = 60i64 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Subtle vertical reference gridlines
+        if self.base.show_grid {
+            let g: i64 = 0i64
+            while g <= 4i64 {
+                let gx: i64 = pad_l * 100i64 + (g * plot_w * 100i64) / 4i64
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_x100(mut out, gx)
+                out.push("\" y1=\""); push_chart_i64(mut out, pad_t)
+                out.push("\" x2=\""); push_chart_x100(mut out, gx)
+                out.push("\" y2=\""); push_chart_i64(mut out, h - 10i64)
+                out.push("\" />")
+                g = g + 1i64
+            }
+        }
+
+        let j: u64 = 0u64
+        while j < n {
+            let it: LollipopItem = self.items[j]
+            let col: str = chart_tone_css_var(it.tone)
+            let cy: i64 = pad_t + j.to_i64() * row_h + row_h / 2i64
+            let ex: i64 = pad_l * 100i64 + ((it.value * plot_w.to_u64() * 100u64) / safe_max).to_i64()
+
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, pad_l - 10i64)
+            out.push("\" y=\""); push_chart_i64(mut out, cy + 4i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_html_esc(mut out, it.label)
+            out.push("</text>")
+
+            out.push("<g class=\"fc-bar\" data-tip=\"")
+            push_chart_html_esc(mut out, it.label)
+            out.push(": "); out.push_u64(it.value)
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push("\"><line x1=\""); push_chart_i64(mut out, pad_l)
+            out.push("\" y1=\""); push_chart_i64(mut out, cy)
+            out.push("\" x2=\""); push_chart_x100(mut out, ex)
+            out.push("\" y2=\""); push_chart_i64(mut out, cy)
+            out.push("\" stroke=\""); out.push(col)
+            out.push("\" stroke-width=\"2.5\" stroke-linecap=\"round\" /><circle cx=\"")
+            push_chart_x100(mut out, ex)
+            out.push("\" cy=\""); push_chart_i64(mut out, cy)
+            out.push("\" r=\"5.5\" fill=\""); out.push(col)
+            out.push("\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.5\"><title>")
+            push_chart_html_esc(mut out, it.label)
+            out.push(": "); out.push_u64(it.value)
+            out.push("</title></circle></g><text class=\"fc-val-lbl\" x=\"")
+            push_chart_i64(mut out, w - 8i64)
+            out.push("\" y=\""); push_chart_i64(mut out, cy + 4i64)
+            out.push("\" text-anchor=\"end\">")
+            out.push_u64(it.value)
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push("</text>")
+
+            j = j + 1u64
+        }
+
+        out.push("<line class=\"fc-axis\" x1=\""); push_chart_i64(mut out, pad_l)
+        out.push("\" y1=\""); push_chart_i64(mut out, pad_t)
+        out.push("\" x2=\""); push_chart_i64(mut out, pad_l)
+        out.push("\" y2=\""); push_chart_i64(mut out, h - 10i64)
+        out.push("\" /></svg>")
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.items.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let max_v: u64 = 1u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.items[i].value > max_v { max_v = self.items[i].value }
+            i = i + 1u64
+        }
+        let j: u64 = 0u64
+        while j < n {
+            let it: LollipopItem = self.items[j]
+            let stem: u64 = (it.value * 20u64) / max_v
+            out.push("  ")
+            out.push(it.label)
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(it.tone))
+            let k: u64 = 0u64
+            while k < stem { out.push("─"); k = k + 1u64 }
+            out.push("●")
+            out.push(chart_ansi_reset())
+            out.push(" ")
+            out.push_u64(it.value)
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push("\n")
+            j = j + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.items.len()
+        let max_v: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.items[i].value > max_v { max_v = self.items[i].value }
+            i = i + 1u64
+        }
+        push_chart_ir_open(mut out, self.base, "lollipop_chart")
+        out.push(",\"unit\":\""); push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"max_val\":"); out.push_u64(max_v)
+        out.push(",\"items\":[")
+        let j: u64 = 0u64
+        while j < n {
+            let it: LollipopItem = self.items[j]
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, it.label)
+            out.push("\",\"value\":"); out.push_u64(it.value)
+            out.push(",\"tone\":\""); out.push(chart_tone_name(it.tone))
+            out.push("\"}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

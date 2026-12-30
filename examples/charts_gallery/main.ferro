@@ -450,6 +450,46 @@ priv fn cg_dumbbell() -> DumbbellChart {
 }
 
 @noinline
+priv fn cg_lollipop() -> LollipopChart {
+    let base: ChartBase = ChartBase.new("gal-lollipop", "Top Hot Functions")
+        .with_subtitle("Ranked pure-Ferro micro-benchmarks (ns)")
+        .with_dimensions(520u32, 220u32)
+    let lp: LollipopChart = LollipopChart.new(base, "ns")
+    lp.items.push(LollipopItem { label: "parse_expr", value: 420u64, tone: ChartTone.Accent })
+    lp.items.push(LollipopItem { label: "emit_svg", value: 310u64, tone: ChartTone.Info })
+    lp.items.push(LollipopItem { label: "type_check", value: 245u64, tone: ChartTone.Success })
+    lp.items.push(LollipopItem { label: "json_esc", value: 118u64, tone: ChartTone.Warning })
+    lp.items.push(LollipopItem { label: "hash_key", value: 64u64, tone: ChartTone.Muted })
+    lp
+}
+
+@noinline
+priv fn cg_radial_bar() -> RadialBarChart {
+    let base: ChartBase = ChartBase.new("gal-radial-bar", "Release Readiness Rings")
+        .with_subtitle("Concentric verification progress with feed hooks")
+        .with_dimensions(420u32, 220u32)
+    let rb: RadialBarChart = RadialBarChart.new(base)
+    rb.rings.push(RadialRing { label: "Tests", pct: 100u32, tone: ChartTone.Success })
+    rb.rings.push(RadialRing { label: "Perf Gates", pct: 94u32, tone: ChartTone.Accent })
+    rb.rings.push(RadialRing { label: "Visual QA", pct: 88u32, tone: ChartTone.Info })
+    rb.rings.push(RadialRing { label: "Docs Sync", pct: 76u32, tone: ChartTone.Warning })
+    rb
+}
+
+@noinline
+priv fn cg_dot_matrix() -> DotMatrixChart {
+    let base: ChartBase = ChartBase.new("gal-dot-matrix", "Codebase Composition (100 Dots)")
+        .with_subtitle("10x10 proportional unit waffle by subsystem")
+        .with_dimensions(420u32, 220u32)
+    let dm: DotMatrixChart = DotMatrixChart.new(base)
+    dm.categories.push(DotCategory { label: "Charts Core", units: 520u64, tone: ChartTone.Accent })
+    dm.categories.push(DotCategory { label: "Tests & Perf", units: 270u64, tone: ChartTone.Info })
+    dm.categories.push(DotCategory { label: "Gallery CLI", units: 140u64, tone: ChartTone.Success })
+    dm.categories.push(DotCategory { label: "Export & Docs", units: 70u64, tone: ChartTone.Muted })
+    dm
+}
+
+@noinline
 priv fn cg_build_csv() -> str {
     let hdrs: Vec<str> = Vec.new()
     hdrs.push("Chart"); hdrs.push("Series"); hdrs.push("Value"); hdrs.push("Unit")
@@ -500,8 +540,12 @@ priv fn cg_build_inner_sections() -> str {
     out.push(cg_marimekko().render_svg_html())
     out.push(cg_slope().render_svg_html())
     out.push(cg_dumbbell().render_svg_html())
+    out.push(cg_lollipop().render_svg_html())
+    out.push(cg_radial_bar().render_svg_html())
+    out.push(cg_dot_matrix().render_svg_html())
+    out.push("<div class=\"gal-full\">")
     out.push(cg_timeline().render_svg_html())
-    out.push("</section>\n")
+    out.push("</div></section>\n")
     out
 }
 
@@ -534,7 +578,7 @@ priv fn cg_build_html(theme_id: str) -> str {
     out.push(".gal-full{grid-column:1 / -1}\n")
     out.push(emit_charts_css())
     out.push("</style>\n</head>\n<body>\n<main class=\"gal-shell\">\n")
-    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 27 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
+    out.push("<header class=\"gal-hdr\"><h1 class=\"gal-h1\">Ferro Charts · Data Visualization Suite</h1><span class=\"gal-meta\">@ferro/charts@1 · 30 Charts · Pure SVG + CSS · Zero JS</span></header>\n")
     out.push(cg_build_inner_sections())
     out.push("</main>\n</body>\n</html>\n")
     out
@@ -599,6 +643,12 @@ priv fn cg_build_tui() -> str {
     out.push(cg_slope().render_tui_ansi())
     out.push("\n")
     out.push(cg_dumbbell().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_lollipop().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_radial_bar().render_tui_ansi())
+    out.push("\n")
+    out.push(cg_dot_matrix().render_tui_ansi())
     out
 }
 
@@ -660,6 +710,12 @@ priv fn cg_build_ir() -> str {
     out.push(cg_slope().render_ir_json())
     out.push(",")
     out.push(cg_dumbbell().render_ir_json())
+    out.push(",")
+    out.push(cg_lollipop().render_ir_json())
+    out.push(",")
+    out.push(cg_radial_bar().render_ir_json())
+    out.push(",")
+    out.push(cg_dot_matrix().render_ir_json())
     out.push("]}\n")
     out
 }
@@ -705,6 +761,9 @@ priv fn cg_run_audit() -> u8 {
     let mk: MarimekkoChart = cg_marimekko()
     let sl: SlopeChart = cg_slope()
     let db: DumbbellChart = cg_dumbbell()
+    let lp: LollipopChart = cg_lollipop()
+    let rb: RadialBarChart = cg_radial_bar()
+    let dm: DotMatrixChart = cg_dot_matrix()
 
     viols = viols + cg_check_one(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
     viols = viols + cg_check_one(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
@@ -734,6 +793,9 @@ priv fn cg_run_audit() -> u8 {
     viols = viols + cg_check_one(mk.render_svg_html(), mk.render_tui_ansi(), mk.render_ir_json())
     viols = viols + cg_check_one(sl.render_svg_html(), sl.render_tui_ansi(), sl.render_ir_json())
     viols = viols + cg_check_one(db.render_svg_html(), db.render_tui_ansi(), db.render_ir_json())
+    viols = viols + cg_check_one(lp.render_svg_html(), lp.render_tui_ansi(), lp.render_ir_json())
+    viols = viols + cg_check_one(rb.render_svg_html(), rb.render_tui_ansi(), rb.render_ir_json())
+    viols = viols + cg_check_one(dm.render_svg_html(), dm.render_tui_ansi(), dm.render_ir_json())
 
     let html_dark: str = cg_build_html("ferro")
     let html_light: str = cg_build_html("ferro-light")
@@ -745,7 +807,7 @@ priv fn cg_run_audit() -> u8 {
     let ok: bool = viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"charts\":27,\"violations\":")
+    out.push(",\"charts\":30,\"violations\":")
     out.push_u64(viols)
     out.push("}\n")
     std.sys.Stdio.write_out(out)
