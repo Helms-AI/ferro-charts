@@ -1,0 +1,177 @@
+// Ferro Charts — Pure-SVG Regional World/Continent GeoMap with Telemetry Pins.
+// Stylized polygon landmasses, coordinate grid, interactive pins + data-feed-out="chart.geo".
+namespace charts;
+
+pub struct GeoPin {
+    pub id: str,
+    pub label: str,
+    pub x_pct: u32,
+    pub y_pct: u32,
+    pub metric: str,
+    pub tone: ChartTone,
+}
+
+pub struct GeoMapSvg {
+    pub base: ChartBase,
+    pub pins: Vec<GeoPin>,
+}
+
+pub fn GeoMapSvg.new(base: ChartBase) -> GeoMapSvg {
+    GeoMapSvg {
+        base: base,
+        pins: Vec.new(),
+    }
+}
+
+priv fn gm_clamp_pct(p: u32) -> u32 {
+    if p > 100u32 { 100u32 } else { p }
+}
+
+impl ChartRenderer for GeoMapSvg {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-geomap")
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 560 250\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Subtle lat/lon coordinate grid
+        if self.base.show_grid {
+            out.push("<line class=\"fc-grid\" x1=\"0\" y1=\"50\" x2=\"560\" y2=\"50\" /><line class=\"fc-grid\" x1=\"0\" y1=\"125\" x2=\"560\" y2=\"125\" /><line class=\"fc-grid\" x1=\"0\" y1=\"200\" x2=\"560\" y2=\"200\" />")
+            out.push("<line class=\"fc-grid\" x1=\"140\" y1=\"0\" x2=\"140\" y2=\"250\" /><line class=\"fc-grid\" x1=\"280\" y1=\"0\" x2=\"280\" y2=\"250\" /><line class=\"fc-grid\" x1=\"420\" y1=\"0\" x2=\"420\" y2=\"250\" />")
+        }
+
+        // Stylized low-poly Precision Workstation continent silhouettes
+        out.push("<g fill=\"var(--ui-bg-elevated,#1c212e)\" stroke=\"var(--ui-border-subtle,#272e3f)\" stroke-width=\"1\">")
+        // North America
+        out.push("<polygon points=\"42,42 144,32 178,66 154,108 118,126 98,112 64,86\" />")
+        // South America
+        out.push("<polygon points=\"138,136 176,144 196,178 168,232 146,212 134,166\" />")
+        // Europe
+        out.push("<polygon points=\"258,44 322,36 334,76 296,88 262,80\" />")
+        // Africa
+        out.push("<polygon points=\"262,96 322,94 346,140 318,212 284,186 258,134\" />")
+        // Asia
+        out.push("<polygon points=\"334,36 488,42 508,92 462,134 404,136 346,104\" />")
+        // Oceania
+        out.push("<polygon points=\"442,168 506,166 516,206 462,214 440,192\" />")
+        out.push("</g>")
+
+        // Subtle inter-region backbone arcs between consecutive pins
+        let n: u64 = self.pins.len()
+        if n >= 2u64 {
+            let li: u64 = 0u64
+            while li + 1u64 < n {
+                let x0: i64 = (gm_clamp_pct(self.pins[li].x_pct).to_i64() * 560i64) / 100i64
+                let y0: i64 = (gm_clamp_pct(self.pins[li].y_pct).to_i64() * 250i64) / 100i64
+                let x1: i64 = (gm_clamp_pct(self.pins[li + 1u64].x_pct).to_i64() * 560i64) / 100i64
+                let y1: i64 = (gm_clamp_pct(self.pins[li + 1u64].y_pct).to_i64() * 250i64) / 100i64
+                let mx: i64 = (x0 + x1) / 2i64
+                let my: i64 = (y0 + y1) / 2i64 - 18i64
+                out.push("<path d=\"M "); push_chart_i64(mut out, x0); out.push_byte(44u8); push_chart_i64(mut out, y0)
+                out.push(" Q "); push_chart_i64(mut out, mx); out.push_byte(44u8); push_chart_i64(mut out, my)
+                out.push_byte(32u8); push_chart_i64(mut out, x1); out.push_byte(44u8); push_chart_i64(mut out, y1)
+                out.push("\" fill=\"none\" stroke=\"var(--ui-border-strong,#3e4860)\" stroke-width=\"1.2\" stroke-dasharray=\"3 3\" />")
+                li = li + 1u64
+            }
+        }
+
+        // Interactive telemetry pins
+        let pi: u64 = 0u64
+        while pi < n {
+            let p: GeoPin = self.pins[pi]
+            let px: i64 = (gm_clamp_pct(p.x_pct).to_i64() * 560i64) / 100i64
+            let py: i64 = (gm_clamp_pct(p.y_pct).to_i64() * 250i64) / 100i64
+            let col: str = chart_tone_css_var(p.tone)
+
+            out.push("<g class=\"fc-pt\" data-feed-out=\"chart.geo\" data-feed-value=\"")
+            push_chart_html_esc(mut out, p.id)
+            out.push(":"); push_chart_html_esc(mut out, p.metric)
+            out.push("\" data-tip=\"")
+            push_chart_html_esc(mut out, p.label)
+            if p.metric.len() > 0u64 { out.push(" · "); push_chart_html_esc(mut out, p.metric) }
+            out.push("\"><circle cx=\""); push_chart_i64(mut out, px)
+            out.push("\" cy=\""); push_chart_i64(mut out, py)
+            out.push("\" r=\"9\" fill=\""); out.push(col)
+            out.push("\" fill-opacity=\"0.22\" /><circle cx=\""); push_chart_i64(mut out, px)
+            out.push("\" cy=\""); push_chart_i64(mut out, py)
+            out.push("\" r=\"4.5\" fill=\""); out.push(col)
+            out.push("\" stroke=\"var(--ui-bg-surface,#131720)\" stroke-width=\"1.5\"><title>")
+            push_chart_html_esc(mut out, p.label)
+            out.push(" "); push_chart_html_esc(mut out, p.metric)
+            out.push("</title></circle><text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, px)
+            out.push("\" y=\""); push_chart_i64(mut out, py + 18i64)
+            out.push("\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, p.label)
+            out.push("</text></g>")
+            pi = pi + 1u64
+        }
+
+        out.push("</svg>")
+
+        if self.base.show_legend && n > 0u64 {
+            out.push("<div class=\"fc-legend\">")
+            let j: u64 = 0u64
+            while j < n {
+                let p: GeoPin = self.pins[j]
+                out.push("<span class=\"fc-leg-item\" data-feed-out=\"chart.geo\" data-feed-value=\"")
+                push_chart_html_esc(mut out, p.id)
+                out.push("\"><span class=\"fc-leg-dot\" style=\"background:")
+                out.push(chart_tone_css_var(p.tone))
+                out.push("\"></span>")
+                push_chart_html_esc(mut out, p.label)
+                if p.metric.len() > 0u64 { out.push(" · "); push_chart_html_esc(mut out, p.metric) }
+                out.push("</span>")
+                j = j + 1u64
+            }
+            out.push("</div>")
+        }
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.pins.len()
+        if n == 0u64 { out.push("  (no pins)\n"); return out }
+        let i: u64 = 0u64
+        while i < n {
+            let p: GeoPin = self.pins[i]
+            out.push("  ")
+            out.push(chart_tone_ansi_fg(p.tone)); out.push("◎"); out.push(chart_ansi_reset())
+            out.push(" "); out.push(p.label)
+            if p.metric.len() > 0u64 { out.push(" · "); out.push(p.metric) }
+            out.push("\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        push_chart_ir_open(mut out, self.base, "geo_map_svg")
+        out.push(",\"pins\":[")
+        let i: u64 = 0u64
+        while i < self.pins.len() {
+            let p: GeoPin = self.pins[i]
+            if i > 0u64 { out.push_byte(44u8) }
+            out.push("{\"id\":\""); push_chart_json_esc(mut out, p.id)
+            out.push("\",\"label\":\""); push_chart_json_esc(mut out, p.label)
+            out.push("\",\"x_pct\":"); out.push_u64(gm_clamp_pct(p.x_pct).to_u64())
+            out.push(",\"y_pct\":"); out.push_u64(gm_clamp_pct(p.y_pct).to_u64())
+            out.push(",\"metric\":\""); push_chart_json_esc(mut out, p.metric)
+            out.push("\",\"tone\":\""); out.push(chart_tone_name(p.tone))
+            out.push("\"}")
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

@@ -1,0 +1,154 @@
+// Ferro Charts — Stacked Proportional Pyramid Hierarchy Chart (SVG + TUI + IR JSON).
+namespace charts;
+
+pub struct PyramidTier {
+    pub label: str,
+    pub value: u64,
+    pub tone: ChartTone,
+}
+
+pub struct PyramidChart {
+    pub base: ChartBase,
+    pub unit: str,
+    pub tiers: Vec<PyramidTier>,
+}
+
+pub fn PyramidChart.new(base: ChartBase, unit: str) -> PyramidChart {
+    PyramidChart {
+        base: base,
+        unit: unit,
+        tiers: Vec.new(),
+    }
+}
+
+impl ChartRenderer for PyramidChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-pyramid")
+
+        let n: u64 = self.tiers.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        let total: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n { total = total + self.tiers[i].value; i = i + 1u64 }
+
+        let w: i64 = if self.base.width > 0u32 { self.base.width.to_i64() } else { 480i64 }
+        let h: i64 = if self.base.height > 0u32 { self.base.height.to_i64() } else { 220i64 }
+        let pad_x: i64 = 18i64
+        let pad_y: i64 = 12i64
+        let max_w: i64 = w - pad_x * 2i64 - 130i64
+        if max_w < 80i64 { max_w = 80i64 }
+        let cx_x100: i64 = (pad_x + max_w / 2i64) * 100i64
+        let usable_h: i64 = h - pad_y * 2i64
+        let row_h_x100: i64 = (usable_h * 100i64) / n.to_i64()
+        let gap_x100: i64 = 350i64
+        let draw_h_x100: i64 = if row_h_x100 > gap_x100 { row_h_x100 - gap_x100 } else { row_h_x100 }
+
+        out.push("<svg class=\"fc-svg\" viewBox=\"0 0 ")
+        push_chart_i64(mut out, w)
+        out.push(" ")
+        push_chart_i64(mut out, h)
+        out.push("\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        let j: u64 = 0u64
+        while j < n {
+            let t: PyramidTier = self.tiers[j]
+            let w_top: i64 = (j.to_i64() * max_w * 100i64) / n.to_i64()
+            let w_bot: i64 = ((j + 1u64).to_i64() * max_w * 100i64) / n.to_i64()
+            let y0: i64 = pad_y * 100i64 + j.to_i64() * row_h_x100
+            let y1: i64 = y0 + draw_h_x100
+            let pct: u64 = if total > 0u64 { (t.value * 100u64) / total } else { 0u64 }
+            let col: str = chart_tone_css_var(t.tone)
+
+            out.push("<g class=\"fc-tile\" data-tip=\"")
+            push_chart_html_esc(mut out, t.label)
+            out.push(": "); out.push_u64(t.value)
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push(" ("); out.push_u64(pct); out.push("%)\"><polygon points=\"")
+            push_chart_x100(mut out, cx_x100 - w_top / 2i64); out.push_byte(44u8); push_chart_x100(mut out, y0); out.push_byte(32u8)
+            push_chart_x100(mut out, cx_x100 + w_top / 2i64); out.push_byte(44u8); push_chart_x100(mut out, y0); out.push_byte(32u8)
+            push_chart_x100(mut out, cx_x100 + w_bot / 2i64); out.push_byte(44u8); push_chart_x100(mut out, y1); out.push_byte(32u8)
+            push_chart_x100(mut out, cx_x100 - w_bot / 2i64); out.push_byte(44u8); push_chart_x100(mut out, y1)
+            out.push("\" fill=\""); out.push(col)
+            out.push("\" fill-opacity=\"0.86\"><title>")
+            push_chart_html_esc(mut out, t.label)
+            out.push(": "); out.push_u64(t.value)
+            out.push("</title></polygon></g>")
+
+            // Right-aligned label + value
+            out.push("<text class=\"fc-val-lbl\" x=\""); push_chart_i64(mut out, w - 10i64)
+            out.push("\" y=\""); push_chart_x100(mut out, y0 + draw_h_x100 / 2i64 + 350i64)
+            out.push("\" text-anchor=\"end\">")
+            push_chart_html_esc(mut out, t.label)
+            out.push(" · "); out.push_u64(t.value)
+            if self.unit.len() > 0u64 { out.push(" "); push_chart_html_esc(mut out, self.unit) }
+            out.push("</text>")
+
+            j = j + 1u64
+        }
+
+        out.push("</svg>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.tiers.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let i: u64 = 0u64
+        while i < n {
+            let t: PyramidTier = self.tiers[i]
+            let blocks: u64 = ((i + 1u64) * 20u64) / n
+            let pad: u64 = (20u64 - blocks) / 2u64
+            out.push("  ")
+            let p: u64 = 0u64
+            while p < pad { out.push(" "); p = p + 1u64 }
+            out.push(chart_tone_ansi_fg(t.tone))
+            let b: u64 = 0u64
+            while b < blocks { out.push("█"); b = b + 1u64 }
+            out.push(chart_ansi_reset())
+            out.push("  "); out.push(t.label)
+            out.push(" "); out.push_u64(t.value)
+            if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+            out.push("\n")
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.tiers.len()
+        let total: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n { total = total + self.tiers[i].value; i = i + 1u64 }
+        push_chart_ir_open(mut out, self.base, "pyramid_chart")
+        out.push(",\"unit\":\""); push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"total\":"); out.push_u64(total)
+        out.push(",\"tiers\":[")
+        let j: u64 = 0u64
+        while j < n {
+            let t: PyramidTier = self.tiers[j]
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, t.label)
+            out.push("\",\"value\":"); out.push_u64(t.value)
+            out.push(",\"tone\":\""); out.push(chart_tone_name(t.tone))
+            out.push("\"}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

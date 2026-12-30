@@ -1,0 +1,150 @@
+// Ferro Charts — Open 240-Degree Arc KPI Gauge (Zero-libm stroke-dasharray).
+// Rounded stroke caps, threshold track segments, bold centered tabular readout.
+namespace charts;
+
+pub struct ArcGauge {
+    pub base: ChartBase,
+    pub value: u32,
+    pub max_value: u32,
+    pub warn_at: u32,
+    pub danger_at: u32,
+    pub unit: str,
+    pub label: str,
+}
+
+pub fn ArcGauge.new(
+    base: ChartBase,
+    value: u32,
+    max_value: u32,
+    warn_at: u32,
+    danger_at: u32,
+    unit: str,
+    label: str,
+) -> ArcGauge {
+    ArcGauge {
+        base: base,
+        value: value,
+        max_value: max_value,
+        warn_at: warn_at,
+        danger_at: danger_at,
+        unit: unit,
+        label: label,
+    }
+}
+
+priv fn ag_tone(value: u32, warn_at: u32, danger_at: u32) -> ChartTone {
+    if value >= danger_at { ChartTone.Danger }
+    else if value >= warn_at { ChartTone.Warning }
+    else { ChartTone.Success }
+}
+
+impl ChartRenderer for ArcGauge {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-arc-gauge")
+
+        let safe_max: u64 = if self.max_value > 0u32 { self.max_value.to_u64() } else { 100u64 }
+        let clamped: u64 = if self.value.to_u64() > safe_max { safe_max } else { self.value.to_u64() }
+        let warn_c: u64 = if self.warn_at.to_u64() > safe_max { safe_max } else { self.warn_at.to_u64() }
+        let dang_c: u64 = if self.danger_at.to_u64() > safe_max { safe_max } else { self.danger_at.to_u64() }
+        let tone: ChartTone = ag_tone(self.value, self.warn_at, self.danger_at)
+
+        // r = 60, full circumference = 37699 (x100), 240 deg = 25133 (x100), starts at 150 deg
+        let full_c: i64 = 37699i64
+        let arc_240: i64 = 25133i64
+        let val_len: i64 = ((clamped * arc_240.to_u64()) / safe_max).to_i64()
+        let warn_off: i64 = ((warn_c * arc_240.to_u64()) / safe_max).to_i64()
+        let dang_off: i64 = ((dang_c * arc_240.to_u64()) / safe_max).to_i64()
+        let warn_span: i64 = if dang_off > warn_off { dang_off - warn_off } else { 0i64 }
+        let dang_span: i64 = if arc_240 > dang_off { arc_240 - dang_off } else { 0i64 }
+
+        out.push("<svg class=\"fc-svg\" style=\"max-width:196px;margin:0 auto\" viewBox=\"0 0 180 156\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\">")
+
+        // Background 240-deg base track
+        out.push("<circle cx=\"90\" cy=\"90\" r=\"60\" fill=\"none\" stroke=\"var(--ui-bg-elevated,#1c212e)\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-dasharray=\"")
+        push_chart_x100(mut out, arc_240); out.push(" "); push_chart_x100(mut out, full_c - arc_240)
+        out.push("\" transform=\"rotate(150 90 90)\" />")
+
+        // Subtle threshold track bands (warning & danger zones)
+        if warn_span > 0i64 {
+            out.push("<circle cx=\"90\" cy=\"90\" r=\"60\" fill=\"none\" stroke=\"var(--ui-warning,#f59e0b)\" stroke-opacity=\"0.22\" stroke-width=\"14\" stroke-dasharray=\"")
+            push_chart_x100(mut out, warn_span); out.push(" "); push_chart_x100(mut out, full_c - warn_span)
+            out.push("\" stroke-dashoffset=\""); push_chart_x100(mut out, 0i64 - warn_off)
+            out.push("\" transform=\"rotate(150 90 90)\" />")
+        }
+        if dang_span > 0i64 {
+            out.push("<circle cx=\"90\" cy=\"90\" r=\"60\" fill=\"none\" stroke=\"var(--ui-danger,#ef4444)\" stroke-opacity=\"0.24\" stroke-width=\"14\" stroke-dasharray=\"")
+            push_chart_x100(mut out, dang_span); out.push(" "); push_chart_x100(mut out, full_c - dang_span)
+            out.push("\" stroke-dashoffset=\""); push_chart_x100(mut out, 0i64 - dang_off)
+            out.push("\" transform=\"rotate(150 90 90)\" />")
+        }
+
+        // Active value arc
+        out.push("<circle class=\"fc-arc\" cx=\"90\" cy=\"90\" r=\"60\" fill=\"none\" stroke=\"")
+        out.push(chart_tone_css_var(tone))
+        out.push("\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-dasharray=\"")
+        push_chart_x100(mut out, val_len); out.push(" "); push_chart_x100(mut out, full_c - val_len)
+        out.push("\" transform=\"rotate(150 90 90)\" data-tip=\"")
+        push_chart_html_esc(mut out, self.label)
+        out.push(": "); out.push_u64(self.value.to_u64()); push_chart_html_esc(mut out, self.unit)
+        out.push("\"><title>"); out.push_u64(self.value.to_u64()); push_chart_html_esc(mut out, self.unit)
+        out.push("</title></circle>")
+
+        // Centered readout
+        out.push("<text class=\"fc-gauge-center\" x=\"90\" y=\"92\" text-anchor=\"middle\">")
+        out.push_u64(self.value.to_u64()); push_chart_html_esc(mut out, self.unit)
+        out.push("</text>")
+        if self.label.len() > 0u64 {
+            out.push("<text class=\"fc-gauge-lbl\" x=\"90\" y=\"110\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.label)
+            out.push("</text>")
+        }
+        out.push("<text class=\"fc-tick\" x=\"32\" y=\"142\" text-anchor=\"middle\">0</text><text class=\"fc-tick\" x=\"148\" y=\"142\" text-anchor=\"middle\">")
+        out.push_u64(safe_max)
+        out.push("</text></svg>")
+
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let safe_max: u64 = if self.max_value > 0u32 { self.max_value.to_u64() } else { 100u64 }
+        let clamped: u64 = if self.value.to_u64() > safe_max { safe_max } else { self.value.to_u64() }
+        let filled: u64 = (clamped * 20u64) / safe_max
+        let tone: ChartTone = ag_tone(self.value, self.warn_at, self.danger_at)
+        out.push("  (")
+        out.push(chart_tone_ansi_fg(tone))
+        let i: u64 = 0u64
+        while i < 20u64 {
+            if i < filled { out.push("█") } else { out.push("░") }
+            i = i + 1u64
+        }
+        out.push(chart_ansi_reset())
+        out.push(") "); out.push_u64(self.value.to_u64()); out.push(self.unit)
+        if self.label.len() > 0u64 { out.push(" "); out.push(self.label) }
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let tone: ChartTone = ag_tone(self.value, self.warn_at, self.danger_at)
+        push_chart_ir_open(mut out, self.base, "arc_gauge")
+        out.push(",\"sweep_deg\":240,\"value\":"); out.push_u64(self.value.to_u64())
+        out.push(",\"max_value\":"); out.push_u64(self.max_value.to_u64())
+        out.push(",\"warn_at\":"); out.push_u64(self.warn_at.to_u64())
+        out.push(",\"danger_at\":"); out.push_u64(self.danger_at.to_u64())
+        out.push(",\"unit\":\""); push_chart_json_esc(mut out, self.unit)
+        out.push("\",\"label\":\""); push_chart_json_esc(mut out, self.label)
+        out.push("\",\"status_tone\":\""); out.push(chart_tone_name(tone))
+        out.push("\"}")
+        out
+    }
+}
