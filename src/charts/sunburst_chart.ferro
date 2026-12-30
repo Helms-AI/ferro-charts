@@ -1,0 +1,267 @@
+// Ferro Charts — 2-Ring Concentric Hierarchy Sunburst with Reactive Feed Hooks.
+// Zero trig, exact stroke-dasharray arcs, data-feed-out="chart.segment" + data-feed-value.
+namespace charts;
+
+pub struct SunburstRingNode {
+    pub label: str,
+    pub parent_idx: i32,
+    pub value: u64,
+    pub tone: ChartTone,
+}
+
+pub struct SunburstChart {
+    pub base: ChartBase,
+    pub center_value: str,
+    pub center_label: str,
+    pub nodes: Vec<SunburstRingNode>,
+}
+
+pub fn SunburstChart.new(base: ChartBase, center_value: str, center_label: str) -> SunburstChart {
+    SunburstChart {
+        base: base,
+        center_value: center_value,
+        center_label: center_label,
+        nodes: Vec.new(),
+    }
+}
+
+impl ChartRenderer for SunburstChart {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = ""
+        push_chart_card_open(mut out, self.base, "fc-sunburst")
+
+        let n: u64 = self.nodes.len()
+        if n == 0u64 {
+            out.push("<div class=\"fc-empty\">No data available</div>")
+            push_chart_card_close(mut out)
+            return out
+        }
+
+        // Sum top-level (inner ring) nodes
+        let total: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.nodes[i].parent_idx < 0i32 {
+                total = total + self.nodes[i].value
+            }
+            i = i + 1u64
+        }
+
+        // Inner ring: r=46 (circ = 289.03 -> 28903); Outer ring: r=68 (circ = 427.26 -> 42726)
+        let r_in_circ: i64 = 28903i64
+        let r_out_circ: i64 = 42726i64
+
+        out.push("<div class=\"fc-donut-wrap\"><svg class=\"fc-svg\" style=\"width:184px;height:184px;flex-shrink:0\" viewBox=\"0 0 184 184\" role=\"img\" aria-label=\"")
+        push_chart_html_esc(mut out, self.base.title)
+        out.push("\"><circle cx=\"92\" cy=\"92\" r=\"46\" fill=\"none\" stroke=\"var(--ui-bg-elevated,#1c212e)\" stroke-width=\"16\" /><circle cx=\"92\" cy=\"92\" r=\"68\" fill=\"none\" stroke=\"var(--ui-bg-elevated,#1c212e)\" stroke-width=\"16\" />")
+
+        if total > 0u64 {
+            let acc_in: i64 = 0i64
+            let pi: u64 = 0u64
+            while pi < n {
+                let pnode: SunburstRingNode = self.nodes[pi]
+                if pnode.parent_idx < 0i32 && pnode.value > 0u64 {
+                    let seg_in: i64 = ((pnode.value * r_in_circ.to_u64()) / total).to_i64()
+                    let gap_in: i64 = if seg_in > 180i64 { 150i64 } else { 0i64 }
+                    let draw_in: i64 = seg_in - gap_in
+                    let pct_p: u64 = (pnode.value * 100u64) / total
+
+                    out.push("<circle class=\"fc-arc\" cx=\"92\" cy=\"92\" r=\"46\" fill=\"none\" stroke=\"")
+                    out.push(chart_tone_css_var(pnode.tone))
+                    out.push("\" stroke-width=\"16\" stroke-dasharray=\"")
+                    push_chart_x100(mut out, draw_in)
+                    out.push(" ")
+                    push_chart_x100(mut out, r_in_circ - draw_in)
+                    out.push("\" stroke-dashoffset=\"")
+                    push_chart_x100(mut out, 0i64 - acc_in)
+                    out.push("\" transform=\"rotate(-90 92 92)\" data-feed-out=\"chart.segment\" data-feed-value=\"")
+                    push_chart_html_esc(mut out, pnode.label)
+                    out.push(":")
+                    out.push_u64(pnode.value)
+                    out.push("\" data-tip=\"")
+                    push_chart_html_esc(mut out, pnode.label)
+                    out.push(": ")
+                    out.push_u64(pct_p)
+                    out.push("%\"><title>")
+                    push_chart_html_esc(mut out, pnode.label)
+                    out.push(": ")
+                    out.push_u64(pnode.value)
+                    out.push("</title></circle>")
+
+                    // Outer ring children belonging to this parent
+                    let p_start_out: i64 = (acc_in * r_out_circ) / r_in_circ
+                    let p_span_out: i64 = ((pnode.value * r_out_circ.to_u64()) / total).to_i64()
+                    let child_sum: u64 = 0u64
+                    let ci: u64 = 0u64
+                    while ci < n {
+                        if self.nodes[ci].parent_idx == pi.to_i32() {
+                            child_sum = child_sum + self.nodes[ci].value
+                        }
+                        ci = ci + 1u64
+                    }
+                    if child_sum > 0u64 {
+                        let acc_c: i64 = p_start_out
+                        let cj: u64 = 0u64
+                        while cj < n {
+                            let cnode: SunburstRingNode = self.nodes[cj]
+                            if cnode.parent_idx == pi.to_i32() && cnode.value > 0u64 {
+                                let seg_c: i64 = ((cnode.value * p_span_out.to_u64()) / child_sum).to_i64()
+                                let gap_c: i64 = if seg_c > 220i64 { 180i64 } else { 0i64 }
+                                let draw_c: i64 = seg_c - gap_c
+                                let pct_c: u64 = (cnode.value * 100u64) / total
+
+                                out.push("<circle class=\"fc-arc\" cx=\"92\" cy=\"92\" r=\"68\" fill=\"none\" stroke=\"")
+                                out.push(chart_tone_css_var(cnode.tone))
+                                out.push("\" stroke-opacity=\"0.78\" stroke-width=\"16\" stroke-dasharray=\"")
+                                push_chart_x100(mut out, draw_c)
+                                out.push(" ")
+                                push_chart_x100(mut out, r_out_circ - draw_c)
+                                out.push("\" stroke-dashoffset=\"")
+                                push_chart_x100(mut out, 0i64 - acc_c)
+                                out.push("\" transform=\"rotate(-90 92 92)\" data-feed-out=\"chart.segment\" data-feed-value=\"")
+                                push_chart_html_esc(mut out, pnode.label)
+                                out.push("/")
+                                push_chart_html_esc(mut out, cnode.label)
+                                out.push(":")
+                                out.push_u64(cnode.value)
+                                out.push("\" data-tip=\"")
+                                push_chart_html_esc(mut out, pnode.label)
+                                out.push(" / ")
+                                push_chart_html_esc(mut out, cnode.label)
+                                out.push(": ")
+                                out.push_u64(pct_c)
+                                out.push("%\"><title>")
+                                push_chart_html_esc(mut out, cnode.label)
+                                out.push(": ")
+                                out.push_u64(cnode.value)
+                                out.push("</title></circle>")
+
+                                acc_c = acc_c + seg_c
+                            }
+                            cj = cj + 1u64
+                        }
+                    }
+
+                    acc_in = acc_in + seg_in
+                }
+                pi = pi + 1u64
+            }
+        }
+
+        if self.center_value.len() > 0u64 {
+            out.push("<text class=\"fc-sb-center\" x=\"92\" y=\"91\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.center_value)
+            out.push("</text>")
+        }
+        if self.center_label.len() > 0u64 {
+            out.push("<text class=\"fc-sb-lbl\" x=\"92\" y=\"105\" text-anchor=\"middle\">")
+            push_chart_html_esc(mut out, self.center_label)
+            out.push("</text>")
+        }
+        out.push("</svg>")
+
+        // Clean non-overlapping top-level legend with feed hooks
+        if self.base.show_legend {
+            out.push("<div class=\"fc-donut-leg\">")
+            let li: u64 = 0u64
+            while li < n {
+                let nd: SunburstRingNode = self.nodes[li]
+                if nd.parent_idx < 0i32 {
+                    let pct: u64 = if total > 0u64 { (nd.value * 100u64) / total } else { 0u64 }
+                    out.push("<div class=\"fc-donut-row\" data-feed-out=\"chart.segment\" data-feed-value=\"")
+                    push_chart_html_esc(mut out, nd.label)
+                    out.push(":")
+                    out.push_u64(nd.value)
+                    out.push("\"><span class=\"fc-leg-item\"><span class=\"fc-leg-dot\" style=\"background:")
+                    out.push(chart_tone_css_var(nd.tone))
+                    out.push("\"></span>")
+                    push_chart_html_esc(mut out, nd.label)
+                    out.push("</span><span class=\"fc-donut-pct\">")
+                    out.push_u64(pct)
+                    out.push("%</span></div>")
+                }
+                li = li + 1u64
+            }
+            out.push("</div>")
+        }
+
+        out.push("</div>")
+        push_chart_card_close(mut out)
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        push_chart_tui_header(mut out, self.base)
+        let n: u64 = self.nodes.len()
+        if n == 0u64 { out.push("  (no data)\n"); return out }
+        let total: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.nodes[i].parent_idx < 0i32 { total = total + self.nodes[i].value }
+            i = i + 1u64
+        }
+        let pi: u64 = 0u64
+        while pi < n {
+            let nd: SunburstRingNode = self.nodes[pi]
+            if nd.parent_idx < 0i32 {
+                let pct: u64 = if total > 0u64 { (nd.value * 100u64) / total } else { 0u64 }
+                out.push("  ")
+                out.push(chart_tone_ansi_fg(nd.tone))
+                out.push("●")
+                out.push(chart_ansi_reset())
+                out.push(" ")
+                out.push(nd.label)
+                out.push(" ")
+                out.push_u64(pct)
+                out.push("%\n")
+                let ci: u64 = 0u64
+                while ci < n {
+                    if self.nodes[ci].parent_idx == pi.to_i32() {
+                        let cpct: u64 = if total > 0u64 { (self.nodes[ci].value * 100u64) / total } else { 0u64 }
+                        out.push("    └ ")
+                        out.push(self.nodes[ci].label)
+                        out.push(" ")
+                        out.push_u64(cpct)
+                        out.push("%\n")
+                    }
+                    ci = ci + 1u64
+                }
+            }
+            pi = pi + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = ""
+        let n: u64 = self.nodes.len()
+        let total: u64 = 0u64
+        let i: u64 = 0u64
+        while i < n {
+            if self.nodes[i].parent_idx < 0i32 { total = total + self.nodes[i].value }
+            i = i + 1u64
+        }
+        push_chart_ir_open(mut out, self.base, "sunburst_chart")
+        out.push(",\"total\":"); out.push_u64(total)
+        out.push(",\"center_value\":\""); push_chart_json_esc(mut out, self.center_value)
+        out.push("\",\"center_label\":\""); push_chart_json_esc(mut out, self.center_label)
+        out.push("\",\"nodes\":[")
+        let j: u64 = 0u64
+        while j < n {
+            let nd: SunburstRingNode = self.nodes[j]
+            if j > 0u64 { out.push_byte(44u8) }
+            out.push("{\"label\":\""); push_chart_json_esc(mut out, nd.label)
+            out.push("\",\"parent_idx\":"); push_chart_i64(mut out, nd.parent_idx.to_i64())
+            out.push(",\"value\":"); out.push_u64(nd.value)
+            out.push(",\"tone\":\""); out.push(chart_tone_name(nd.tone))
+            out.push("\"}")
+            j = j + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}
