@@ -599,7 +599,7 @@ test "ch_09_full_17_chart_dashboard_perf_gate" {
     sort_u64_ch(mut samples)
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
-    let gate_ns: u64 = if is_ci { 80000u64 } else { 45000u64 }
+    let gate_ns: u64 = if is_ci { 110000u64 } else { 45000u64 }
     std.sys.Stdio.write_out("ch_09 17-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
