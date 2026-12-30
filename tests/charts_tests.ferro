@@ -360,6 +360,43 @@ priv fn make_sample_parallel_coords() -> ParallelCoordsChart {
     pc
 }
 
+priv fn make_sample_stream_graph() -> StreamGraphChart {
+    let base: ChartBase = ChartBase.new("sg-flow", "Telemetry Volume River")
+        .with_subtitle("Symmetric stacked area stream across 4 quarters (k/s)")
+        .with_dimensions(520u32, 220u32)
+    let sg: StreamGraphChart = StreamGraphChart.new(base, "k/s")
+    sg.x_labels.push("Q1"); sg.x_labels.push("Q2"); sg.x_labels.push("Q3"); sg.x_labels.push("Q4")
+    let s1: StreamSeries = StreamSeries.new("Logs", ChartTone.Info)
+    s1.values.push(42u64); s1.values.push(58u64); s1.values.push(46u64); s1.values.push(64u64)
+    let s2: StreamSeries = StreamSeries.new("Traces", ChartTone.Accent)
+    s2.values.push(30u64); s2.values.push(48u64); s2.values.push(68u64); s2.values.push(54u64)
+    let s3: StreamSeries = StreamSeries.new("Metrics", ChartTone.Success)
+    s3.values.push(28u64); s3.values.push(34u64); s3.values.push(42u64); s3.values.push(52u64)
+    sg.series.push(s1); sg.series.push(s2); sg.series.push(s3)
+    sg
+}
+
+priv fn make_sample_marimekko() -> MarimekkoChart {
+    let base: ChartBase = ChartBase.new("mk-reg", "Regional Compute Mosaic")
+        .with_subtitle("2D variable-width share by region & workload (TB)")
+        .with_dimensions(520u32, 220u32)
+    let mk: MarimekkoChart = MarimekkoChart.new(base, "TB")
+    let c1: MekkoColumn = MekkoColumn.new("US-East")
+    c1.segments.push(MekkoSegment { label: "Compile", value: 180u64, tone: ChartTone.Accent })
+    c1.segments.push(MekkoSegment { label: "Cache", value: 120u64, tone: ChartTone.Info })
+    c1.segments.push(MekkoSegment { label: "Test", value: 100u64, tone: ChartTone.Success })
+    let c2: MekkoColumn = MekkoColumn.new("EU-West")
+    c2.segments.push(MekkoSegment { label: "Compile", value: 110u64, tone: ChartTone.Accent })
+    c2.segments.push(MekkoSegment { label: "Cache", value: 90u64, tone: ChartTone.Info })
+    c2.segments.push(MekkoSegment { label: "Test", value: 50u64, tone: ChartTone.Success })
+    let c3: MekkoColumn = MekkoColumn.new("AP-South")
+    c3.segments.push(MekkoSegment { label: "Compile", value: 60u64, tone: ChartTone.Accent })
+    c3.segments.push(MekkoSegment { label: "Cache", value: 50u64, tone: ChartTone.Info })
+    c3.segments.push(MekkoSegment { label: "Test", value: 40u64, tone: ChartTone.Success })
+    mk.columns.push(c1); mk.columns.push(c2); mk.columns.push(c3)
+    mk
+}
+
 test "ch_01_base_css_and_escapers" {
     let css: str = emit_charts_css()
     assert css.contains("--ui-accent")
@@ -620,7 +657,7 @@ test "ch_08_heatmap_matrix_and_xss" {
     assert svg_x.contains("&lt;img src=x onerror=alert(1)&gt;")
 }
 
-test "ch_09_full_23_chart_dashboard_perf_gate" {
+test "ch_09_full_25_chart_dashboard_perf_gate" {
     let sp: Sparkline = make_sample_sparkline()
     let lc: LineChart = make_sample_line_chart()
     let bc: BarChart = make_sample_bar_chart(BarMode.Grouped)
@@ -644,6 +681,8 @@ test "ch_09_full_23_chart_dashboard_perf_gate" {
     let cd: ChordChart = make_sample_chord()
     let st: StackedBarChart = make_sample_stacked_bar(true)
     let pc: ParallelCoordsChart = make_sample_parallel_coords()
+    let sg: StreamGraphChart = make_sample_stream_graph()
+    let mk: MarimekkoChart = make_sample_marimekko()
 
     // Warmup
     let w: u64 = 0u64
@@ -671,6 +710,8 @@ test "ch_09_full_23_chart_dashboard_perf_gate" {
         let _21: str = cd.render_svg_html()
         let _22: str = st.render_svg_html()
         let _23: str = pc.render_svg_html()
+        let _24: str = sg.render_svg_html()
+        let _25: str = mk.render_svg_html()
         w = w + 1u64
     }
 
@@ -703,7 +744,9 @@ test "ch_09_full_23_chart_dashboard_perf_gate" {
             let a21: str = cd.render_svg_html()
             let a22: str = st.render_svg_html()
             let a23: str = pc.render_svg_html()
-            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64 && a20.len() > 0u64 && a21.len() > 0u64 && a22.len() > 0u64 && a23.len() > 0u64
+            let a24: str = sg.render_svg_html()
+            let a25: str = mk.render_svg_html()
+            assert a1.len() > 0u64 && a2.len() > 0u64 && a3.len() > 0u64 && a4.len() > 0u64 && a5.len() > 0u64 && a6.len() > 0u64 && a7.len() > 0u64 && a8.len() > 0u64 && a9.len() > 0u64 && a10.len() > 0u64 && a11.len() > 0u64 && a12.len() > 0u64 && a13.len() > 0u64 && a14.len() > 0u64 && a15.len() > 0u64 && a16.len() > 0u64 && a17.len() > 0u64 && a18.len() > 0u64 && a19.len() > 0u64 && a20.len() > 0u64 && a21.len() > 0u64 && a22.len() > 0u64 && a23.len() > 0u64 && a24.len() > 0u64 && a25.len() > 0u64
             k = k + 1u64
         }
         let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
@@ -713,8 +756,8 @@ test "ch_09_full_23_chart_dashboard_perf_gate" {
     sort_u64_ch(mut samples)
     let med_ns: u64 = samples[12u64]
     let is_ci: bool = std.sys.Env.var("CI") == "true"
-    let gate_ns: u64 = if is_ci { 175000u64 } else { 68000u64 }
-    std.sys.Stdio.write_out("ch_09 23-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    let gate_ns: u64 = if is_ci { 195000u64 } else { 76000u64 }
+    std.sys.Stdio.write_out("ch_09 25-chart dashboard SVG render median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
 
@@ -1293,4 +1336,71 @@ test "ch_27_parallel_coords_multi_axis_and_xss" {
 
     let pc_e: ParallelCoordsChart = ParallelCoordsChart.new(ChartBase.new("pc-e", "Empty"))
     assert pc_e.render_svg_html().contains("No data")
+}
+
+test "ch_28_stream_graph_bezier_river_and_xss" {
+    let sg: StreamGraphChart = make_sample_stream_graph()
+    let svg: str = render_chart_svg_html(sg)
+    assert svg.contains("<svg")
+    assert svg.contains("<path")
+    assert svg.contains(" C ")
+    assert svg.contains("Logs")
+    assert svg.contains("Traces")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(sg)
+    assert tui.contains("Telemetry Volume River")
+    assert tui.contains("Logs")
+
+    let ir: str = render_chart_ir_json(sg)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"stream_graph_chart\"")
+    assert ir.contains("\"max_total\":170")
+
+    // Adversarial: XSS + zero values + empty
+    let sg_x: StreamGraphChart = StreamGraphChart.new(ChartBase.new("sg-x", "<script>g</script>"), "k/s")
+    sg_x.x_labels.push("<img x>"); sg_x.x_labels.push("Q2")
+    let sx: StreamSeries = StreamSeries.new("<b>S</b>", ChartTone.Muted)
+    sx.values.push(0u64); sx.values.push(0u64)
+    sg_x.series.push(sx)
+    let svg_x: str = sg_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let sg_e: StreamGraphChart = StreamGraphChart.new(ChartBase.new("sg-e", "Empty"), "k/s")
+    assert sg_e.render_svg_html().contains("No data")
+}
+
+test "ch_29_marimekko_2d_mosaic_feed_hooks_and_xss" {
+    let mk: MarimekkoChart = make_sample_marimekko()
+    let svg: str = render_chart_svg_html(mk)
+    assert svg.contains("<svg")
+    assert svg.contains("<rect")
+    assert svg.contains("US-East")
+    assert svg.contains("data-feed-out=\"chart.mekko\"")
+    assert svg.contains("data-feed-value=")
+    assert svg.contains("data-tip=")
+    assert !svg.contains("<script")
+
+    let tui: str = render_chart_tui_ansi(mk)
+    assert tui.contains("Regional Compute Mosaic")
+    assert tui.contains("US-East")
+
+    let ir: str = render_chart_ir_json(mk)
+    assert ir.contains("\"schema_version\":1")
+    assert ir.contains("\"kind\":\"marimekko_chart\"")
+    assert ir.contains("\"grand_total\":800")
+
+    // Adversarial: XSS + zero values + empty
+    let mk_x: MarimekkoChart = MarimekkoChart.new(ChartBase.new("mk-x", "<script>m</script>"), "TB")
+    let cx: MekkoColumn = MekkoColumn.new("<img c>")
+    cx.segments.push(MekkoSegment { label: "<b>S</b>", value: 0u64, tone: ChartTone.Muted })
+    mk_x.columns.push(cx)
+    let svg_x: str = mk_x.render_svg_html()
+    assert !svg_x.contains("<script>")
+    assert !svg_x.contains("<img ")
+
+    let mk_e: MarimekkoChart = MarimekkoChart.new(ChartBase.new("mk-e", "Empty"), "TB")
+    assert mk_e.render_svg_html().contains("No data")
 }

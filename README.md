@@ -29,6 +29,8 @@ Every visualization implements `ChartRenderer` (`render_svg_html`, `render_tui_a
 - **`ChordChart`** (`src/charts/chord_chart.ferro`) — Circular cross-subsystem dependency diagram using quadratic Bézier (`Q`) chords, pure-integer LUT, and `[data-feed-out="chart.chord"]` hooks.
 - **`StackedBarChart`** (`src/charts/stacked_bar_chart.ferro`) — 100%-normalized or absolute multi-series stacked columns with `[data-tip]` tooltips and `[data-feed-out="chart.stack"]` hooks.
 - **`ParallelCoordsChart`** (`src/charts/parallel_coords_chart.ferro`) — Multi-axis normalized performance comparison with translucent polylines and vertex tooltips.
+- **`StreamGraphChart`** (`src/charts/stream_graph_chart.ferro`) — Symmetric baseline-centered stacked area river with smooth cubic Bézier (`C`) contours.
+- **`MarimekkoChart`** (`src/charts/marimekko_chart.ferro`) — 2D variable-width proportional mosaic with `[data-feed-out="chart.mekko"]` hooks.
 - **Export (`src/charts/export.ferro`)** — RFC-4180 formula-safe CSV (`export_chart_csv`) and standalone self-contained SVG XML (`export_standalone_svg`), plus `--mode csv` CLI verb.
 
 ## Verification & Gallery CLI
