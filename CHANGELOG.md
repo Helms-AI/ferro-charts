@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+### Added
+- **Standalone Layer 0 Theme Engine Integration (`Helms-AI/ferro-theme@v0.2.0`, `@ferro/theme@2`):** Wired `workspace.ferro` directly to `../ferro-theme/src/theme` (strictly peer to `ferro-ui`, zero cycles!), extended `ChartBase` with `ThemeTokens` + `AtomThemeOverride` (`.with_theme`, `.with_theme_id`, `.with_override`), upgraded TUI output from 16-color escapes to 24-bit TrueColor ANSI (`chart_tone_truecolor_ansi` / `push_ansi_fg`), and emitted scoped `--ui-chart-*` variables + `"theme"` IR metadata.
+- **10 Theme-Parameterized Chart Atoms (`src/charts/atoms/`):** `ChartFrame`, `ChartHeader`, `ChartGrid`, `ChartAxis`, `ChartLegendItem`, `ChartSwatch`, `ChartTooltip`, `ChartEmptyState`, `ChartReferenceLine`, and `ChartSparkGlyph` (strictly 1 atom per `.ferro` file, zero hardcoded `#RRGGBB` literals).
+- **Atomic Design Directory Layout (`src/charts/{core,atoms,molecules,organisms,templates,pages}/`):** Split bundled `gauges.ferro` into `molecules/radial_gauge.ferro` and `molecules/linear_gauge.ferro`, added `molecules/chart_legend.ferro`, organized all 30 chart organisms into `organisms/{cartesian,radial,hierarchical,flow,statistical,geospatial}/`, added 3 reusable layout templates (`KpiStripTemplate`, `AnalyticsGridTemplate`, `ComparisonBoardTemplate`), and 2 concrete wired pages (`ChartsGalleryPage`, `TelemetryOverviewPage`).
+- **Centralized CI & Atomic Architecture Guard:** Upgraded `.github/workflows/ferro.yml` to `Helms-AI/ferro-workflows/.github/workflows/ferro-ci-lib.yml@v1.2.0` (`ferro-version: "0.3.0"`, `deps: "Helms-AI/ferro-theme@v0.2.0"`, `atomic-guard: true`, `architect-version: "0.5.0"`) and synced locked `ferro-hub` governance rules.
+- **Atomic TDD Suite (`tests/atomic_charts_tests.ferro`):** Verifies all 10 chart atoms, `ChartLegend`, multi-theme switching (`ferro` / `paper` / `high-contrast`), TrueColor ANSI, split gauges, 3 templates, and 2 wired pages.
+
 ## [0.4.0] - 2026-12-30
 ### Added
 - **37 Pure-Ferro SVG Visualizations & Vector Renderers (`@ferro/charts@1`):** Full clean-room enterprise visualization suite rendering all 37 charts in `~101 µs` with zero `<script>` tags, zero `libm` trig dependencies, zero `unsafe`, zero vtables, TUI ANSI output, RFC-8259 IR JSON, RFC-4180 formula-safe CSV & standalone `<svg xmlns>` export, and `42/42` TDD tests passing.

@@ -1,22 +1,6 @@
 // Ferro Charts — Multi-Series Line & Area Chart (SVG + TUI ANSI + IR JSON).
 namespace charts;
 
-pub struct ChartSeries {
-    pub name: str,
-    pub tone: ChartTone,
-    pub values: Vec<i64>,
-    pub filled_area: bool,
-}
-
-pub fn ChartSeries.new(name: str, tone: ChartTone, filled_area: bool) -> ChartSeries {
-    ChartSeries {
-        name: name,
-        tone: tone,
-        values: Vec.new(),
-        filled_area: filled_area,
-    }
-}
-
 pub struct LineChart {
     pub base: ChartBase,
     pub series: Vec<ChartSeries>,

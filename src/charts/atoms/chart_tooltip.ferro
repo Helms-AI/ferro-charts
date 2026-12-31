@@ -1,0 +1,82 @@
+// Ferro Charts — ChartTooltip Atom (Hover/Focus Accessible Data-Tip Parameterized by ThemeTokens).
+namespace charts;
+
+pub struct ChartTooltip {
+    pub label: str,
+    pub value_text: str,
+    pub override_style: AtomThemeOverride,
+}
+
+pub fn ChartTooltip.new(label: str, value_text: str) -> ChartTooltip {
+    ChartTooltip {
+        label: label,
+        value_text: value_text,
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+impl ChartTooltip {
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartTooltip {
+        let next: ChartTooltip = self
+        next.override_style = ov
+        next
+    }
+
+    @noinline
+    pub fn render_svg_html(self, t: ThemeTokens) -> str {
+        let bg: Rgb = resolve_atom_bg(t, self.override_style, t.charts.tooltip_bg)
+        let fg: Rgb = resolve_atom_fg(t, self.override_style, t.charts.tooltip_fg)
+        let brd: Rgb = resolve_atom_border(t, self.override_style, t.charts.tooltip_border)
+        let out: str = "<span class=\"fc-tip-atom\" role=\"tooltip\" data-tip=\""
+        push_chart_html_esc(mut out, self.label)
+        if self.value_text.len() > 0u64 {
+            out.push(": ")
+            push_chart_html_esc(mut out, self.value_text)
+        }
+        out.push("\" style=\"background:")
+        push_rgb_hex(mut out, bg)
+        out.push(";color:")
+        push_rgb_hex(mut out, fg)
+        out.push(";border:1px solid ")
+        push_rgb_hex(mut out, brd)
+        out.push(";border-radius:")
+        out.push_u64(t.radius_sm.to_u64())
+        out.push("px;padding:2px 6px;font-size:11px\">")
+        push_chart_html_esc(mut out, self.label)
+        if self.value_text.len() > 0u64 {
+            out.push(": ")
+            push_chart_html_esc(mut out, self.value_text)
+        }
+        out.push("</span>")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, resolve_atom_fg(t, self.override_style, t.charts.tooltip_fg))
+        out.push("[")
+        out.push(self.label)
+        if self.value_text.len() > 0u64 {
+            out.push(": ")
+            out.push(self.value_text)
+        }
+        out.push("]")
+        out.push(chart_ansi_reset())
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self, t: ThemeTokens) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_tooltip\",\"label\":\""
+        push_chart_json_esc(mut out, self.label)
+        out.push("\",\"value_text\":\"")
+        push_chart_json_esc(mut out, self.value_text)
+        out.push("\",\"bg\":\"")
+        push_rgb_hex(mut out, resolve_atom_bg(t, self.override_style, t.charts.tooltip_bg))
+        out.push("\",\"fg\":\"")
+        push_rgb_hex(mut out, resolve_atom_fg(t, self.override_style, t.charts.tooltip_fg))
+        out.push("\"}")
+        out
+    }
+}

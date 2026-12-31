@@ -1,0 +1,100 @@
+// Ferro Charts — ChartGrid Atom (Horizontal/Vertical Dashed SVG Gridlines).
+namespace charts;
+
+pub struct ChartGrid {
+    pub x: i64,
+    pub y: i64,
+    pub width: i64,
+    pub height: i64,
+    pub h_lines: u32,
+    pub v_lines: u32,
+    pub override_style: AtomThemeOverride,
+}
+
+pub fn ChartGrid.new(x: i64, y: i64, width: i64, height: i64, h_lines: u32, v_lines: u32) -> ChartGrid {
+    ChartGrid {
+        x: x,
+        y: y,
+        width: width,
+        height: height,
+        h_lines: h_lines,
+        v_lines: v_lines,
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+impl ChartGrid {
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartGrid {
+        let next: ChartGrid = self
+        next.override_style = ov
+        next
+    }
+
+    @noinline
+    pub fn render_svg_html(self, t: ThemeTokens) -> str {
+        let out: str = "<g class=\"fc-grid-group\">"
+        let stroke_c: Rgb = resolve_atom_border(t, self.override_style, t.charts.grid)
+        if self.h_lines > 0u32 && self.height > 0i64 {
+            let steps: i64 = self.h_lines.to_i64()
+            let i: i64 = 0i64
+            while i <= steps {
+                let ly: i64 = self.y + (self.height * i) / steps
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_i64(mut out, self.x)
+                out.push("\" y1=\"")
+                push_chart_i64(mut out, ly)
+                out.push("\" x2=\"")
+                push_chart_i64(mut out, self.x + self.width)
+                out.push("\" y2=\"")
+                push_chart_i64(mut out, ly)
+                out.push("\" stroke=\"")
+                push_rgb_hex(mut out, stroke_c)
+                out.push("\" />")
+                i = i + 1i64
+            }
+        }
+        if self.v_lines > 0u32 && self.width > 0i64 {
+            let vsteps: i64 = self.v_lines.to_i64()
+            let j: i64 = 0i64
+            while j <= vsteps {
+                let lx: i64 = self.x + (self.width * j) / vsteps
+                out.push("<line class=\"fc-grid\" x1=\"")
+                push_chart_i64(mut out, lx)
+                out.push("\" y1=\"")
+                push_chart_i64(mut out, self.y)
+                out.push("\" x2=\"")
+                push_chart_i64(mut out, lx)
+                out.push("\" y2=\"")
+                push_chart_i64(mut out, self.y + self.height)
+                out.push("\" stroke=\"")
+                push_rgb_hex(mut out, stroke_c)
+                out.push("\" />")
+                j = j + 1i64
+            }
+        }
+        out.push("</g>")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, resolve_atom_border(t, self.override_style, t.charts.grid))
+        out.push("┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄")
+        out.push(chart_ansi_reset())
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self, t: ThemeTokens) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_grid\",\"h_lines\":"
+        out.push_u64(self.h_lines.to_u64())
+        out.push(",\"v_lines\":")
+        out.push_u64(self.v_lines.to_u64())
+        out.push(",\"stroke\":\"")
+        push_rgb_hex(mut out, resolve_atom_border(t, self.override_style, t.charts.grid))
+        out.push("\"}")
+        out
+    }
+}

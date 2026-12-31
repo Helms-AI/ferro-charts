@@ -1,5 +1,5 @@
 // Ferro Charts — Package Version & Contract Identifiers (100% Pure Ferro, Zero Vtables).
 namespace charts;
 
-pub fn ferro_charts_version() -> str { "0.4.0" }
+pub fn ferro_charts_version() -> str { "0.5.0" }
 pub fn ferro_charts_contract_id() -> str { "@ferro/charts@1" }

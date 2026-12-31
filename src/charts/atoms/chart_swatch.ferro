@@ -1,0 +1,85 @@
+// Ferro Charts — ChartSwatch Atom (Theme-Token Series Color Indicator).
+namespace charts;
+
+pub struct ChartSwatch {
+    pub tone: ChartTone,
+    pub series_index: u64,
+    pub use_series_index: bool,
+    pub size_px: u32,
+    pub override_style: AtomThemeOverride,
+}
+
+pub fn ChartSwatch.new(tone: ChartTone) -> ChartSwatch {
+    ChartSwatch {
+        tone: tone,
+        series_index: 0u64,
+        use_series_index: false,
+        size_px: 8u32,
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+pub fn ChartSwatch.for_series(index: u64) -> ChartSwatch {
+    ChartSwatch {
+        tone: ChartTone.Accent,
+        series_index: index,
+        use_series_index: true,
+        size_px: 8u32,
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+impl ChartSwatch {
+    pub fn with_size(self, px: u32) -> ChartSwatch {
+        let next: ChartSwatch = self
+        next.size_px = if px > 0u32 { px } else { 8u32 }
+        next
+    }
+
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartSwatch {
+        let next: ChartSwatch = self
+        next.override_style = ov
+        next
+    }
+
+    priv fn sw_rgb(self, t: ThemeTokens) -> Rgb {
+        if self.override_style.has_accent { return self.override_style.accent }
+        if self.use_series_index { return chart_series_color(t.charts, self.series_index) }
+        chart_tone_rgb(t, self.tone)
+    }
+
+    @noinline
+    pub fn render_svg_html(self, t: ThemeTokens) -> str {
+        let c: Rgb = self.sw_rgb(t)
+        let r: u32 = if self.override_style.radius_px > 0u32 { self.override_style.radius_px } else { t.charts.swatch_radius_px }
+        let out: str = "<span class=\"fc-leg-dot\" style=\"background:"
+        push_rgb_hex(mut out, c)
+        out.push(";width:")
+        out.push_u64(self.size_px.to_u64())
+        out.push("px;height:")
+        out.push_u64(self.size_px.to_u64())
+        out.push("px;border-radius:")
+        out.push_u64(r.to_u64())
+        out.push("px\"></span>")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, self.sw_rgb(t))
+        out.push("■")
+        out.push(chart_ansi_reset())
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self, t: ThemeTokens) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_swatch\",\"color\":\""
+        push_rgb_hex(mut out, self.sw_rgb(t))
+        out.push("\",\"size_px\":")
+        out.push_u64(self.size_px.to_u64())
+        out.push("}")
+        out
+    }
+}

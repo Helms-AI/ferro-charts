@@ -1,0 +1,94 @@
+// Ferro Charts — ChartFrame Atom (Accessible <figure> Card Parameterized by ThemeTokens).
+namespace charts;
+
+pub struct ChartFrame {
+    pub id: str,
+    pub kind_class: str,
+    pub aria_label: str,
+    pub compact: bool,
+    pub body_html: str,
+    pub override_style: AtomThemeOverride,
+}
+
+pub fn ChartFrame.new(id: str, kind_class: str, aria_label: str, body_html: str) -> ChartFrame {
+    ChartFrame {
+        id: id,
+        kind_class: kind_class,
+        aria_label: aria_label,
+        compact: false,
+        body_html: body_html,
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+impl ChartFrame {
+    pub fn with_compact(self, on: bool) -> ChartFrame {
+        let next: ChartFrame = self
+        next.compact = on
+        next
+    }
+
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartFrame {
+        let next: ChartFrame = self
+        next.override_style = ov
+        next
+    }
+
+    @noinline
+    pub fn render_svg_html(self, t: ThemeTokens) -> str {
+        let out: str = "<figure class=\"fc-card "
+        out.push(self.kind_class)
+        if self.compact { out.push(" fc-compact") }
+        out.push("\" id=\"")
+        push_chart_html_esc(mut out, self.id)
+        out.push("\" data-theme=\"")
+        push_chart_html_esc(mut out, t.id)
+        out.push("\" style=\"background:")
+        push_rgb_hex(mut out, resolve_atom_bg(t, self.override_style, t.bg_surface))
+        out.push(";border-color:")
+        push_rgb_hex(mut out, resolve_atom_border(t, self.override_style, t.border_subtle))
+        out.push(";color:")
+        push_rgb_hex(mut out, resolve_atom_fg(t, self.override_style, t.text_primary))
+        out.push(";border-radius:")
+        let rad: u32 = if self.override_style.radius_px > 0u32 { self.override_style.radius_px } else { t.radius_md }
+        out.push_u64(rad.to_u64())
+        out.push("px;")
+        if !self.override_style.is_empty() {
+            push_atom_override_inline_css(mut out, self.override_style)
+        }
+        out.push("\" role=\"figure\" aria-label=\"")
+        push_chart_html_esc(mut out, self.aria_label)
+        out.push("\">")
+        out.push(self.body_html)
+        out.push("</figure>")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, resolve_atom_border(t, self.override_style, t.border_strong))
+        out.push("┌─ ")
+        push_ansi_fg(mut out, resolve_atom_fg(t, self.override_style, t.text_primary))
+        out.push(self.aria_label)
+        out.push(chart_ansi_reset())
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self, t: ThemeTokens) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_frame\",\"id\":\""
+        push_chart_json_esc(mut out, self.id)
+        out.push("\",\"theme\":\"")
+        push_chart_json_esc(mut out, t.id)
+        out.push("\",\"bg\":\"")
+        push_rgb_hex(mut out, resolve_atom_bg(t, self.override_style, t.bg_surface))
+        out.push("\",\"border\":\"")
+        push_rgb_hex(mut out, resolve_atom_border(t, self.override_style, t.border_subtle))
+        out.push("\",\"compact\":")
+        out.push(if self.compact { "true" } else { "false" })
+        out.push("}")
+        out
+    }
+}

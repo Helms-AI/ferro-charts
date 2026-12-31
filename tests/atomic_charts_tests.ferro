@@ -1,0 +1,184 @@
+// Ferro Charts — Atomic Design, Theme Engine (@ferro/theme@2) & Templates/Pages TDD Suite.
+namespace charts.tests;
+
+test "ch_42_all_10_chart_atoms_theme_parameterized" {
+    let t_dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let t_paper: ThemeTokens = resolve_theme_by_id("paper")
+    let t_hc: ThemeTokens = resolve_theme_by_id("high-contrast")
+    let ov: AtomThemeOverride = AtomThemeOverride.none()
+        .with_accent(Rgb { r: 16u8, g: 185u8, b: 129u8 })
+        .with_radius(10u32)
+
+    // 1. ChartFrame
+    let fr: ChartFrame = ChartFrame.new("atom-fr", "fc-custom", "Latency Frame", "<div>ok</div>").with_override(ov)
+    let fr_dark: str = fr.render_svg_html(t_dark)
+    let fr_paper: str = fr.render_svg_html(t_paper)
+    assert fr_dark.contains("data-theme=\"ferro\"")
+    assert fr_paper.contains("data-theme=\"paper\"")
+    assert fr_dark != fr_paper
+    assert fr_dark.contains("border-radius:10px")
+    assert fr.render_tui_ansi(t_dark).contains("\x1b[38;2;")
+    assert fr.render_ir_json(t_paper).contains("\"theme\":\"paper\"")
+
+    // 2. ChartHeader
+    let hd: ChartHeader = ChartHeader.new("Edge Latency", "p50 vs p99").with_metric("12.4 ms", ChartTone.Success)
+    let hd_html: str = hd.render_svg_html(t_hc)
+    assert hd_html.contains("Edge Latency")
+    assert hd_html.contains("12.4 ms")
+    assert hd.render_tui_ansi(t_hc).contains("\x1b[38;2;")
+    assert hd.render_ir_json(t_hc).contains("\"kind\":\"chart_header\"")
+
+    // 3. ChartGrid
+    let gr: ChartGrid = ChartGrid.new(10i64, 10i64, 200i64, 100i64, 4u32, 2u32)
+    let gr_html: str = gr.render_svg_html(t_dark)
+    assert gr_html.contains("fc-grid-group")
+    assert gr_html.contains("stroke=\"#")
+    assert gr.render_tui_ansi(t_dark).contains("\x1b[38;2;")
+    assert gr.render_ir_json(t_dark).contains("\"h_lines\":4")
+
+    // 4. ChartAxis
+    let ax: ChartAxis = ChartAxis.new(true, 20i64, 120i64, 220i64, 120i64)
+    ax.ticks.push("00:00"); ax.ticks.push("12:00"); ax.ticks.push("24:00")
+    let ax_html: str = ax.render_svg_html(t_paper)
+    assert ax_html.contains("fc-axis-group")
+    assert ax_html.contains("12:00")
+    assert ax.render_tui_ansi(t_paper).contains("\x1b[38;2;")
+    assert ax.render_ir_json(t_paper).contains("\"tick_count\":3")
+
+    // 5. ChartSwatch
+    let sw: ChartSwatch = ChartSwatch.for_series(2u64).with_size(10u32)
+    let sw_html: str = sw.render_svg_html(t_dark)
+    assert sw_html.contains("width:10px;height:10px")
+    assert sw.render_tui_ansi(t_dark).contains("\x1b[38;2;")
+    assert sw.render_ir_json(t_dark).contains("\"kind\":\"chart_swatch\"")
+
+    // 6. ChartLegendItem
+    let li: ChartLegendItem = ChartLegendItem.new("p99 tail", ChartTone.Accent).with_value("42 ms")
+    let li_html: str = li.render_svg_html(t_dark)
+    assert li_html.contains("p99 tail")
+    assert li_html.contains("42 ms")
+    assert li.render_tui_ansi(t_dark).contains("\x1b[38;2;")
+    assert li.render_ir_json(t_dark).contains("\"kind\":\"chart_legend_item\"")
+
+    // 7. ChartTooltip
+    let tip: ChartTooltip = ChartTooltip.new("US-East", "14.2 ms")
+    let tip_html: str = tip.render_svg_html(t_paper)
+    assert tip_html.contains("role=\"tooltip\"")
+    assert tip_html.contains("US-East: 14.2 ms")
+    assert tip.render_tui_ansi(t_paper).contains("\x1b[38;2;")
+    assert tip.render_ir_json(t_paper).contains("\"kind\":\"chart_tooltip\"")
+
+    // 8. ChartEmptyState
+    let emp: ChartEmptyState = ChartEmptyState.new("Awaiting telemetry samples")
+    let emp_html: str = emp.render_svg_html(t_dark)
+    assert emp_html.contains("Awaiting telemetry samples")
+    assert emp.render_tui_ansi(t_dark).contains("\x1b[38;2;")
+    assert emp.render_ir_json(t_dark).contains("\"kind\":\"chart_empty_state\"")
+
+    // 9. ChartReferenceLine
+    let rf: ChartReferenceLine = ChartReferenceLine.new(10i64, 50i64, 210i64, 50i64, "SLO 50ms", ChartTone.Warning)
+    let rf_html: str = rf.render_svg_html(t_dark)
+    assert rf_html.contains("SLO 50ms")
+    assert rf_html.contains("stroke-dasharray=\"4 3\"")
+    assert rf.render_tui_ansi(t_dark).contains("\x1b[38;2;")
+    assert rf.render_ir_json(t_dark).contains("\"kind\":\"chart_reference_line\"")
+
+    // 10. ChartSparkGlyph (24-bit TrueColor ANSI from ferro-theme!)
+    let sg: ChartSparkGlyph = ChartSparkGlyph.new(6u64, ChartTone.Info)
+    let sg_tui: str = sg.render_tui_ansi(t_dark)
+    assert sg_tui.contains("\x1b[38;2;")
+    assert sg_tui.contains("▇")
+    assert sg.render_svg_html(t_dark).contains("fc-spark-glyph")
+    assert sg.render_ir_json(t_dark).contains("\"level\":6")
+}
+
+test "ch_43_chart_legend_molecule_and_multi_theme_switching" {
+    let t_ferro: ThemeTokens = resolve_theme_by_id("ferro")
+    let t_paper: ThemeTokens = resolve_theme_by_id("paper")
+    let t_hc: ThemeTokens = resolve_theme_by_id("high-contrast")
+
+    let leg: ChartLegend = ChartLegend.new(t_paper)
+    leg.add_item("Cold", ChartTone.Info, "120 ops")
+    leg.add_item("Warm", ChartTone.Success, "340 ops")
+    let leg_html: str = leg.render_svg_html()
+    assert leg_html.contains("fc-legend")
+    assert leg_html.contains("Cold")
+    assert leg_html.contains("340 ops")
+    assert leg.render_tui_ansi().contains("\x1b[38;2;")
+    assert leg.render_ir_json().contains("\"theme\":\"paper\"")
+
+    // Multi-theme switching on ChartBase + split RadialGauge / LinearGauge
+    let rg_ferro: RadialGauge = RadialGauge.new(
+        ChartBase.new("rg-t1", "CPU Load").with_theme(t_ferro),
+        74u32, 100u32, 70u32, 90u32, "%", "Busy",
+    )
+    let rg_paper: RadialGauge = RadialGauge.new(
+        ChartBase.new("rg-t2", "CPU Load").with_theme_id("paper"),
+        74u32, 100u32, 70u32, 90u32, "%", "Busy",
+    )
+    let rg_hc: RadialGauge = RadialGauge.new(
+        ChartBase.new("rg-t3", "CPU Load").with_theme(t_hc),
+        74u32, 100u32, 70u32, 90u32, "%", "Busy",
+    )
+    let h_ferro: str = rg_ferro.render_svg_html()
+    let h_paper: str = rg_paper.render_svg_html()
+    let h_hc: str = rg_hc.render_svg_html()
+    assert h_ferro.contains("data-theme=\"ferro\"")
+    assert h_paper.contains("data-theme=\"paper\"")
+    assert h_paper.contains("--ui-bg-surface:")
+    assert h_hc.contains("data-theme=\"high-contrast\"")
+    assert h_ferro != h_paper
+    assert h_paper != h_hc
+    assert rg_paper.render_tui_ansi().contains("\x1b[38;2;")
+    assert rg_paper.render_ir_json().contains("\"theme\":\"paper\"")
+
+    let lg_hc: LinearGauge = LinearGauge.new(
+        ChartBase.new("lg-t1", "Cache Hit").with_theme_id("high-contrast"),
+        92u32, 100u32, 95u32, 85u32, 70u32, "%", "L1",
+    )
+    assert lg_hc.render_svg_html().contains("data-theme=\"high-contrast\"")
+    assert lg_hc.render_tui_ansi().contains("\x1b[38;2;")
+    assert lg_hc.render_ir_json().contains("\"theme\":\"high-contrast\"")
+}
+
+test "ch_44_templates_and_pages_zero_script_multi_theme" {
+    let t_dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let t_paper: ThemeTokens = resolve_theme_by_id("paper")
+
+    // Templates
+    let kpi: KpiStripTemplate = KpiStripTemplate.new("tpl-kpi", "KPI Strip", "Live", t_dark)
+    let sp: Sparkline = make_sample_sparkline()
+    kpi.push_slot(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
+    assert kpi.render_svg_html().contains("fc-kpi-strip")
+    assert !kpi.render_svg_html().contains("<script")
+    assert kpi.render_ir_json().contains("\"kind\":\"kpi_strip_template\"")
+
+    let grid: AnalyticsGridTemplate = AnalyticsGridTemplate.new("tpl-grid", "Analytics", "Overview", t_paper)
+    let dc: DonutChart = make_sample_donut_chart()
+    grid.push_panel(dc.render_svg_html(), dc.render_tui_ansi(), dc.render_ir_json())
+    assert grid.render_svg_html().contains("fc-analytics-grid")
+    assert grid.render_ir_json().contains("\"theme\":\"paper\"")
+
+    let cmp: ComparisonBoardTemplate = ComparisonBoardTemplate.new("tpl-cmp", "Compare", "Before vs After", "Before", "After", t_dark)
+        .with_left(sp.render_svg_html(), sp.render_tui_ansi(), sp.render_ir_json())
+        .with_right(dc.render_svg_html(), dc.render_tui_ansi(), dc.render_ir_json())
+    assert cmp.render_svg_html().contains("fc-compare-board")
+    assert cmp.render_ir_json().contains("\"kind\":\"comparison_board_template\"")
+
+    // Wired Pages
+    let gal: ChartsGalleryPage = ChartsGalleryPage.new(t_paper)
+    let gal_html: str = gal.render_svg_html()
+    assert gal_html.contains("fc-gallery-page")
+    assert gal_html.contains("data-theme=\"paper\"")
+    assert !gal_html.contains("<script")
+    assert gal.render_tui_ansi().contains("\x1b[38;2;")
+    assert gal.render_ir_json().contains("\"kind\":\"charts_gallery_page\"")
+
+    let tele: TelemetryOverviewPage = TelemetryOverviewPage.new("Edge Router", t_dark)
+    let tele_html: str = tele.render_svg_html()
+    assert tele_html.contains("fc-telemetry-page")
+    assert tele_html.contains("Edge Router")
+    assert !tele_html.contains("<script")
+    assert tele.render_tui_ansi().contains("\x1b[38;2;")
+    assert tele.render_ir_json().contains("\"kind\":\"telemetry_overview_page\"")
+}

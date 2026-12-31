@@ -1,0 +1,97 @@
+// Ferro Charts — ChartReferenceLine Atom (Threshold / Today / Quadrant Guide Line).
+namespace charts;
+
+pub struct ChartReferenceLine {
+    pub x1: i64,
+    pub y1: i64,
+    pub x2: i64,
+    pub y2: i64,
+    pub label: str,
+    pub tone: ChartTone,
+    pub dashed: bool,
+    pub override_style: AtomThemeOverride,
+}
+
+pub fn ChartReferenceLine.new(x1: i64, y1: i64, x2: i64, y2: i64, label: str, tone: ChartTone) -> ChartReferenceLine {
+    ChartReferenceLine {
+        x1: x1,
+        y1: y1,
+        x2: x2,
+        y2: y2,
+        label: label,
+        tone: tone,
+        dashed: true,
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+impl ChartReferenceLine {
+    pub fn with_dashed(self, on: bool) -> ChartReferenceLine {
+        let next: ChartReferenceLine = self
+        next.dashed = on
+        next
+    }
+
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartReferenceLine {
+        let next: ChartReferenceLine = self
+        next.override_style = ov
+        next
+    }
+
+    @noinline
+    pub fn render_svg_html(self, t: ThemeTokens) -> str {
+        let stroke_c: Rgb = if self.override_style.has_accent { self.override_style.accent } else { chart_tone_rgb(t, self.tone) }
+        let out: str = "<g class=\"fc-ref-line\"><line x1=\""
+        push_chart_i64(mut out, self.x1)
+        out.push("\" y1=\"")
+        push_chart_i64(mut out, self.y1)
+        out.push("\" x2=\"")
+        push_chart_i64(mut out, self.x2)
+        out.push("\" y2=\"")
+        push_chart_i64(mut out, self.y2)
+        out.push("\" stroke=\"")
+        push_rgb_hex(mut out, stroke_c)
+        out.push("\" stroke-width=\"1.5\"")
+        if self.dashed { out.push(" stroke-dasharray=\"4 3\"") }
+        out.push(" fill=\"none\" />")
+        if self.label.len() > 0u64 {
+            out.push("<text class=\"fc-tick\" x=\"")
+            push_chart_i64(mut out, self.x2)
+            out.push("\" y=\"")
+            push_chart_i64(mut out, self.y1 - 4i64)
+            out.push("\" text-anchor=\"end\" fill=\"")
+            push_rgb_hex(mut out, stroke_c)
+            out.push("\">")
+            push_chart_html_esc(mut out, self.label)
+            out.push("</text>")
+        }
+        out.push("</g>")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self, t: ThemeTokens) -> str {
+        let stroke_c: Rgb = if self.override_style.has_accent { self.override_style.accent } else { chart_tone_rgb(t, self.tone) }
+        let out: str = ""
+        push_ansi_fg(mut out, stroke_c)
+        out.push("── ")
+        out.push(self.label)
+        out.push(" ──")
+        out.push(chart_ansi_reset())
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self, t: ThemeTokens) -> str {
+        let stroke_c: Rgb = if self.override_style.has_accent { self.override_style.accent } else { chart_tone_rgb(t, self.tone) }
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_reference_line\",\"label\":\""
+        push_chart_json_esc(mut out, self.label)
+        out.push("\",\"color\":\"")
+        push_rgb_hex(mut out, stroke_c)
+        out.push("\",\"dashed\":")
+        out.push(if self.dashed { "true" } else { "false" })
+        out.push("}")
+        out
+    }
+}
