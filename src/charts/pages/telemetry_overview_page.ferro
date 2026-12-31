@@ -1,0 +1,82 @@
+// Ferro Charts — TelemetryOverviewPage (Concrete Wired Telemetry Operations Page).
+namespace charts;
+
+pub struct TelemetryOverviewPage {
+    pub service_name: str,
+    pub theme: ThemeTokens,
+}
+
+pub fn TelemetryOverviewPage.new(service_name: str, t: ThemeTokens) -> TelemetryOverviewPage {
+    TelemetryOverviewPage {
+        service_name: service_name,
+        theme: t,
+    }
+}
+
+priv fn top_build_kpi(service_name: str, t: ThemeTokens) -> KpiStripTemplate {
+    let strip: KpiStripTemplate = KpiStripTemplate.new("tele-kpi", service_name, "Real-time service telemetry", t)
+    let rg: RadialGauge = RadialGauge.new(ChartBase.new("tele-cpu", "CPU Utilization").with_theme(t), 62u32, 100u32, 75u32, 90u32, "%", "Load")
+    strip.push_slot(rg.render_svg_html(), rg.render_tui_ansi(), rg.render_ir_json())
+
+    let lg: LinearGauge = LinearGauge.new(ChartBase.new("tele-sla", "SLA Attainment").with_theme(t), 99u32, 100u32, 99u32, 97u32, 95u32, "%", "Uptime")
+    strip.push_slot(lg.render_svg_html(), lg.render_tui_ansi(), lg.render_ir_json())
+    strip
+}
+
+priv fn top_build_grid(t: ThemeTokens) -> AnalyticsGridTemplate {
+    let grid: AnalyticsGridTemplate = AnalyticsGridTemplate.new("tele-grid", "Throughput & Activity", "Edge pipeline breakdown", t)
+
+    let bc_base: ChartBase = ChartBase.new("tele-bar", "Build Throughput").with_theme(t)
+    let bc: BarChart = BarChart.new(bc_base, BarMode.Grouped, "ops")
+    bc.categories.push("macOS"); bc.categories.push("Linux")
+    let s1: ChartSeries = ChartSeries.new("Warm", ChartTone.Success, false)
+    s1.values.push(310i64); s1.values.push(340i64)
+    bc.series.push(s1)
+    grid.push_panel(bc.render_svg_html(), bc.render_tui_ansi(), bc.render_ir_json())
+
+    let hm_base: ChartBase = ChartBase.new("tele-hm", "Latency Matrix").with_theme(t)
+    let hm: Heatmap = Heatmap.new(hm_base, ChartTone.Accent)
+    hm.max_val = 100u32
+    hm.col_labels.push("00h"); hm.col_labels.push("12h")
+    hm.row_labels.push("US"); hm.row_labels.push("EU")
+    hm.cells.push(24u32); hm.cells.push(68u32)
+    hm.cells.push(35u32); hm.cells.push(82u32)
+    grid.push_panel(hm.render_svg_html(), hm.render_tui_ansi(), hm.render_ir_json())
+    grid
+}
+
+impl ChartRenderer for TelemetryOverviewPage {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = "<main class=\"fc-page fc-telemetry-page\" data-theme=\""
+        push_chart_html_esc(mut out, self.theme.id)
+        out.push("\">")
+        out.push(ChartHeader.new(self.service_name, "Telemetry Overview").with_metric("LIVE", ChartTone.Success).render_svg_html(self.theme))
+        out.push(top_build_kpi(self.service_name, self.theme).render_svg_html())
+        out.push(top_build_grid(self.theme).render_svg_html())
+        out.push("</main>")
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ChartHeader.new(self.service_name, "Telemetry Overview").with_metric("LIVE", ChartTone.Success).render_tui_ansi(self.theme)
+        out.push(top_build_kpi(self.service_name, self.theme).render_tui_ansi())
+        out.push(top_build_grid(self.theme).render_tui_ansi())
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"telemetry_overview_page\",\"service\":\""
+        push_chart_json_esc(mut out, self.service_name)
+        out.push("\",\"theme\":\"")
+        push_chart_json_esc(mut out, self.theme.id)
+        out.push("\",\"sections\":[")
+        out.push(top_build_kpi(self.service_name, self.theme).render_ir_json())
+        out.push(",")
+        out.push(top_build_grid(self.theme).render_ir_json())
+        out.push("]}")
+        out
+    }
+}

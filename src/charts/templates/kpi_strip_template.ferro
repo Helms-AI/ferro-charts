@@ -1,0 +1,87 @@
+// Ferro Charts — KpiStripTemplate (Reusable KPI Strip Wireframe, Zero Hardcoded Data).
+namespace charts;
+
+pub struct KpiStripTemplate {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub theme: ThemeTokens,
+    pub cards_html: Vec<str>,
+    pub cards_tui: Vec<str>,
+    pub cards_ir: Vec<str>,
+}
+
+pub fn KpiStripTemplate.new(id: str, title: str, subtitle: str, t: ThemeTokens) -> KpiStripTemplate {
+    KpiStripTemplate {
+        id: id,
+        title: title,
+        subtitle: subtitle,
+        theme: t,
+        cards_html: Vec.new(),
+        cards_tui: Vec.new(),
+        cards_ir: Vec.new(),
+    }
+}
+
+impl KpiStripTemplate {
+    pub fn push_slot(mut self, svg_html: str, tui_ansi: str, ir_json: str) {
+        self.cards_html.push(svg_html)
+        self.cards_tui.push(tui_ansi)
+        self.cards_ir.push(ir_json)
+    }
+}
+
+impl ChartRenderer for KpiStripTemplate {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = "<section class=\"fc-tpl-kpi\" id=\""
+        push_chart_html_esc(mut out, self.id)
+        out.push("\" data-theme=\"")
+        push_chart_html_esc(mut out, self.theme.id)
+        out.push("\">")
+        if self.title.len() > 0u64 || self.subtitle.len() > 0u64 {
+            out.push(ChartHeader.new(self.title, self.subtitle).render_svg_html(self.theme))
+        }
+        out.push("<div class=\"fc-kpi-strip\">")
+        let i: u64 = 0u64
+        while i < self.cards_html.len() {
+            out.push(self.cards_html[i])
+            i = i + 1u64
+        }
+        out.push("</div></section>")
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        if self.title.len() > 0u64 {
+            out.push(ChartHeader.new(self.title, self.subtitle).render_tui_ansi(self.theme))
+        }
+        let i: u64 = 0u64
+        while i < self.cards_tui.len() {
+            out.push(self.cards_tui[i])
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"kpi_strip_template\",\"id\":\""
+        push_chart_json_esc(mut out, self.id)
+        out.push("\",\"theme\":\"")
+        push_chart_json_esc(mut out, self.theme.id)
+        out.push("\",\"title\":\"")
+        push_chart_json_esc(mut out, self.title)
+        out.push("\",\"slots\":[")
+        let i: u64 = 0u64
+        while i < self.cards_ir.len() {
+            if i > 0u64 { out.push(",") }
+            out.push(self.cards_ir[i])
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

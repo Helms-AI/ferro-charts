@@ -1,0 +1,103 @@
+// Ferro Charts — ChartHeader Atom (Title, Subtitle & Optional Live Metric Badge).
+namespace charts;
+
+pub struct ChartHeader {
+    pub title: str,
+    pub subtitle: str,
+    pub metric_text: str,
+    pub metric_tone: ChartTone,
+    pub override_style: AtomThemeOverride,
+}
+
+pub fn ChartHeader.new(title: str, subtitle: str) -> ChartHeader {
+    ChartHeader {
+        title: title,
+        subtitle: subtitle,
+        metric_text: "",
+        metric_tone: ChartTone.Accent,
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+impl ChartHeader {
+    pub fn with_metric(self, text: str, tone: ChartTone) -> ChartHeader {
+        let next: ChartHeader = self
+        next.metric_text = text
+        next.metric_tone = tone
+        next
+    }
+
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartHeader {
+        let next: ChartHeader = self
+        next.override_style = ov
+        next
+    }
+
+    @noinline
+    pub fn render_svg_html(self, t: ThemeTokens) -> str {
+        let out: str = "<figcaption class=\"fc-hdr\"><div class=\"fc-hdr-text\">"
+        if self.title.len() > 0u64 {
+            out.push("<div class=\"fc-title\" style=\"color:")
+            push_rgb_hex(mut out, resolve_atom_fg(t, self.override_style, t.text_primary))
+            out.push("\">")
+            push_chart_html_esc(mut out, self.title)
+            out.push("</div>")
+        }
+        if self.subtitle.len() > 0u64 {
+            out.push("<div class=\"fc-sub\" style=\"color:")
+            push_rgb_hex(mut out, t.text_secondary)
+            out.push("\">")
+            push_chart_html_esc(mut out, self.subtitle)
+            out.push("</div>")
+        }
+        out.push("</div>")
+        if self.metric_text.len() > 0u64 {
+            out.push("<span class=\"fc-hdr-metric\" style=\"color:")
+            push_rgb_hex(mut out, chart_tone_rgb(t, self.metric_tone))
+            out.push("\">")
+            push_chart_html_esc(mut out, self.metric_text)
+            out.push("</span>")
+        }
+        out.push("</figcaption>")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        out.push(chart_ansi_bold())
+        push_ansi_fg(mut out, resolve_atom_fg(t, self.override_style, t.text_primary))
+        out.push(self.title)
+        out.push(chart_ansi_reset())
+        if self.subtitle.len() > 0u64 {
+            out.push(" ")
+            push_ansi_fg(mut out, t.text_secondary)
+            out.push("· ")
+            out.push(self.subtitle)
+            out.push(chart_ansi_reset())
+        }
+        if self.metric_text.len() > 0u64 {
+            out.push(" [")
+            push_ansi_fg(mut out, chart_tone_rgb(t, self.metric_tone))
+            out.push(self.metric_text)
+            out.push(chart_ansi_reset())
+            out.push("]")
+        }
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self, t: ThemeTokens) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_header\",\"title\":\""
+        push_chart_json_esc(mut out, self.title)
+        out.push("\",\"subtitle\":\"")
+        push_chart_json_esc(mut out, self.subtitle)
+        out.push("\",\"metric_text\":\"")
+        push_chart_json_esc(mut out, self.metric_text)
+        out.push("\",\"title_color\":\"")
+        push_rgb_hex(mut out, resolve_atom_fg(t, self.override_style, t.text_primary))
+        out.push("\"}")
+        out
+    }
+}

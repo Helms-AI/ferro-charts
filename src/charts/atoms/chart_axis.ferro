@@ -1,0 +1,113 @@
+// Ferro Charts — ChartAxis Atom (Axis Spine & Tabular-Numeral Tick Labels).
+namespace charts;
+
+pub struct ChartAxis {
+    pub horizontal: bool,
+    pub x1: i64,
+    pub y1: i64,
+    pub x2: i64,
+    pub y2: i64,
+    pub ticks: Vec<str>,
+    pub override_style: AtomThemeOverride,
+}
+
+pub fn ChartAxis.new(horizontal: bool, x1: i64, y1: i64, x2: i64, y2: i64) -> ChartAxis {
+    ChartAxis {
+        horizontal: horizontal,
+        x1: x1,
+        y1: y1,
+        x2: x2,
+        y2: y2,
+        ticks: Vec.new(),
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+impl ChartAxis {
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartAxis {
+        let next: ChartAxis = self
+        next.override_style = ov
+        next
+    }
+
+    @noinline
+    pub fn render_svg_html(self, t: ThemeTokens) -> str {
+        let axis_c: Rgb = resolve_atom_border(t, self.override_style, t.charts.axis)
+        let tick_c: Rgb = resolve_atom_fg(t, self.override_style, t.charts.tick)
+        let out: str = "<g class=\"fc-axis-group\"><line class=\"fc-axis\" x1=\""
+        push_chart_i64(mut out, self.x1)
+        out.push("\" y1=\"")
+        push_chart_i64(mut out, self.y1)
+        out.push("\" x2=\"")
+        push_chart_i64(mut out, self.x2)
+        out.push("\" y2=\"")
+        push_chart_i64(mut out, self.y2)
+        out.push("\" stroke=\"")
+        push_rgb_hex(mut out, axis_c)
+        out.push("\" />")
+
+        let n: u64 = self.ticks.len()
+        if n > 0u64 {
+            let denom: i64 = if n > 1u64 { (n - 1u64).to_i64() } else { 1i64 }
+            let i: u64 = 0u64
+            while i < n {
+                let ii: i64 = i.to_i64()
+                if self.horizontal {
+                    let tx: i64 = self.x1 + ((self.x2 - self.x1) * ii) / denom
+                    out.push("<text class=\"fc-tick\" x=\"")
+                    push_chart_i64(mut out, tx)
+                    out.push("\" y=\"")
+                    push_chart_i64(mut out, self.y1 + 14i64)
+                    out.push("\" text-anchor=\"middle\" fill=\"")
+                    push_rgb_hex(mut out, tick_c)
+                    out.push("\">")
+                    push_chart_html_esc(mut out, self.ticks[i])
+                    out.push("</text>")
+                } else {
+                    let ty: i64 = self.y1 + ((self.y2 - self.y1) * ii) / denom
+                    out.push("<text class=\"fc-tick\" x=\"")
+                    push_chart_i64(mut out, self.x1 - 6i64)
+                    out.push("\" y=\"")
+                    push_chart_i64(mut out, ty + 3i64)
+                    out.push("\" text-anchor=\"end\" fill=\"")
+                    push_rgb_hex(mut out, tick_c)
+                    out.push("\">")
+                    push_chart_html_esc(mut out, self.ticks[i])
+                    out.push("</text>")
+                }
+                i = i + 1u64
+            }
+        }
+        out.push("</g>")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, resolve_atom_fg(t, self.override_style, t.charts.tick))
+        let i: u64 = 0u64
+        while i < self.ticks.len() {
+            if i > 0u64 { out.push("  ") }
+            out.push(self.ticks[i])
+            i = i + 1u64
+        }
+        out.push(chart_ansi_reset())
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self, t: ThemeTokens) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_axis\",\"orientation\":\""
+        out.push(if self.horizontal { "horizontal" } else { "vertical" })
+        out.push("\",\"axis_color\":\"")
+        push_rgb_hex(mut out, resolve_atom_border(t, self.override_style, t.charts.axis))
+        out.push("\",\"tick_color\":\"")
+        push_rgb_hex(mut out, resolve_atom_fg(t, self.override_style, t.charts.tick))
+        out.push("\",\"tick_count\":")
+        out.push_u64(self.ticks.len())
+        out.push("}")
+        out
+    }
+}

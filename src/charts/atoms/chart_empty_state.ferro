@@ -1,0 +1,60 @@
+// Ferro Charts — ChartEmptyState Atom (Deterministic Zero-Data Placeholder).
+namespace charts;
+
+pub struct ChartEmptyState {
+    pub message: str,
+    pub override_style: AtomThemeOverride,
+}
+
+pub fn ChartEmptyState.new(message: str) -> ChartEmptyState {
+    ChartEmptyState {
+        message: message,
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+impl ChartEmptyState {
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartEmptyState {
+        let next: ChartEmptyState = self
+        next.override_style = ov
+        next
+    }
+
+    @noinline
+    pub fn render_svg_html(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.override_style, t.text_muted)
+        let brd: Rgb = resolve_atom_border(t, self.override_style, t.border_subtle)
+        let out: str = "<div class=\"fc-empty\" role=\"status\" style=\"color:"
+        push_rgb_hex(mut out, fg)
+        out.push(";border-color:")
+        push_rgb_hex(mut out, brd)
+        out.push(";border-radius:")
+        out.push_u64(t.radius_sm.to_u64())
+        out.push("px\">")
+        push_chart_html_esc(mut out, if self.message.len() > 0u64 { self.message } else { "No data available" })
+        out.push("</div>")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self, t: ThemeTokens) -> str {
+        let out: str = "  "
+        push_ansi_fg(mut out, resolve_atom_fg(t, self.override_style, t.text_muted))
+        out.push("(")
+        out.push(if self.message.len() > 0u64 { self.message } else { "No data available" })
+        out.push(")")
+        out.push(chart_ansi_reset())
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self, t: ThemeTokens) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_empty_state\",\"message\":\""
+        push_chart_json_esc(mut out, self.message)
+        out.push("\",\"color\":\"")
+        push_rgb_hex(mut out, resolve_atom_fg(t, self.override_style, t.text_muted))
+        out.push("\"}")
+        out
+    }
+}

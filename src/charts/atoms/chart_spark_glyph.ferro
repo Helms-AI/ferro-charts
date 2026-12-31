@@ -1,0 +1,65 @@
+// Ferro Charts — ChartSparkGlyph Atom (24-Bit TrueColor ANSI + SVG Bar Spark Glyph).
+namespace charts;
+
+pub struct ChartSparkGlyph {
+    pub level: u64,
+    pub tone: ChartTone,
+    pub override_style: AtomThemeOverride,
+}
+
+pub fn ChartSparkGlyph.new(level: u64, tone: ChartTone) -> ChartSparkGlyph {
+    let clamped: u64 = if level > 7u64 { 7u64 } else { level }
+    ChartSparkGlyph {
+        level: clamped,
+        tone: tone,
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+impl ChartSparkGlyph {
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartSparkGlyph {
+        let next: ChartSparkGlyph = self
+        next.override_style = ov
+        next
+    }
+
+    priv fn sg_rgb(self, t: ThemeTokens) -> Rgb {
+        if self.override_style.has_accent { return self.override_style.accent }
+        chart_tone_rgb(t, self.tone)
+    }
+
+    @noinline
+    pub fn render_svg_html(self, t: ThemeTokens) -> str {
+        let h: u64 = (self.level + 1u64) * 2u64
+        let y: u64 = 16u64 - h
+        let out: str = "<rect class=\"fc-spark-glyph\" x=\"0\" y=\""
+        out.push_u64(y)
+        out.push("\" width=\"4\" height=\"")
+        out.push_u64(h)
+        out.push("\" rx=\"1\" fill=\"")
+        push_rgb_hex(mut out, self.sg_rgb(t))
+        out.push("\" />")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, self.sg_rgb(t))
+        out.push(chart_spark_glyph(self.level))
+        out.push(chart_ansi_reset())
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self, t: ThemeTokens) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_spark_glyph\",\"level\":"
+        out.push_u64(self.level)
+        out.push(",\"glyph\":\"")
+        out.push(chart_spark_glyph(self.level))
+        out.push("\",\"color\":\"")
+        push_rgb_hex(mut out, self.sg_rgb(t))
+        out.push("\"}")
+        out
+    }
+}
