@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-31
+### Added
+- **Library Subdir Package Manifest (`src/charts/package.ferro`):** Added canonical `Package` manifest directly inside `src/charts/` (omitting `src`, `caps: []`, `theme` pinned to `github:Helms-AI/ferro-theme` tag `v0.3.1`) so consumers reference `.Git { url: "github:Helms-AI/ferro-charts", tag: "v0.5.1", path: "src/charts" }` with zero `examples/` or `tests/` bleed while keeping root `workspace.ferro` intact.
+
+### Changed
+- Bumped `Helms-AI/ferro-theme` CI dependency pin in `.github/workflows/ferro.yml` from `v0.2.0` to `v0.3.1` and updated lockstep version metadata (`VERSION`, `src/charts/core/version.ferro`, `tests/version_tests.ferro`, `README.md`) to `0.5.1`.
+
 ## [0.5.0] - 2026-12-30
 ### Added
 - **Standalone Layer 0 Theme Engine Integration (`Helms-AI/ferro-theme@v0.2.0`, `@ferro/theme@2`):** Wired `workspace.ferro` directly to `../ferro-theme/src/theme` (strictly peer to `ferro-ui`, zero cycles!), extended `ChartBase` with `ThemeTokens` + `AtomThemeOverride` (`.with_theme`, `.with_theme_id`, `.with_override`), upgraded TUI output from 16-color escapes to 24-bit TrueColor ANSI (`chart_tone_truecolor_ansi` / `push_ansi_fg`), and emitted scoped `--ui-chart-*` variables + `"theme"` IR metadata.
