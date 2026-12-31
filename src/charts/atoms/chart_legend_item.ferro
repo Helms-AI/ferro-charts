@@ -1,0 +1,86 @@
+// Ferro Charts — ChartLegendItem Atom (Swatch + Series Label + Optional Summary).
+namespace charts;
+
+pub struct ChartLegendItem {
+    pub label: str,
+    pub value_text: str,
+    pub tone: ChartTone,
+    pub override_style: AtomThemeOverride,
+}
+
+pub fn ChartLegendItem.new(label: str, tone: ChartTone) -> ChartLegendItem {
+    ChartLegendItem {
+        label: label,
+        value_text: "",
+        tone: tone,
+        override_style: AtomThemeOverride.none(),
+    }
+}
+
+impl ChartLegendItem {
+    pub fn with_value(self, value_text: str) -> ChartLegendItem {
+        let next: ChartLegendItem = self
+        next.value_text = value_text
+        next
+    }
+
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartLegendItem {
+        let next: ChartLegendItem = self
+        next.override_style = ov
+        next
+    }
+
+    @noinline
+    pub fn render_svg_html(self, t: ThemeTokens) -> str {
+        let dot_c: Rgb = if self.override_style.has_accent { self.override_style.accent } else { chart_tone_rgb(t, self.tone) }
+        let fg_c: Rgb = resolve_atom_fg(t, self.override_style, t.text_secondary)
+        let out: str = "<span class=\"fc-leg-item\" style=\"color:"
+        push_rgb_hex(mut out, fg_c)
+        out.push("\"><span class=\"fc-leg-dot\" style=\"background:")
+        push_rgb_hex(mut out, dot_c)
+        out.push(";border-radius:")
+        out.push_u64(t.charts.swatch_radius_px.to_u64())
+        out.push("px\"></span><span>")
+        push_chart_html_esc(mut out, self.label)
+        out.push("</span>")
+        if self.value_text.len() > 0u64 {
+            out.push("<span class=\"fc-donut-pct\" style=\"color:")
+            push_rgb_hex(mut out, t.text_primary)
+            out.push("\">")
+            push_chart_html_esc(mut out, self.value_text)
+            out.push("</span>")
+        }
+        out.push("</span>")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self, t: ThemeTokens) -> str {
+        let dot_c: Rgb = if self.override_style.has_accent { self.override_style.accent } else { chart_tone_rgb(t, self.tone) }
+        let out: str = ""
+        push_ansi_fg(mut out, dot_c)
+        out.push("■ ")
+        push_ansi_fg(mut out, resolve_atom_fg(t, self.override_style, t.text_secondary))
+        out.push(self.label)
+        if self.value_text.len() > 0u64 {
+            out.push(" ")
+            push_ansi_fg(mut out, t.text_primary)
+            out.push(self.value_text)
+        }
+        out.push(chart_ansi_reset())
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self, t: ThemeTokens) -> str {
+        let dot_c: Rgb = if self.override_style.has_accent { self.override_style.accent } else { chart_tone_rgb(t, self.tone) }
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_legend_item\",\"label\":\""
+        push_chart_json_esc(mut out, self.label)
+        out.push("\",\"value_text\":\"")
+        push_chart_json_esc(mut out, self.value_text)
+        out.push("\",\"color\":\"")
+        push_rgb_hex(mut out, dot_c)
+        out.push("\"}")
+        out
+    }
+}

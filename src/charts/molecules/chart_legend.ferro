@@ -1,0 +1,60 @@
+// Ferro Charts — ChartLegend Molecule (Composes ChartLegendItem Atoms into a Multi-Series Strip).
+namespace charts;
+
+pub struct ChartLegend {
+    pub items: Vec<ChartLegendItem>,
+    pub theme: ThemeTokens,
+}
+
+pub fn ChartLegend.new(t: ThemeTokens) -> ChartLegend {
+    ChartLegend {
+        items: Vec.new(),
+        theme: t,
+    }
+}
+
+impl ChartLegend {
+    pub fn add_item(mut self, label: str, tone: ChartTone, value_text: str) {
+        self.items.push(ChartLegendItem.new(label, tone).with_value(value_text))
+    }
+
+    @noinline
+    pub fn render_svg_html(self) -> str {
+        let out: str = "<div class=\"fc-legend\" role=\"list\">"
+        let i: u64 = 0u64
+        while i < self.items.len() {
+            out.push(self.items[i].render_svg_html(self.theme))
+            i = i + 1u64
+        }
+        out.push("</div>")
+        out
+    }
+
+    @noinline
+    pub fn render_tui_ansi(self) -> str {
+        let out: str = "  "
+        let i: u64 = 0u64
+        while i < self.items.len() {
+            if i > 0u64 { out.push("  ") }
+            out.push(self.items[i].render_tui_ansi(self.theme))
+            i = i + 1u64
+        }
+        out.push("\n")
+        out
+    }
+
+    @noinline
+    pub fn render_ir_json(self) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"chart_legend\",\"theme\":\""
+        push_chart_json_esc(mut out, self.theme.id)
+        out.push("\",\"items\":[")
+        let i: u64 = 0u64
+        while i < self.items.len() {
+            if i > 0u64 { out.push(",") }
+            out.push(self.items[i].render_ir_json(self.theme))
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

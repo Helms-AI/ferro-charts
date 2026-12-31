@@ -1,0 +1,121 @@
+// Ferro Charts — ComparisonBoardTemplate (Side-by-Side Visualization Comparison Wireframe).
+namespace charts;
+
+pub struct ComparisonBoardTemplate {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub left_label: str,
+    pub right_label: str,
+    pub left_html: str,
+    pub right_html: str,
+    pub left_tui: str,
+    pub right_tui: str,
+    pub left_ir: str,
+    pub right_ir: str,
+    pub theme: ThemeTokens,
+}
+
+pub fn ComparisonBoardTemplate.new(
+    id: str,
+    title: str,
+    subtitle: str,
+    left_label: str,
+    right_label: str,
+    t: ThemeTokens,
+) -> ComparisonBoardTemplate {
+    ComparisonBoardTemplate {
+        id: id,
+        title: title,
+        subtitle: subtitle,
+        left_label: left_label,
+        right_label: right_label,
+        left_html: "",
+        right_html: "",
+        left_tui: "",
+        right_tui: "",
+        left_ir: "{}",
+        right_ir: "{}",
+        theme: t,
+    }
+}
+
+impl ComparisonBoardTemplate {
+    pub fn with_left(self, html: str, tui: str, ir: str) -> ComparisonBoardTemplate {
+        let next: ComparisonBoardTemplate = self
+        next.left_html = html
+        next.left_tui = tui
+        next.left_ir = ir
+        next
+    }
+
+    pub fn with_right(self, html: str, tui: str, ir: str) -> ComparisonBoardTemplate {
+        let next: ComparisonBoardTemplate = self
+        next.right_html = html
+        next.right_tui = tui
+        next.right_ir = ir
+        next
+    }
+}
+
+impl ChartRenderer for ComparisonBoardTemplate {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = "<section class=\"fc-tpl-compare\" id=\""
+        push_chart_html_esc(mut out, self.id)
+        out.push("\" data-theme=\"")
+        push_chart_html_esc(mut out, self.theme.id)
+        out.push("\">")
+        if self.title.len() > 0u64 || self.subtitle.len() > 0u64 {
+            out.push(ChartHeader.new(self.title, self.subtitle).render_svg_html(self.theme))
+        }
+        out.push("<div class=\"fc-compare-board\">")
+        out.push("<div class=\"fc-compare-col\" data-side=\"left\">")
+        if self.left_label.len() > 0u64 {
+            out.push(ChartHeader.new(self.left_label, "").render_svg_html(self.theme))
+        }
+        out.push(self.left_html)
+        out.push("</div><div class=\"fc-compare-col\" data-side=\"right\">")
+        if self.right_label.len() > 0u64 {
+            out.push(ChartHeader.new(self.right_label, "").render_svg_html(self.theme))
+        }
+        out.push(self.right_html)
+        out.push("</div></div></section>")
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        if self.title.len() > 0u64 {
+            out.push(ChartHeader.new(self.title, self.subtitle).render_tui_ansi(self.theme))
+        }
+        if self.left_label.len() > 0u64 {
+            out.push(ChartHeader.new(self.left_label, "").render_tui_ansi(self.theme))
+        }
+        out.push(self.left_tui)
+        if self.right_label.len() > 0u64 {
+            out.push(ChartHeader.new(self.right_label, "").render_tui_ansi(self.theme))
+        }
+        out.push(self.right_tui)
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"comparison_board_template\",\"id\":\""
+        push_chart_json_esc(mut out, self.id)
+        out.push("\",\"theme\":\"")
+        push_chart_json_esc(mut out, self.theme.id)
+        out.push("\",\"left_label\":\"")
+        push_chart_json_esc(mut out, self.left_label)
+        out.push("\",\"right_label\":\"")
+        push_chart_json_esc(mut out, self.right_label)
+        out.push("\",\"left\":")
+        out.push(self.left_ir)
+        out.push(",\"right\":")
+        out.push(self.right_ir)
+        out.push("}")
+        out
+    }
+}

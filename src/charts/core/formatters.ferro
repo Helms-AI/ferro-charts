@@ -1,0 +1,77 @@
+// Ferro Charts — Pure-Ferro HTML/JSON Escapers & Fixed-Point Integer Formatters.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero unsafe, Zero libm.
+namespace charts;
+
+@noinline
+priv fn push_chart_esc_impl(mut out: str, s: str, is_json: bool) {
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = s.byte(i)
+        if is_json {
+            if b == 34u8 { out.push("\\\"") }
+            else if b == 92u8 { out.push("\\\\") }
+            else if b == 10u8 { out.push("\\n") }
+            else if b == 13u8 { out.push("\\r") }
+            else if b == 9u8 { out.push("\\t") }
+            else if b < 32u8 { out.push(" ") }
+            else { out.push_byte(b) }
+        } else {
+            if b == 60u8 { out.push("&lt;") }
+            else if b == 62u8 { out.push("&gt;") }
+            else if b == 38u8 { out.push("&amp;") }
+            else if b == 34u8 { out.push("&quot;") }
+            else if b == 39u8 { out.push("&#39;") }
+            else { out.push_byte(b) }
+        }
+        i = i + 1u64
+    }
+}
+
+@noinline
+pub fn push_chart_html_esc(mut out: str, s: str) { push_chart_esc_impl(mut out, s, false) }
+
+@noinline
+pub fn push_chart_json_esc(mut out: str, s: str) { push_chart_esc_impl(mut out, s, true) }
+
+@noinline
+pub fn push_chart_i64(mut out: str, v: i64) {
+    if v < 0i64 {
+        out.push_byte(45u8)
+        let mag: u64 = (0i64 - v).to_u64()
+        out.push_u64(mag)
+    } else {
+        out.push_u64(v.to_u64())
+    }
+}
+
+// Formats an integer scaled by 100 (e.g. 12345 -> "123.45", 12000 -> "120", -50 -> "-0.5").
+@noinline
+pub fn push_chart_x100(mut out: str, v: i64) {
+    let neg: bool = v < 0i64
+    let mag: u64 = if neg { (0i64 - v).to_u64() } else { v.to_u64() }
+    if neg && mag > 0u64 { out.push_byte(45u8) }
+    let whole: u64 = mag / 100u64
+    let frac: u64 = mag % 100u64
+    out.push_u64(whole)
+    if frac > 0u64 {
+        out.push_byte(46u8)
+        let d1: u64 = frac / 10u64
+        let d2: u64 = frac % 10u64
+        out.push_byte((48u64 + d1).to_u8())
+        if d2 > 0u64 {
+            out.push_byte((48u64 + d2).to_u8())
+        }
+    }
+}
+
+pub fn chart_spark_glyph(level: u64) -> str {
+    if level == 0u64 { "▁" }
+    else if level == 1u64 { "▂" }
+    else if level == 2u64 { "▃" }
+    else if level == 3u64 { "▄" }
+    else if level == 4u64 { "▅" }
+    else if level == 5u64 { "▆" }
+    else if level == 6u64 { "▇" }
+    else { "█" }
+}

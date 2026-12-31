@@ -1,0 +1,107 @@
+// Ferro Charts — ChartsGalleryPage (Concrete Wired Multi-Chart Gallery Page).
+namespace charts;
+
+pub struct ChartsGalleryPage {
+    pub title: str,
+    pub subtitle: str,
+    pub theme: ThemeTokens,
+}
+
+pub fn ChartsGalleryPage.new(t: ThemeTokens) -> ChartsGalleryPage {
+    ChartsGalleryPage {
+        title: "Ferro Charts Gallery",
+        subtitle: "Pure-Ferro Atomic Data Visualization Showcase",
+        theme: t,
+    }
+}
+
+priv fn cgp_build_kpi(t: ThemeTokens) -> KpiStripTemplate {
+    let strip: KpiStripTemplate = KpiStripTemplate.new("gallery-kpi", "Key Performance Indicators", "Live cluster metrics", t)
+    let sp1: Sparkline = Sparkline.new("gp-sp-cpu", "CPU Load", SparkKind.Area, ChartTone.Accent)
+    sp1.base = sp1.base.with_theme(t)
+    sp1.value_text = "42.8%"
+    sp1.delta_text = "+3.1%"
+    sp1.values.push(28i64); sp1.values.push(34i64); sp1.values.push(45i64); sp1.values.push(42i64)
+    strip.push_slot(sp1.render_svg_html(), sp1.render_tui_ansi(), sp1.render_ir_json())
+
+    let sp2: Sparkline = Sparkline.new("gp-sp-iops", "NVMe IOPS", SparkKind.Bar, ChartTone.Info)
+    sp2.base = sp2.base.with_theme(t)
+    sp2.value_text = "84.2k"
+    sp2.delta_text = "+11.4%"
+    sp2.values.push(52i64); sp2.values.push(64i64); sp2.values.push(78i64); sp2.values.push(84i64)
+    strip.push_slot(sp2.render_svg_html(), sp2.render_tui_ansi(), sp2.render_ir_json())
+    strip
+}
+
+priv fn cgp_build_grid(t: ThemeTokens) -> AnalyticsGridTemplate {
+    let grid: AnalyticsGridTemplate = AnalyticsGridTemplate.new("gallery-grid", "Core Analytics", "Cartesian, radial & hierarchical views", t)
+
+    let lc_base: ChartBase = ChartBase.new("gp-line", "Request Latency").with_subtitle("p50 vs p99").with_theme(t)
+    let lc: LineChart = LineChart.new(lc_base, "ms")
+    lc.x_labels.push("00:00"); lc.x_labels.push("08:00"); lc.x_labels.push("16:00")
+    let s1: ChartSeries = ChartSeries.new("p50", ChartTone.Info, true)
+    s1.values.push(11i64); s1.values.push(17i64); s1.values.push(12i64)
+    lc.series.push(s1)
+    grid.push_panel(lc.render_svg_html(), lc.render_tui_ansi(), lc.render_ir_json())
+
+    let dc_base: ChartBase = ChartBase.new("gp-donut", "Memory Footprint").with_theme(t)
+    let dc: DonutChart = DonutChart.new(dc_base, "18.4 MB", "RSS")
+    dc.slices.push(DonutSlice { label: "Arena", value: 840u64, tone: ChartTone.Accent })
+    dc.slices.push(DonutSlice { label: "IR Cache", value: 520u64, tone: ChartTone.Info })
+    grid.push_panel(dc.render_svg_html(), dc.render_tui_ansi(), dc.render_ir_json())
+
+    let tm_base: ChartBase = ChartBase.new("gp-treemap", "Disk Allocation").with_theme(t)
+    let tm: Treemap = Treemap.new(tm_base)
+    tm.items.push(TreemapItem { id: "t1", label: "Artifacts", size_label: "42 GB", weight: 420u64, tone: ChartTone.Accent })
+    tm.items.push(TreemapItem { id: "t2", label: "Caches", size_label: "28 GB", weight: 280u64, tone: ChartTone.Info })
+    grid.push_panel(tm.render_svg_html(), tm.render_tui_ansi(), tm.render_ir_json())
+    grid
+}
+
+priv fn cgp_build_compare(t: ThemeTokens) -> ComparisonBoardTemplate {
+    let rg: RadialGauge = RadialGauge.new(ChartBase.new("gp-rg", "NVMe Load").with_theme(t), 74u32, 100u32, 70u32, 90u32, "%", "Busy")
+    let lg: LinearGauge = LinearGauge.new(ChartBase.new("gp-lg", "Cache Hit").with_theme(t), 91u32, 100u32, 95u32, 85u32, 70u32, "%", "L1 Hit")
+    ComparisonBoardTemplate.new("gallery-compare", "Saturation vs Efficiency", "Baseline comparison", "Radial Saturation", "Linear Target", t)
+        .with_left(rg.render_svg_html(), rg.render_tui_ansi(), rg.render_ir_json())
+        .with_right(lg.render_svg_html(), lg.render_tui_ansi(), lg.render_ir_json())
+}
+
+impl ChartRenderer for ChartsGalleryPage {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = "<main class=\"fc-page fc-gallery-page\" data-theme=\""
+        push_chart_html_esc(mut out, self.theme.id)
+        out.push("\">")
+        out.push(ChartHeader.new(self.title, self.subtitle).render_svg_html(self.theme))
+        out.push(cgp_build_kpi(self.theme).render_svg_html())
+        out.push(cgp_build_grid(self.theme).render_svg_html())
+        out.push(cgp_build_compare(self.theme).render_svg_html())
+        out.push("</main>")
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ChartHeader.new(self.title, self.subtitle).render_tui_ansi(self.theme)
+        out.push(cgp_build_kpi(self.theme).render_tui_ansi())
+        out.push(cgp_build_grid(self.theme).render_tui_ansi())
+        out.push(cgp_build_compare(self.theme).render_tui_ansi())
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"charts_gallery_page\",\"theme\":\""
+        push_chart_json_esc(mut out, self.theme.id)
+        out.push("\",\"title\":\"")
+        push_chart_json_esc(mut out, self.title)
+        out.push("\",\"sections\":[")
+        out.push(cgp_build_kpi(self.theme).render_ir_json())
+        out.push(",")
+        out.push(cgp_build_grid(self.theme).render_ir_json())
+        out.push(",")
+        out.push(cgp_build_compare(self.theme).render_ir_json())
+        out.push("]}")
+        out
+    }
+}

@@ -1,0 +1,100 @@
+// Ferro Charts — AnalyticsGridTemplate (Reusable Responsive Chart Grid Wireframe).
+namespace charts;
+
+pub struct AnalyticsGridTemplate {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub theme: ThemeTokens,
+    pub header_slot_html: str,
+    pub panels_html: Vec<str>,
+    pub panels_tui: Vec<str>,
+    pub panels_ir: Vec<str>,
+}
+
+pub fn AnalyticsGridTemplate.new(id: str, title: str, subtitle: str, t: ThemeTokens) -> AnalyticsGridTemplate {
+    AnalyticsGridTemplate {
+        id: id,
+        title: title,
+        subtitle: subtitle,
+        theme: t,
+        header_slot_html: "",
+        panels_html: Vec.new(),
+        panels_tui: Vec.new(),
+        panels_ir: Vec.new(),
+    }
+}
+
+impl AnalyticsGridTemplate {
+    pub fn with_header_slot(self, html: str) -> AnalyticsGridTemplate {
+        let next: AnalyticsGridTemplate = self
+        next.header_slot_html = html
+        next
+    }
+
+    pub fn push_panel(mut self, svg_html: str, tui_ansi: str, ir_json: str) {
+        self.panels_html.push(svg_html)
+        self.panels_tui.push(tui_ansi)
+        self.panels_ir.push(ir_json)
+    }
+}
+
+impl ChartRenderer for AnalyticsGridTemplate {
+    @noinline
+    fn render_svg_html(self) -> str {
+        let out: str = "<section class=\"fc-tpl-analytics\" id=\""
+        push_chart_html_esc(mut out, self.id)
+        out.push("\" data-theme=\"")
+        push_chart_html_esc(mut out, self.theme.id)
+        out.push("\">")
+        if self.title.len() > 0u64 || self.subtitle.len() > 0u64 {
+            out.push(ChartHeader.new(self.title, self.subtitle).render_svg_html(self.theme))
+        }
+        if self.header_slot_html.len() > 0u64 {
+            out.push("<div class=\"fc-tpl-header-slot\">")
+            out.push(self.header_slot_html)
+            out.push("</div>")
+        }
+        out.push("<div class=\"fc-analytics-grid\">")
+        let i: u64 = 0u64
+        while i < self.panels_html.len() {
+            out.push(self.panels_html[i])
+            i = i + 1u64
+        }
+        out.push("</div></section>")
+        out
+    }
+
+    @noinline
+    fn render_tui_ansi(self) -> str {
+        let out: str = ""
+        if self.title.len() > 0u64 {
+            out.push(ChartHeader.new(self.title, self.subtitle).render_tui_ansi(self.theme))
+        }
+        let i: u64 = 0u64
+        while i < self.panels_tui.len() {
+            out.push(self.panels_tui[i])
+            i = i + 1u64
+        }
+        out
+    }
+
+    @noinline
+    fn render_ir_json(self) -> str {
+        let out: str = "{\"schema_version\":1,\"kind\":\"analytics_grid_template\",\"id\":\""
+        push_chart_json_esc(mut out, self.id)
+        out.push("\",\"theme\":\"")
+        push_chart_json_esc(mut out, self.theme.id)
+        out.push("\",\"title\":\"")
+        push_chart_json_esc(mut out, self.title)
+        out.push("\",\"panels\":[")
+        let i: u64 = 0u64
+        while i < self.panels_ir.len() {
+            if i > 0u64 { out.push(",") }
+            out.push(self.panels_ir[i])
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}

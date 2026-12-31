@@ -1,0 +1,13 @@
+// Ferro Charts — Zero-Vtable ChartRenderer Contract & Monomorphized Dispatchers.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero unsafe, Zero libm.
+namespace charts;
+
+pub trait ChartRenderer {
+    fn render_svg_html(self) -> str
+    fn render_tui_ansi(self) -> str
+    fn render_ir_json(self) -> str
+}
+
+pub fn render_chart_svg_html<T: ChartRenderer>(chart: T) -> str { chart.render_svg_html() }
+pub fn render_chart_tui_ansi<T: ChartRenderer>(chart: T) -> str { chart.render_tui_ansi() }
+pub fn render_chart_ir_json<T: ChartRenderer>(chart: T) -> str { chart.render_ir_json() }

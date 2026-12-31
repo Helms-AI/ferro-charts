@@ -1,4 +1,4 @@
-// Ferro Charts — Base Chart Engine, Precision Workstation Tokens & Escapers.
+// Ferro Charts — Base Chart Engine, Theme Engine Integration (@ferro/theme@2) & Shared CSS.
 // 100% Pure Ferro, Zero Vtables, Zero JS, Zero unsafe, Zero libm.
 namespace charts;
 
@@ -7,6 +7,22 @@ pub enum ChartTone { Accent, Info, Success, Warning, Danger, Muted }
 
 @derive(Copy)
 pub enum ChartSize { Sm, Md, Lg }
+
+pub struct ChartSeries {
+    pub name: str,
+    pub tone: ChartTone,
+    pub values: Vec<i64>,
+    pub filled_area: bool,
+}
+
+pub fn ChartSeries.new(name: str, tone: ChartTone, filled_area: bool) -> ChartSeries {
+    ChartSeries {
+        name: name,
+        tone: tone,
+        values: Vec.new(),
+        filled_area: filled_area,
+    }
+}
 
 pub struct ChartBase {
     pub id: str,
@@ -18,6 +34,8 @@ pub struct ChartBase {
     pub show_legend: bool,
     pub show_grid: bool,
     pub compact: bool,
+    pub theme_id: str,
+    pub override_style: AtomThemeOverride,
 }
 
 pub fn ChartBase.new(id: str, title: str) -> ChartBase {
@@ -31,89 +49,100 @@ pub fn ChartBase.new(id: str, title: str) -> ChartBase {
         show_legend: true,
         show_grid: true,
         compact: false,
+        theme_id: "ferro",
+        override_style: AtomThemeOverride.none(),
     }
 }
 
 impl ChartBase {
     pub fn with_subtitle(self, subtitle: str) -> ChartBase {
-        ChartBase {
-            id: self.id, title: self.title, subtitle: subtitle,
-            aria_label: self.aria_label, width: self.width, height: self.height,
-            show_legend: self.show_legend, show_grid: self.show_grid, compact: self.compact,
-        }
+        let next: ChartBase = self
+        next.subtitle = subtitle
+        next
     }
 
     pub fn with_aria_label(self, aria: str) -> ChartBase {
-        ChartBase {
-            id: self.id, title: self.title, subtitle: self.subtitle,
-            aria_label: aria, width: self.width, height: self.height,
-            show_legend: self.show_legend, show_grid: self.show_grid, compact: self.compact,
-        }
+        let next: ChartBase = self
+        next.aria_label = aria
+        next
     }
 
     pub fn with_size(self, size: ChartSize) -> ChartBase {
         let w: u32 = match size { .Sm => 320u32, .Md => 520u32, .Lg => 760u32 }
         let h: u32 = match size { .Sm => 160u32, .Md => 220u32, .Lg => 300u32 }
-        ChartBase {
-            id: self.id, title: self.title, subtitle: self.subtitle,
-            aria_label: self.aria_label, width: w, height: h,
-            show_legend: self.show_legend, show_grid: self.show_grid, compact: self.compact,
-        }
+        let next: ChartBase = self
+        next.width = w
+        next.height = h
+        next
     }
 
     pub fn with_dimensions(self, width: u32, height: u32) -> ChartBase {
-        ChartBase {
-            id: self.id, title: self.title, subtitle: self.subtitle,
-            aria_label: self.aria_label, width: width, height: height,
-            show_legend: self.show_legend, show_grid: self.show_grid, compact: self.compact,
-        }
+        let next: ChartBase = self
+        next.width = width
+        next.height = height
+        next
     }
 
     pub fn with_legend(self, on: bool) -> ChartBase {
-        ChartBase {
-            id: self.id, title: self.title, subtitle: self.subtitle,
-            aria_label: self.aria_label, width: self.width, height: self.height,
-            show_legend: on, show_grid: self.show_grid, compact: self.compact,
-        }
+        let next: ChartBase = self
+        next.show_legend = on
+        next
     }
 
     pub fn with_grid(self, on: bool) -> ChartBase {
-        ChartBase {
-            id: self.id, title: self.title, subtitle: self.subtitle,
-            aria_label: self.aria_label, width: self.width, height: self.height,
-            show_legend: self.show_legend, show_grid: on, compact: self.compact,
-        }
+        let next: ChartBase = self
+        next.show_grid = on
+        next
     }
 
     pub fn with_compact(self, on: bool) -> ChartBase {
-        ChartBase {
-            id: self.id, title: self.title, subtitle: self.subtitle,
-            aria_label: self.aria_label, width: self.width, height: self.height,
-            show_legend: self.show_legend, show_grid: self.show_grid, compact: on,
+        let next: ChartBase = self
+        next.compact = on
+        next
+    }
+
+    @noinline
+    pub fn with_theme(self, t: ThemeTokens) -> ChartBase {
+        let next: ChartBase = self
+        next.theme_id = if t.id.len() > 0u64 { t.id } else { "ferro" }
+        if !is_official_theme_id(next.theme_id) {
+            next.override_style = next.override_style
+                .with_bg(t.bg_surface)
+                .with_fg(t.text_primary)
+                .with_border(t.border_subtle)
+                .with_accent(t.accent)
         }
+        next
+    }
+
+    pub fn with_theme_id(self, id: str) -> ChartBase {
+        let next: ChartBase = self
+        next.theme_id = if id.len() > 0u64 { id } else { "ferro" }
+        next
+    }
+
+    pub fn with_override(self, ov: AtomThemeOverride) -> ChartBase {
+        let next: ChartBase = self
+        next.override_style = ov
+        next
     }
 }
 
-pub trait ChartRenderer {
-    fn render_svg_html(self) -> str
-    fn render_tui_ansi(self) -> str
-    fn render_ir_json(self) -> str
+@noinline
+pub fn chart_base_theme(base: ChartBase) -> ThemeTokens {
+    resolve_theme_by_id(if base.theme_id.len() > 0u64 { base.theme_id } else { "ferro" })
 }
 
-pub fn render_chart_svg_html<T: ChartRenderer>(chart: T) -> str { chart.render_svg_html() }
-pub fn render_chart_tui_ansi<T: ChartRenderer>(chart: T) -> str { chart.render_tui_ansi() }
-pub fn render_chart_ir_json<T: ChartRenderer>(chart: T) -> str { chart.render_ir_json() }
-
-// ---- Semantic Tone Resolution ----
+// ---- Semantic Tone Resolution (Backed by @ferro/theme@2 ChartThemeTokens) ----
 
 pub fn chart_tone_css_var(t: ChartTone) -> str {
     match t {
-        .Accent => "var(--ui-accent,#dc2626)",
-        .Info => "var(--ui-info,#38bdf8)",
-        .Success => "var(--ui-success,#22c55e)",
-        .Warning => "var(--ui-warning,#f59e0b)",
-        .Danger => "var(--ui-danger,#ef4444)",
-        .Muted => "var(--ui-text-muted,#7c879b)",
+        .Accent => "var(--ui-chart-s1,var(--ui-accent,#dc2626))",
+        .Info => "var(--ui-chart-s2,var(--ui-info,#38bdf8))",
+        .Success => "var(--ui-chart-s3,var(--ui-success,#22c55e))",
+        .Warning => "var(--ui-chart-s4,var(--ui-warning,#f59e0b))",
+        .Danger => "var(--ui-chart-s6,var(--ui-danger,#ef4444))",
+        .Muted => "var(--ui-chart-tick,var(--ui-text-muted,#7c879b))",
     }
 }
 
@@ -128,96 +157,99 @@ pub fn chart_tone_name(t: ChartTone) -> str {
     }
 }
 
-pub fn chart_tone_ansi_fg(t: ChartTone) -> str {
-    match t {
-        .Accent => "\x1b[31m",
-        .Info => "\x1b[36m",
-        .Success => "\x1b[32m",
-        .Warning => "\x1b[33m",
-        .Danger => "\x1b[91m",
-        .Muted => "\x1b[90m",
+pub fn chart_tone_rgb(t: ThemeTokens, tone: ChartTone) -> Rgb {
+    match tone {
+        .Accent => t.charts.series_1,
+        .Info => t.charts.series_2,
+        .Success => t.charts.series_3,
+        .Warning => t.charts.series_4,
+        .Danger => t.charts.series_6,
+        .Muted => t.charts.tick,
     }
+}
+
+@noinline
+pub fn chart_tone_ansi_fg_for(t: ThemeTokens, tone: ChartTone) -> str {
+    chart_tone_truecolor_ansi(t, chart_tone_name(tone))
+}
+
+@noinline
+pub fn chart_tone_ansi_fg(tone: ChartTone) -> str {
+    let t: ThemeTokens = resolve_theme_by_id("ferro")
+    chart_tone_truecolor_ansi(t, chart_tone_name(tone))
 }
 
 pub fn chart_ansi_reset() -> str { "\x1b[0m" }
 pub fn chart_ansi_bold() -> str { "\x1b[1m" }
 pub fn chart_ansi_dim() -> str { "\x1b[2m" }
 
-// ---- Escapers & Fixed-Point Integer Formatters ----
-
-@noinline
-priv fn push_chart_esc_impl(mut out: str, s: str, is_json: bool) {
-    let n: u64 = s.len()
-    let i: u64 = 0u64
-    while i < n {
-        let b: u8 = s.byte(i)
-        if is_json {
-            if b == 34u8 { out.push("\\\"") }
-            else if b == 92u8 { out.push("\\\\") }
-            else if b == 10u8 { out.push("\\n") }
-            else if b == 13u8 { out.push("\\r") }
-            else if b == 9u8 { out.push("\\t") }
-            else if b < 32u8 { out.push(" ") }
-            else { out.push_byte(b) }
-        } else {
-            if b == 60u8 { out.push("&lt;") }
-            else if b == 62u8 { out.push("&gt;") }
-            else if b == 38u8 { out.push("&amp;") }
-            else if b == 34u8 { out.push("&quot;") }
-            else if b == 39u8 { out.push("&#39;") }
-            else { out.push_byte(b) }
-        }
-        i = i + 1u64
-    }
-}
-
-@noinline
-pub fn push_chart_html_esc(mut out: str, s: str) { push_chart_esc_impl(mut out, s, false) }
-
-@noinline
-pub fn push_chart_json_esc(mut out: str, s: str) { push_chart_esc_impl(mut out, s, true) }
-
-@noinline
-pub fn push_chart_i64(mut out: str, v: i64) {
-    if v < 0i64 {
-        out.push_byte(45u8)
-        let mag: u64 = (0i64 - v).to_u64()
-        out.push_u64(mag)
+pub fn chart_gauge_threshold_tone(value: u32, warn_at: u32, danger_at: u32) -> ChartTone {
+    if danger_at >= warn_at {
+        if value >= danger_at { ChartTone.Danger }
+        else if value >= warn_at { ChartTone.Warning }
+        else { ChartTone.Success }
     } else {
-        out.push_u64(v.to_u64())
+        if value <= danger_at { ChartTone.Danger }
+        else if value <= warn_at { ChartTone.Warning }
+        else { ChartTone.Success }
     }
 }
 
-// Formats an integer scaled by 100 (e.g. 12345 -> "123.45", 12000 -> "120", -50 -> "-0.5").
+// ---- Scoped Theme Variable Emission & Shared Card, TUI & IR Helpers ----
+
 @noinline
-pub fn push_chart_x100(mut out: str, v: i64) {
-    let neg: bool = v < 0i64
-    let mag: u64 = if neg { (0i64 - v).to_u64() } else { v.to_u64() }
-    if neg && mag > 0u64 { out.push_byte(45u8) }
-    let whole: u64 = mag / 100u64
-    let frac: u64 = mag % 100u64
-    out.push_u64(whole)
-    if frac > 0u64 {
-        out.push_byte(46u8)
-        let d1: u64 = frac / 10u64
-        let d2: u64 = frac % 10u64
-        out.push_byte((48u64 + d1).to_u8())
-        if d2 > 0u64 {
-            out.push_byte((48u64 + d2).to_u8())
-        }
+pub fn push_chart_theme_inline_vars(mut out: str, t: ThemeTokens, ov: AtomThemeOverride) {
+    let bg: Rgb = resolve_atom_bg(t, ov, t.bg_surface)
+    let fg: Rgb = resolve_atom_fg(t, ov, t.text_primary)
+    let brd: Rgb = resolve_atom_border(t, ov, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, ov)
+    out.push("--ui-bg-surface:"); push_rgb_hex(mut out, bg)
+    out.push(";--ui-bg-elevated:"); push_rgb_hex(mut out, t.bg_elevated)
+    out.push(";--ui-border-subtle:"); push_rgb_hex(mut out, brd)
+    out.push(";--ui-border-strong:"); push_rgb_hex(mut out, t.border_strong)
+    out.push(";--ui-text-primary:"); push_rgb_hex(mut out, fg)
+    out.push(";--ui-text-secondary:"); push_rgb_hex(mut out, t.text_secondary)
+    out.push(";--ui-text-muted:"); push_rgb_hex(mut out, t.text_muted)
+    out.push(";--ui-accent:"); push_rgb_hex(mut out, acc)
+    out.push(";--ui-chart-s1:"); push_rgb_hex(mut out, if ov.has_accent { ov.accent } else { t.charts.series_1 })
+    out.push(";--ui-chart-s2:"); push_rgb_hex(mut out, t.charts.series_2)
+    out.push(";--ui-chart-s3:"); push_rgb_hex(mut out, t.charts.series_3)
+    out.push(";--ui-chart-s4:"); push_rgb_hex(mut out, t.charts.series_4)
+    out.push(";--ui-chart-s5:"); push_rgb_hex(mut out, t.charts.series_5)
+    out.push(";--ui-chart-s6:"); push_rgb_hex(mut out, t.charts.series_6)
+    out.push(";--ui-chart-s7:"); push_rgb_hex(mut out, t.charts.series_7)
+    out.push(";--ui-chart-s8:"); push_rgb_hex(mut out, t.charts.series_8)
+    out.push(";--ui-chart-grid:"); push_rgb_hex(mut out, t.charts.grid)
+    out.push(";--ui-chart-axis:"); push_rgb_hex(mut out, t.charts.axis)
+    out.push(";--ui-chart-tick:"); push_rgb_hex(mut out, t.charts.tick)
+    out.push(";--ui-chart-tip-bg:"); push_rgb_hex(mut out, t.charts.tooltip_bg)
+    out.push(";--ui-chart-tip-fg:"); push_rgb_hex(mut out, t.charts.tooltip_fg)
+    out.push(";--ui-chart-tip-border:"); push_rgb_hex(mut out, t.charts.tooltip_border)
+    out.push(";")
+    if !ov.is_empty() {
+        push_atom_override_inline_css(mut out, ov)
     }
 }
-
-// ---- Shared Card, TUI & IR Helpers ----
 
 @noinline
 pub fn push_chart_card_open(mut out: str, base: ChartBase, kind_cls: str) {
+    let tid: str = if base.theme_id.len() > 0u64 { base.theme_id } else { "ferro" }
     out.push("<figure class=\"fc-card ")
     out.push(kind_cls)
     if base.compact { out.push(" fc-compact") }
     out.push("\" id=\"")
     push_chart_html_esc(mut out, base.id)
-    out.push("\" role=\"figure\" aria-label=\"")
+    out.push("\" data-theme=\"")
+    push_chart_html_esc(mut out, tid)
+    out.push("\"")
+    let custom_theme: bool = tid != "ferro" || !base.override_style.is_empty()
+    if custom_theme {
+        let t: ThemeTokens = resolve_theme_by_id(tid)
+        out.push(" style=\"")
+        push_chart_theme_inline_vars(mut out, t, base.override_style)
+        out.push("\"")
+    }
+    out.push(" role=\"figure\" aria-label=\"")
     push_chart_html_esc(mut out, if base.aria_label.len() > 0u64 { base.aria_label } else { base.title })
     out.push("\">")
     if base.title.len() > 0u64 || base.subtitle.len() > 0u64 {
@@ -243,10 +275,13 @@ pub fn push_chart_card_close(mut out: str) {
 
 @noinline
 pub fn push_chart_ir_open(mut out: str, base: ChartBase, kind: str) {
+    let tid: str = if base.theme_id.len() > 0u64 { base.theme_id } else { "ferro" }
     out.push("{\"schema_version\":1,\"kind\":\"")
     out.push(kind)
     out.push("\",\"id\":\"")
     push_chart_json_esc(mut out, base.id)
+    out.push("\",\"theme\":\"")
+    push_chart_json_esc(mut out, tid)
     out.push("\",\"title\":\"")
     push_chart_json_esc(mut out, base.title)
     out.push("\",\"subtitle\":\"")
@@ -259,28 +294,19 @@ pub fn push_chart_ir_open(mut out: str, base: ChartBase, kind: str) {
 
 @noinline
 pub fn push_chart_tui_header(mut out: str, base: ChartBase) {
+    let t: ThemeTokens = chart_base_theme(base)
     out.push(chart_ansi_bold())
+    push_ansi_fg(mut out, resolve_atom_fg(t, base.override_style, t.text_primary))
     out.push(base.title)
     out.push(chart_ansi_reset())
     if base.subtitle.len() > 0u64 {
         out.push(" ")
-        out.push(chart_ansi_dim())
+        push_ansi_fg(mut out, t.text_secondary)
         out.push("· ")
         out.push(base.subtitle)
         out.push(chart_ansi_reset())
     }
     out.push("\n")
-}
-
-pub fn chart_spark_glyph(level: u64) -> str {
-    if level == 0u64 { "▁" }
-    else if level == 1u64 { "▂" }
-    else if level == 2u64 { "▃" }
-    else if level == 3u64 { "▄" }
-    else if level == 4u64 { "▅" }
-    else if level == 5u64 { "▆" }
-    else if level == 6u64 { "▇" }
-    else { "█" }
 }
 
 // ---- Precision Workstation Shared Stylesheet (ZERO <script>) ----
@@ -294,15 +320,16 @@ pub fn emit_charts_css() -> str {
     css.push(".fc-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:8px}\n")
     css.push(".fc-title{font-size:13px;font-weight:600;color:var(--ui-text-primary,#f1f5f9);line-height:1.3}\n")
     css.push(".fc-sub{font-size:11px;color:var(--ui-text-secondary,#a1adbf);margin-top:2px}\n")
+    css.push(".fc-hdr-metric{font-size:12px;font-weight:600;font-family:var(--ui-font-mono,ui-monospace,monospace);color:var(--ui-accent,#dc2626)}\n")
     css.push(".fc-svg{width:100%;height:auto;display:block;overflow:visible}\n")
-    css.push(".fc-grid{stroke:var(--ui-border-subtle,#272e3f);stroke-width:1;stroke-dasharray:3 3;fill:none}\n")
-    css.push(".fc-axis{stroke:var(--ui-border-strong,#3e4860);stroke-width:1;fill:none}\n")
-    css.push(".fc-tick{fill:var(--ui-text-muted,#7c879b);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:10px}\n")
+    css.push(".fc-grid{stroke:var(--ui-chart-grid,var(--ui-border-subtle,#272e3f));stroke-width:1;stroke-dasharray:3 3;fill:none}\n")
+    css.push(".fc-axis{stroke:var(--ui-chart-axis,var(--ui-border-strong,#3e4860));stroke-width:1;fill:none}\n")
+    css.push(".fc-tick{fill:var(--ui-chart-tick,var(--ui-text-muted,#7c879b));font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:10px}\n")
     css.push(".fc-val-lbl{fill:var(--ui-text-secondary,#a1adbf);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:10px;font-weight:500}\n")
     css.push(".fc-empty{padding:24px 12px;text-align:center;font-size:12px;color:var(--ui-text-muted,#7c879b);border:1px dashed var(--ui-border-subtle,#272e3f);border-radius:var(--ui-radius-sm,4px)}\n")
     css.push(".fc-legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11px;color:var(--ui-text-secondary,#a1adbf)}\n")
     css.push(".fc-leg-item{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}\n")
-    css.push(".fc-leg-dot{width:8px;height:8px;border-radius:2px;display:inline-block;flex-shrink:0}\n")
+    css.push(".fc-leg-dot{width:8px;height:8px;border-radius:var(--ui-chart-swatch-r,3px);display:inline-block;flex-shrink:0}\n")
     css.push(".fc-pt,.fc-bar,.fc-tile,.fc-cell,.fc-arc{transition:opacity .12s ease,filter .12s ease;cursor:default}\n")
     css.push(".fc-pt:hover,.fc-bar:hover,.fc-tile:hover,.fc-cell:hover,.fc-arc:hover{filter:brightness(1.18);opacity:1}\n")
     css.push(".fc-spark-row{display:flex;align-items:center;justify-content:space-between;gap:12px}\n")
@@ -326,6 +353,10 @@ pub fn emit_charts_css() -> str {
     css.push(".fc-wf-conn{stroke:var(--ui-border-strong,#3e4860);stroke-width:1;stroke-dasharray:3 2;fill:none}\n")
     css.push(".fc-sk-lbl{fill:var(--ui-text-primary,#f1f5f9);font-size:11px;font-weight:500}\n")
     css.push(".fc-fragment{display:flex;flex-direction:column;gap:14px}\n")
+    css.push(".fc-kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}\n")
+    css.push(".fc-analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}\n")
+    css.push(".fc-compare-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px}\n")
+    css.push(".fc-page{display:flex;flex-direction:column;gap:16px}\n")
     css.push(".fc-tm-lbl{fill:#ffffff;font-size:11px;font-weight:600;pointer-events:none}\n")
     css.push(".fc-tm-sz{fill:rgba(255,255,255,.82);font-family:var(--ui-font-mono,ui-monospace,monospace);font-size:10px;pointer-events:none}\n")
     css.push(".fc-hm-0{fill:var(--ui-bg-elevated,#1c212e);opacity:1}\n")
@@ -333,7 +364,7 @@ pub fn emit_charts_css() -> str {
     css.push(".fc-hm-scale{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:10px;color:var(--ui-text-muted,#7c879b)}\n")
     css.push(".fc-hm-swatch{width:10px;height:10px;border-radius:2px;display:inline-block}\n")
     css.push("[data-tip]{position:relative}\n")
-    css.push("[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:4px;background:var(--ui-bg-elevated,#1c212e);border:1px solid var(--ui-border-strong,#3e4860);color:var(--ui-text-primary,#f1f5f9);font:11px/1.2 var(--ui-font-mono,ui-monospace,monospace);white-space:nowrap;pointer-events:none;z-index:20}\n")
+    css.push("[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:4px;background:var(--ui-chart-tip-bg,var(--ui-bg-elevated,#1c212e));border:1px solid var(--ui-chart-tip-border,var(--ui-border-strong,#3e4860));color:var(--ui-chart-tip-fg,var(--ui-text-primary,#f1f5f9));font:11px/1.2 var(--ui-font-mono,ui-monospace,monospace);white-space:nowrap;pointer-events:none;z-index:20}\n")
     css
 }
 
