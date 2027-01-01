@@ -1,0 +1,224 @@
+[
+ {
+  "slug": "over-time",
+  "title": "Charts over time",
+  "summary": "How a value changes from one moment to the next.",
+  "charts": [
+   {
+    "id": "line",
+    "name": "Line",
+    "use": "Follow one or more values over time. Start here if you are not sure."
+   },
+   {
+    "id": "area-range",
+    "name": "Area range",
+    "use": "Show a likely band, such as the slowest and fastest answers, around a middle value."
+   },
+   {
+    "id": "stream",
+    "name": "Stream",
+    "use": "Show how several shares of a whole swell and shrink."
+   },
+   {
+    "id": "candlestick",
+    "name": "Candlestick",
+    "use": "Show the open, close, high and low of each period."
+   },
+   {
+    "id": "timeline",
+    "name": "Timeline",
+    "use": "Show tasks, how long they take and how far they are."
+   },
+   {
+    "id": "sp-cpu",
+    "name": "Sparkline",
+    "use": "Show the shape of a trend beside its latest number. It can be a line, an area or bars."
+   }
+  ]
+ },
+ {
+  "slug": "compare",
+  "title": "Charts that compare",
+  "summary": "Which one is bigger, and by how much.",
+  "charts": [
+   {
+    "id": "bar",
+    "name": "Bar",
+    "use": "Compare amounts side by side. Bars can stand, lie, group or stack."
+   },
+   {
+    "id": "stacked",
+    "name": "Stacked bar",
+    "use": "Compare totals and see what each one is made of."
+   },
+   {
+    "id": "lollipop",
+    "name": "Lollipop",
+    "use": "Rank a list with less ink than bars."
+   },
+   {
+    "id": "dumbbell",
+    "name": "Dumbbell",
+    "use": "Show the distance between two values for each row."
+   },
+   {
+    "id": "slope",
+    "name": "Slope",
+    "use": "Show who went up and who went down between two moments."
+   },
+   {
+    "id": "waterfall",
+    "name": "Waterfall",
+    "use": "Show the steps that lead from one total to the next."
+   },
+   {
+    "id": "radar",
+    "name": "Radar",
+    "use": "Compare a few things across the same five to eight qualities."
+   },
+   {
+    "id": "parallel",
+    "name": "Parallel coordinates",
+    "use": "Compare many things across several different scales."
+   },
+   {
+    "id": "bullet",
+    "name": "Bullet",
+    "use": "Show a value, its target and the ranges that count as poor or good."
+   }
+  ]
+ },
+ {
+  "slug": "parts",
+  "title": "Charts of parts",
+  "summary": "What a whole is made of.",
+  "charts": [
+   {
+    "id": "donut",
+    "name": "Donut",
+    "use": "Show up to five parts, with the total in the middle."
+   },
+   {
+    "id": "treemap",
+    "name": "Treemap",
+    "use": "Show many parts as areas. Good for disk space and budgets."
+   },
+   {
+    "id": "sunburst",
+    "name": "Sunburst",
+    "use": "Show parts inside parts, from the middle outward."
+   },
+   {
+    "id": "polar",
+    "name": "Polar area",
+    "use": "Show parts with very different sizes around a circle."
+   },
+   {
+    "id": "marimekko",
+    "name": "Marimekko",
+    "use": "Show the size of each group and the shares inside it."
+   },
+   {
+    "id": "dot-matrix",
+    "name": "Dot matrix",
+    "use": "Show shares as dots that a reader can count."
+   },
+   {
+    "id": "funnel",
+    "name": "Funnel",
+    "use": "Show how many remain after each step."
+   },
+   {
+    "id": "pyramid",
+    "name": "Pyramid",
+    "use": "Show levels, from a small top to a wide base."
+   }
+  ]
+ },
+ {
+  "slug": "spread",
+  "title": "Charts of spread",
+  "summary": "How values are spread, and how they relate.",
+  "charts": [
+   {
+    "id": "histogram",
+    "name": "Histogram",
+    "use": "Show how often each range of values occurs."
+   },
+   {
+    "id": "boxplot",
+    "name": "Box plot",
+    "use": "Show the middle, the spread and the extremes of each group."
+   },
+   {
+    "id": "scatter",
+    "name": "Scatter",
+    "use": "Show whether two values move together."
+   },
+   {
+    "id": "bubble",
+    "name": "Bubble",
+    "use": "Add a third value to a scatter chart as the size of each dot."
+   },
+   {
+    "id": "heatmap",
+    "name": "Heatmap",
+    "use": "Show a table of numbers as colour."
+   }
+  ]
+ },
+ {
+  "slug": "flow",
+  "title": "Charts of flow and place",
+  "summary": "Where things go, and where they are.",
+  "charts": [
+   {
+    "id": "sankey",
+    "name": "Sankey",
+    "use": "Show how an amount splits and joins on its way."
+   },
+   {
+    "id": "chord",
+    "name": "Chord",
+    "use": "Show the traffic between the members of one group."
+   },
+   {
+    "id": "geomap",
+    "name": "Map",
+    "use": "Show places on a simple world map."
+   }
+  ]
+ },
+ {
+  "slug": "gauges",
+  "title": "Gauges",
+  "summary": "One number at a glance.",
+  "charts": [
+   {
+    "id": "radial",
+    "name": "Radial gauge",
+    "use": "Show how full something is, with a warning level."
+   },
+   {
+    "id": "linear",
+    "name": "Linear gauge",
+    "use": "Show progress toward a target in one line."
+   },
+   {
+    "id": "arc-gauge",
+    "name": "Arc gauge",
+    "use": "Show a level on a half circle."
+   },
+   {
+    "id": "circ-gauge",
+    "name": "Circular gauge",
+    "use": "Show a share as a closed ring."
+   },
+   {
+    "id": "radial-bar",
+    "name": "Radial bars",
+    "use": "Compare a few shares as rings."
+   }
+  ]
+ }
+]

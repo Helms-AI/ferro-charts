@@ -1,0 +1,23 @@
+import './fonts';
+import './tokens.css';
+import './base.css';
+import './library.css';
+import './themes.css';
+import './charts.css';
+import './site.css';
+import { startBars } from './bars';
+import { startCopy } from './copy';
+import { startInstall } from './install';
+import { startLive } from './live';
+import { startMotion } from './motion';
+import { startRider } from './rider';
+import { startFamilies, startThemes } from './pick';
+
+startBars();
+startRider();
+startFamilies();
+startThemes();
+startMotion();
+startCopy();
+startInstall();
+startLive().catch((error: unknown) => console.error('The live charts did not start', error));

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="application-name" content="Ferro Charts" />
+    <title>Ferro Charts: 36 charts that need no JavaScript</title>
+    <meta name="description" content="Ferro Charts turns numbers into SVG, terminal text or JSON. 36 kinds of chart for programs written in Ferro." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body data-theme="dark">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <a class="name" href="#main"><svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M6 6H18V46H26V28H38V46H58L53 58H6Z"/><path fill="#dc2626" d="M46 8H58V38H46Z"/></svg>Ferro Charts</a>
+      <nav aria-label="Site"><a href="#draw">Try it</a><a href="#all">Charts</a><a href="docs/">Docs</a><a href="https://github.com/Helms-AI/ferro-charts">Source</a></nav>
+    </header>
+    <main id="main">
+      <section class="hero" id="top">
+        <picture class="hall"><source media="(max-aspect-ratio: 1/1)" srcset="/images/hall-tall.avif" /><img src="/images/hall.avif" alt="" width="1920" height="1080" /></picture>
+        <div class="words">
+          <h1>36 charts.<br />No JavaScript.</h1>
+          <p class="lead">Ferro Charts turns your numbers into SVG, terminal text or JSON.</p>
+          <a class="button" href="#install">Add it to your project</a>
+          <p class="hint">Drag a bar. The highest one gets the rider.</p>
+        </div>
+        <ul class="bars" aria-label="Cups of coffee in one week. Each bar is a slider.">
+          <li data-bar style="--v: 12">
+            <div class="steel"><img src="/images/night.avif" alt="" /><img class="heat" src="/images/crimson.avif" alt="" /></div>
+            <label><b aria-hidden="true">12</b><input type="range" min="0" max="40" value="12" aria-label="Cups on Monday" /><span aria-hidden="true">Mon</span></label>
+          </li>
+          <li data-bar style="--v: 18">
+            <div class="steel"><img src="/images/night.avif" alt="" /><img class="heat" src="/images/crimson.avif" alt="" /></div>
+            <label><b aria-hidden="true">18</b><input type="range" min="0" max="40" value="18" aria-label="Cups on Tuesday" /><span aria-hidden="true">Tue</span></label>
+          </li>
+          <li data-bar style="--v: 15">
+            <div class="steel"><img src="/images/night.avif" alt="" /><img class="heat" src="/images/crimson.avif" alt="" /></div>
+            <label><b aria-hidden="true">15</b><input type="range" min="0" max="40" value="15" aria-label="Cups on Wednesday" /><span aria-hidden="true">Wed</span></label>
+          </li>
+          <li data-bar style="--v: 21">
+            <div class="steel"><img src="/images/night.avif" alt="" /><img class="heat" src="/images/crimson.avif" alt="" /></div>
+            <label><b aria-hidden="true">21</b><input type="range" min="0" max="40" value="21" aria-label="Cups on Thursday" /><span aria-hidden="true">Thu</span></label>
+          </li>
+          <li data-bar data-hot style="--v: 34">
+            <div class="steel"><img src="/images/night.avif" alt="" /><img class="heat" src="/images/crimson.avif" alt="" /></div>
+            <label><b aria-hidden="true">34</b><input type="range" min="0" max="40" value="34" aria-label="Cups on Friday" /><span aria-hidden="true">Fri</span></label>
+          </li>
+          <li data-bar style="--v: 6">
+            <div class="steel"><img src="/images/night.avif" alt="" /><img class="heat" src="/images/crimson.avif" alt="" /></div>
+            <label><b aria-hidden="true">6</b><input type="range" min="0" max="40" value="6" aria-label="Cups on Saturday" /><span aria-hidden="true">Sat</span></label>
+          </li>
+        </ul>
+        <div class="track" data-pose="stand"><div class="rider" style="--day: 4; --v: 34">
+          <img class="stand" src="/images/stand.avif" width="520" height="872" alt="A small worker stands on the highest bar. Its head is the Ferro Charts mark." />
+          <img class="brace" src="/images/brace.avif" width="640" height="624" alt="" /><img class="cheer" src="/images/cheer.avif" width="640" height="848" alt="" />
+        </div></div>
+      </section>
+
+      <section class="draw" id="draw" data-theme="dark">
+        <div class="lead-in"><h2>Change a number. The chart follows.</h2><p>Type below, or drag a bar above with a mouse. Ferro Charts draws it here, in your browser, as an 82 KB program. Your own pages get the finished picture and need no program at all.</p></div>
+        <div class="bench" data-live>
+          <fieldset class="choice"><legend>Chart</legend><label><input type="radio" name="kind" value="1" checked /><span>Line</span></label><label><input type="radio" name="kind" value="2" /><span>Bar</span></label><label><input type="radio" name="kind" value="0" /><span>Lollipop</span></label><label><input type="radio" name="kind" value="3" /><span>Donut</span></label><label><input type="radio" name="kind" value="4" /><span>Radar</span></label><label><input type="radio" name="kind" value="5" /><span>Polar area</span></label><label><input type="radio" name="kind" value="6" /><span>Treemap</span></label></fieldset>
+          <div class="sheet" data-theme="light"><div data-output="svg"><div class="sample"><div data-chart="line"></div></div></div></div>
+          <div class="under">
+            <fieldset class="choice"><legend>Written as</legend><label><input type="radio" name="form" value="svg" checked /><span>Web page</span></label><label><input type="radio" name="form" value="terminal" /><span>Terminal</span></label><label><input type="radio" name="form" value="json" /><span>JSON</span></label></fieldset>
+            <p>Drawn in <output data-time>less than 1 ms</output></p>
+          </div>
+          <div class="table" tabindex="0"><table><caption>Cups of coffee in a small office. Type your own.</caption><thead><tr><th scope="col">Mon</th><th scope="col">Tue</th><th scope="col">Wed</th><th scope="col">Thu</th><th scope="col">Fri</th><th scope="col">Sat</th></tr></thead><tbody><tr><td><input type="number" min="0" max="40" value="12" aria-label="Cups on Monday" /></td><td><input type="number" min="0" max="40" value="18" aria-label="Cups on Tuesday" /></td><td><input type="number" min="0" max="40" value="15" aria-label="Cups on Wednesday" /></td><td><input type="number" min="0" max="40" value="21" aria-label="Cups on Thursday" /></td><td><input type="number" min="0" max="40" value="34" aria-label="Cups on Friday" /></td><td><input type="number" min="0" max="40" value="6" aria-label="Cups on Saturday" /></td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="ring" id="tones" data-theme="dark" data-scene>
+        <picture><source media="(max-aspect-ratio: 1/1)" srcset="/images/pull-tall.avif" /><img src="/images/pull-wide.avif" alt="The worker pulls one glowing red part out of a big steel ring, like the one value that matters in a donut chart." width="1920" height="1080" loading="lazy" /></picture>
+        <div class="words"><h2>Say what matters. The colour follows.</h2><p>You never pick a colour. You give each value a tone, such as <code>Accent</code>, <code>Warning</code> or <code>Muted</code>, and the theme does the rest.</p><p><a href="docs/colour/">How tones work</a></p></div>
+      </section>
+
+      <section class="all" id="all" data-theme="light" data-all>
+        <div class="lead-in"><h2>Pick a question</h2><p>Ferro Charts drew everything below. The bakery and its numbers are made up. Follow a name to see the code.</p></div>
+        <fieldset class="choice"><legend>What do you want to show?</legend><label><input type="radio" name="family" value="over-time" /><span>Over time</span></label><label><input type="radio" name="family" value="compare" checked /><span>Compare</span></label><label><input type="radio" name="family" value="parts" /><span>Parts</span></label><label><input type="radio" name="family" value="spread" /><span>Spread</span></label><label><input type="radio" name="family" value="flow" /><span>Flow and place</span></label><label><input type="radio" name="family" value="gauges" /><span>Gauges</span></label></fieldset>
+        <div data-families></div>
+      </section>
+
+      <section class="themes" id="themes" data-themes data-ferro-theme-box>
+        <div class="stage" data-ferro-theme="ferro">
+          <div class="lead-in"><h2>One word changes every chart</h2><div><fieldset class="choice"><legend>Theme</legend><label><input type="radio" name="theme" value="ferro" checked /><span>Ferro</span></label><label><input type="radio" name="theme" value="ferro-light" /><span>Ferro Light</span></label><label><input type="radio" name="theme" value="obsidian" /><span>Obsidian</span></label><label><input type="radio" name="theme" value="paper" /><span>Paper</span></label><label><input type="radio" name="theme" value="cobalt" /><span>Cobalt</span></label><label><input type="radio" name="theme" value="high-contrast" /><span>High contrast</span></label></fieldset><p class="call"><code>.with_theme_id(<span data-theme-name>"ferro"</span>)</code></p></div></div>
+          <div class="three"><div data-chart="area-range"></div><div data-chart="donut"></div><div data-chart="bar"></div></div>
+        </div>
+      </section>
+
+      <section class="code" id="code" data-theme="dark">
+        <div><h2>Write it once</h2><p>The same chart gives you a picture for a web page, a drawing for a terminal and data for another program.</p><p>A program with one line chart is 69 KB on a Mac.</p><p><a href="docs/first-chart/">Make your first chart</a></p></div>
+        <div class="line"><pre tabindex="0"><code>let base: ChartBase = ChartBase.new("coffee", "Cups of coffee")
+let chart: LineChart = LineChart.new(base, "cups")
+
+let week: ChartSeries = ChartSeries.new("This week", ChartTone.Accent, true)
+week.values.push(12i64)
+week.values.push(18i64)
+week.values.push(34i64)
+chart.series.push(week)
+
+let svg: str = chart.render_svg_html()
+let text: str = chart.render_tui_ansi()
+let json: str = chart.render_ir_json()</code></pre><button type="button" data-copy>Copy</button></div>
+      </section>
+
+      <section class="install" id="install" data-theme="dark" data-scene>
+        <picture><source media="(max-aspect-ratio: 1/1)" srcset="/images/line-tall.avif" /><img src="/images/line-wide.avif" alt="The worker sets the last, glowing point on a line chart made of steel rods." width="1920" height="1080" loading="lazy" /></picture>
+        <div class="words">
+          <h2>Add it in one line</h2>
+          <div class="line"><pre tabindex="0"><code>ferro pkg add github:Helms-AI/ferro-charts --path src/charts --tag v0.5.1</code></pre><button type="button" data-copy>Copy</button></div>
+          <p>Run it inside a Ferro project. It needs Ferro 0.5.2.</p>
+          <details data-install><summary>I don’t have Ferro yet</summary>
+            <fieldset class="choice"><legend>Your computer</legend><label><input type="radio" name="system" value="macos" checked /><span>Mac</span></label><label><input type="radio" name="system" value="linux" /><span>Linux</span></label></fieldset>
+            <div class="line" data-system="macos"><pre tabindex="0"><code>mkdir -p ~/.local/bin &amp;&amp; curl -fsSL https://github.com/Helms-AI/ferro/releases/download/v0.5.2/ferro-v0.5.2-macos-arm64.tar.gz | tar -xz -C ~/.local/bin ferro ferro-pkg &amp;&amp; ~/.local/bin/ferro --version</code></pre><button type="button" data-copy>Copy</button></div><div class="line" data-system="linux" hidden><pre tabindex="0"><code>mkdir -p ~/.local/bin &amp;&amp; curl -fsSL https://github.com/Helms-AI/ferro/releases/download/v0.5.2/ferro-v0.5.2-linux-x86_64.tar.gz | tar -xz -C ~/.local/bin ferro ferro-pkg &amp;&amp; ~/.local/bin/ferro --version</code></pre><button type="button" data-copy>Copy</button></div>
+          </details>
+          <p><a href="docs/install/">All the steps</a></p>
+        </div>
+      </section>
+    </main>
+    <footer data-theme="dark"><p class="name"><svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M6 6H18V46H26V28H38V46H58L53 58H6Z"/><path fill="#dc2626" d="M46 8H58V38H46Z"/></svg>Ferro Charts</p><nav aria-label="More"><a href="docs/">Docs</a><a href="docs/limits/">Limits</a><a href="docs/accessible/">Accessible charts</a><a href="https://github.com/Helms-AI/ferro-charts">Source</a></nav><p>Version 0.5.1. This page uses JavaScript so that you can change the numbers. The charts don’t need it.</p></footer>
+  </body>
+</html>

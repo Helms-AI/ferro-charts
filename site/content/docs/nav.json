@@ -1,0 +1,6 @@
+[
+  { "title": "Start", "pages": ["install", "first-chart", "outputs"] },
+  { "title": "Pick a chart", "pages": ["charts-over-time", "charts-compare", "charts-parts", "charts-spread", "charts-flow", "charts-gauges"] },
+  { "title": "Make it yours", "pages": ["colour", "themes", "size", "layouts", "files"] },
+  { "title": "Look up", "pages": ["accessible", "browser", "limits"] }
+]
