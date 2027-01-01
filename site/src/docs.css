@@ -75,4 +75,4 @@ figcaption { margin-top: 8px; color: var(--color-ink-muted, var(--color-text-sec
   .code pre code { overflow-wrap: anywhere; }
   .code button { top: auto; bottom: 14px; right: 14px; }
 }
-td > a:only-child { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+main :is(td, li) > a:only-child { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
