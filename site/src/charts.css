@@ -1,0 +1,15 @@
+/* The library reads its colours from variables. This gives every chart the Ferro brand: ink, and one hot colour. */
+:root, [data-theme="light"] {
+  --ui-bg-surface: transparent; --ui-bg-elevated: #d5dce6; --ui-border-subtle: #cbd5e1; --ui-border-strong: #64748b;
+  --ui-text-primary: #0f172a; --ui-text-secondary: #3d4a5e; --ui-text-muted: #3d4a5e; --ui-accent: #a61919;
+  --ui-chart-s1: #a61919; --ui-chart-s2: #0f172a; --ui-chart-s3: #475569; --ui-chart-s4: #7c8aa0; --ui-chart-s5: #334155; --ui-chart-s6: #64748b; --ui-chart-tick: #3d4a5e; --ui-info: #0f172a; --ui-success: #475569; --ui-warning: #7c8aa0; --ui-danger: #64748b;
+  --ui-font-sans: var(--font-sans); --ui-font-mono: var(--font-mono);
+}
+.fc-card { padding: 0; border: 0; background: none; min-width: 0; }
+.fc-title { font-size: 1rem; }
+.fc-donut-row, .fc-spark-lbl, .fc-spark-delta { font-size: 0.9375rem; }
+.fc-tm-sz { fill: #ffffff; }
+.fc-sub, .fc-hdr-metric, .fc-legend { font-size: 0.9375rem; }
+.sample { padding: 24px; border-radius: var(--radius-md); background: #ffffff; }
+.sample .fc-card { max-width: 40rem; }
+.docs .sample { margin-top: 16px; border: 1px solid #cbd5e1; }
