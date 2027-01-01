@@ -23,8 +23,10 @@ Strictly 1 component per `.ferro` file, enforced by `ferro-architect audit-atomi
 
 Pass resolved `ThemeTokens` from `@ferro/theme@2` to `ChartBase.with_theme(tokens)`. The chart keeps the full snapshot, including patches that retain a built-in ID. SVG cards and terminal marks use the same chart series colors. The HTML and IR metadata keep the theme ID.
 
+For portable themes, validate the package with `validate_theme_package_json` and resolve the selected variant with `resolve_theme_package_snapshot`. Pass `snapshot.tokens` to the chart each time the content changes, even if the ID stays the same. The [Midnight example](examples/midnight.ferro-theme.json) comes from [Ferro Theme v0.4.0](https://github.com/Helms-AI/ferro-theme/releases/tag/v0.4.0).
+
 ```ferro
-let base: ChartBase = ChartBase.new("jobs", "Jobs").with_theme(tokens)
+let base: ChartBase = ChartBase.new("jobs", "Jobs").with_theme(snapshot.tokens)
 let chart: BarChart = BarChart.new(base, BarMode.Grouped, "jobs")
 ```
 
@@ -33,6 +35,7 @@ Use `.with_theme_id("paper")` to discard the snapshot and select a built-in them
 ## Verification
 
 ```sh
+ferro pkg fetch --frozen
 ferro-architect audit-atomic --json .
 ferro check --json .
 CI=true ferro test .

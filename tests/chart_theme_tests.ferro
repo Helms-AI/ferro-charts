@@ -7,20 +7,67 @@ priv fn patched_chart_theme(id: str) -> ThemeTokens {
     patch.patch_tokens(resolve_theme_by_id(id))
 }
 
-// Resolved local fixture. The first chart series intentionally differs from the UI accent.
+priv fn installed_midnight(source: str, revision: u64) -> ThemeSnapshot {
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = "ada.midnight"
+    prefs.mode = ThemeMode.Dark
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    let snapshot: ThemeSnapshot = match validate_theme_package_json(source) {
+        .Ok(p) => resolve_theme_package_snapshot(prefs, env, "ada", p, revision),
+        .Err(message) => {
+            std.sys.Stdio.write_out(message)
+            resolve_theme_snapshot(prefs, env)
+        },
+    }
+    assert snapshot.fallback == ThemeFallback.None
+    assert snapshot.tokens.id == prefs.theme && snapshot.content_revision == revision
+    snapshot
+}
+
+// A new revision of Midnight with an independent series palette and tooltip colors.
 priv fn midnight_chart_theme() -> ThemeTokens {
-    let t: ThemeTokens = RadiusThemePatch.new(6u32).patch_tokens(patched_chart_theme("ferro"))
-    t.id = "ada.midnight"
-    t.name = "Midnight"
-    t.text_secondary = Rgb.new(201u8, 212u8, 227u8)
-    let palette: ChartThemeTokens = t.charts
-    palette.series_1 = Rgb.new(45u8, 212u8, 191u8)
-    palette.series_2 = Rgb.new(112u8, 145u8, 245u8)
-    palette.series_3 = Rgb.new(85u8, 225u8, 125u8)
-    palette.grid = Rgb.new(51u8, 65u8, 85u8)
-    palette.tooltip_bg = Rgb.new(11u8, 13u8, 18u8)
-    t.charts = palette
-    t
+    let src: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\","
+    src.push("\"id\":\"midnight\",\"name\":\"Midnight\",\"version\":\"1.0.1\",")
+    src.push("\"variants\":[{\"mode\":\"dark\",\"base\":\"ferro\",\"tokens\":{")
+    src.push("\"accent\":\"#1d4ed8\",\"accent_fg\":\"#ffffff\",\"radius_sm\":6,")
+    src.push("\"text_secondary\":\"#c9d4e3\",\"chart_tick\":\"{text_secondary}\",")
+    src.push("\"chart_series_1\":\"#2dd4bf\",\"chart_series_2\":\"#7091f5\",")
+    src.push("\"chart_series_3\":\"#55e17d\",\"chart_grid\":\"#334155\",")
+    src.push("\"chart_tooltip_bg\":\"#0b0d12\"}}]}")
+    installed_midnight(src, 2u64).tokens
+}
+
+test "chart_theme_portable_midnight_replaces_palette_and_patches_under_the_same_id" {
+    let source: str = std.sys.Fs.read_str("examples/midnight.ferro-theme.json")
+    let first: ThemeSnapshot = installed_midnight(source, 1u64)
+    assert rgb_eq(first.tokens.focus_ring, first.tokens.accent)
+    let sp: Sparkline = Sparkline.new("jobs", "Jobs", SparkKind.Bar, ChartTone.Accent)
+    sp.values.push(3i64)
+    sp.base = sp.base.with_theme(first.tokens)
+    let original: ChartBase = sp.base
+    assert sp.render_svg_html().contains("--ui-chart-s1:#1d4ed8;")
+    assert sp.render_tui_ansi().contains("\x1b[38;2;29;78;216m")
+
+    let revised: ThemeTokens = midnight_chart_theme()
+    assert revised.id == first.tokens.id
+    sp.base = sp.base.with_theme(revised)
+    assert sp.render_svg_html().contains("--ui-chart-s1:#2dd4bf;")
+    assert sp.render_tui_ansi().contains("\x1b[38;2;45;212;191m")
+    assert !sp.render_tui_ansi().contains("\x1b[38;2;29;78;216m")
+
+    let patch: AccentThemePatch = AccentThemePatch.new(Rgb.new(99u8, 44u8, 171u8), revised.accent_fg)
+    let patched: ThemeTokens = match apply_theme_patch(PatchedThemeProvider { inner: revised }, patch) {
+        .Ok(tokens) => tokens,
+        .Err(_report) => revised,
+    }
+    assert rgb_eq(patched.accent, patch.accent) && patched.id == revised.id
+    sp.base = sp.base.with_theme(patched)
+    let html: str = sp.render_svg_html()
+    assert html.contains("data-theme=\"ada.midnight\"")
+    assert html.contains("--ui-chart-s1:#632cab;") && html.contains("--ui-chart-s2:#7091f5;")
+    assert sp.render_tui_ansi().contains("\x1b[38;2;99;44;171m")
+    assert sp.render_ir_json().contains("\"theme\":\"ada.midnight\"")
+    assert rgb_eq(chart_base_theme(original).charts.series_1, first.tokens.accent)
 }
 
 test "chart_theme_same_id_preserves_patched_default_in_card_and_sparkline" {
