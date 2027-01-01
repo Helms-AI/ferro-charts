@@ -152,7 +152,7 @@ impl ChartRenderer for DumbbellChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.rows.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let i: u64 = 0u64
@@ -162,7 +162,7 @@ impl ChartRenderer for DumbbellChart {
             out.push("  ")
             out.push(r.label)
             out.push("  ")
-            out.push(chart_tone_ansi_fg(r.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, r.tone))
             out.push("○━━━━●")
             out.push(chart_ansi_reset())
             out.push(" ")

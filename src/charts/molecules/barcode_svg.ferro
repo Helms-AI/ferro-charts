@@ -103,9 +103,9 @@ impl ChartRenderer for BarcodeSvg {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         out.push("  ")
-        out.push(chart_tone_ansi_fg(self.tone))
+        push_ansi_fg(mut out, chart_palette_rgb(palette, self.tone))
         out.push("║▌█▍║▌▍█║▌█▍║")
         out.push(chart_ansi_reset())
         out.push("  ")

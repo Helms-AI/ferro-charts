@@ -231,7 +231,7 @@ impl ChartRenderer for CandlestickChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.candles.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let i: u64 = 0u64
@@ -241,7 +241,7 @@ impl ChartRenderer for CandlestickChart {
             out.push("  ")
             out.push(c.label)
             out.push(" ")
-            out.push(chart_tone_ansi_fg(if bull { ChartTone.Success } else { ChartTone.Danger }))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, if bull { ChartTone.Success } else { ChartTone.Danger }))
             out.push(if bull { "▲" } else { "▼" })
             out.push(chart_ansi_reset())
             out.push(" O:")

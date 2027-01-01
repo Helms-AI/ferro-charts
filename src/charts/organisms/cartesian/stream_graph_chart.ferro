@@ -207,7 +207,7 @@ impl ChartRenderer for StreamGraphChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let sn: u64 = self.series.len()
         if sn == 0u64 { out.push("  (no data)\n"); return out }
         let si: u64 = 0u64
@@ -216,7 +216,7 @@ impl ChartRenderer for StreamGraphChart {
             let k: u64 = 0u64
             while k < self.series[si].values.len() { sum = sum + self.series[si].values[k]; k = k + 1u64 }
             out.push("  ")
-            out.push(chart_tone_ansi_fg(self.series[si].tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, self.series[si].tone))
             out.push("≈≈≈ ")
             out.push(self.series[si].name)
             out.push(chart_ansi_reset())

@@ -194,7 +194,7 @@ impl ChartRenderer for SunburstChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.nodes.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let total: u64 = 0u64
@@ -209,7 +209,7 @@ impl ChartRenderer for SunburstChart {
             if nd.parent_idx < 0i32 {
                 let pct: u64 = if total > 0u64 { (nd.value * 100u64) / total } else { 0u64 }
                 out.push("  ")
-                out.push(chart_tone_ansi_fg(nd.tone))
+                push_ansi_fg(mut out, chart_palette_rgb(palette, nd.tone))
                 out.push("●")
                 out.push(chart_ansi_reset())
                 out.push(" ")

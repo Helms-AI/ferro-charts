@@ -136,7 +136,7 @@ impl ChartRenderer for BulletChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.metrics.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let i: u64 = 0u64
@@ -152,7 +152,7 @@ impl ChartRenderer for BulletChart {
             while k < 20u64 {
                 if k == t_pos { out.push("│") }
                 else if k < filled {
-                    out.push(chart_tone_ansi_fg(m.tone)); out.push("█"); out.push(chart_ansi_reset())
+                    push_ansi_fg(mut out, chart_palette_rgb(palette, m.tone)); out.push("█"); out.push(chart_ansi_reset())
                 } else { out.push("░") }
                 k = k + 1u64
             }

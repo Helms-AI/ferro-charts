@@ -219,7 +219,7 @@ impl ChartRenderer for WaterfallChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.steps.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let acc: i64 = 0i64
@@ -235,7 +235,7 @@ impl ChartRenderer for WaterfallChart {
             out.push("  ")
             out.push(st.label)
             out.push("  ")
-            out.push(chart_tone_ansi_fg(tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, tone))
             if st.is_total {
                 out.push("=")
                 push_chart_i64(mut out, acc)

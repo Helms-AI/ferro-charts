@@ -254,7 +254,7 @@ impl ChartRenderer for LineChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let sn: u64 = self.series.len()
         if sn == 0u64 {
             out.push("  (no data)\n")
@@ -264,7 +264,7 @@ impl ChartRenderer for LineChart {
         while si < sn {
             let vn: u64 = self.series[si].values.len()
             out.push("  ")
-            out.push(chart_tone_ansi_fg(self.series[si].tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, self.series[si].tone))
             out.push(self.series[si].name)
             out.push(chart_ansi_reset())
             out.push("  ")
@@ -279,7 +279,7 @@ impl ChartRenderer for LineChart {
                     i = i + 1u64
                 }
                 let span: i64 = vmax - vmin
-                out.push(chart_tone_ansi_fg(self.series[si].tone))
+                push_ansi_fg(mut out, chart_palette_rgb(palette, self.series[si].tone))
                 let j: u64 = 0u64
                 while j < vn {
                     let lvl: u64 = if span == 0i64 { 4u64 } else { (((self.series[si].values[j] - vmin) * 7i64) / span).to_u64() }

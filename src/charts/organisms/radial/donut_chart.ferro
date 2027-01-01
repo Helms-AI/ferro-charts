@@ -121,7 +121,7 @@ impl ChartRenderer for DonutChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.slices.len()
         let total: u64 = 0u64
         let i: u64 = 0u64
@@ -143,7 +143,7 @@ impl ChartRenderer for DonutChart {
             let pct: u64 = if total > 0u64 { (self.slices[j].value * 100u64) / total } else { 0u64 }
             let blocks: u64 = (pct * 20u64) / 100u64
             out.push("  ")
-            out.push(chart_tone_ansi_fg(self.slices[j].tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, self.slices[j].tone))
             let k: u64 = 0u64
             while k < blocks { out.push("█"); k = k + 1u64 }
             if blocks == 0u64 { out.push("▏") }

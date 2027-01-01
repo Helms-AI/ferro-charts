@@ -197,7 +197,8 @@ impl ChartRenderer for Sparkline {
             out.push(chart_ansi_reset())
         }
         out.push(" ")
-        out.push(chart_tone_ansi_fg(self.tone))
+        let palette: ChartThemeTokens = chart_palette(chart_base_theme(self.base), self.base.override_style)
+        push_ansi_fg(mut out, chart_palette_rgb(palette, self.tone))
         let n: u64 = self.values.len()
         if n > 0u64 {
             let vmin: i64 = self.values[0u64]
