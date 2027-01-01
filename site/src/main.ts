@@ -10,9 +10,11 @@ import { startCopy } from './copy';
 import { startInstall } from './install';
 import { startLive } from './live';
 import { startMotion } from './motion';
+import { startRider } from './rider';
 import { startFamilies, startThemes } from './pick';
 
 startBars();
+startRider();
 startFamilies();
 startThemes();
 startMotion();

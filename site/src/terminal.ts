@@ -1,4 +1,4 @@
-/** Turns terminal colour codes into elements. Words get a lighter shade than blocks, so that they stay readable. */
+/** Turns terminal colour codes into elements. Blocks get a little lighter and words much lighter, so that both stay readable. */
 export function terminalNodes(text: string): DocumentFragment {
   const page = document.createDocumentFragment();
   let color = '', bold = false;
@@ -9,7 +9,7 @@ export function terminalNodes(text: string): DocumentFragment {
       const span = document.createElement('span');
       span.textContent = part;
       if (bold) span.style.fontWeight = '600';
-      if (color) span.style.color = /[A-Za-z0-9]/.test(part) ? `color-mix(in oklab, ${color}, #fff 62%)` : color;
+      if (color) span.style.color = `color-mix(in oklab, ${color}, #fff ${/[A-Za-z0-9]/.test(part) ? 62 : 34}%)`;
       page.append(span);
       continue;
     }
