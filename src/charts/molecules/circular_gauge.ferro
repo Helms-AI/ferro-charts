@@ -85,12 +85,12 @@ impl ChartRenderer for CircularGauge {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let safe_max: u64 = if self.max_value > 0u32 { self.max_value.to_u64() } else { 100u64 }
         let clamped: u64 = if self.value.to_u64() > safe_max { safe_max } else { self.value.to_u64() }
         let pct: u64 = (clamped * 100u64) / safe_max
         let sec: u64 = if self.secondary_pct > 100u32 { 100u64 } else { self.secondary_pct.to_u64() }
-        out.push("  Primary: "); out.push(chart_tone_ansi_fg(self.tone))
+        out.push("  Primary: "); push_ansi_fg(mut out, chart_palette_rgb(palette, self.tone))
         out.push_u64(pct); out.push("%"); out.push(chart_ansi_reset())
         out.push("  Secondary: "); out.push_u64(sec); out.push("%")
         if self.sub_label.len() > 0u64 { out.push(" ("); out.push(self.sub_label); out.push(")") }

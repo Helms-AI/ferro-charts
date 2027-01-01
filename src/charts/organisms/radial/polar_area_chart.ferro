@@ -136,7 +136,7 @@ impl ChartRenderer for PolarAreaChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.slices.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let max_v: u64 = 1u64
@@ -150,7 +150,7 @@ impl ChartRenderer for PolarAreaChart {
             let sl: PolarSlice = self.slices[j]
             let blocks: u64 = (sl.value * 20u64) / max_v
             out.push("  ")
-            out.push(chart_tone_ansi_fg(sl.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, sl.tone))
             let k: u64 = 0u64
             while k < blocks { out.push("█"); k = k + 1u64 }
             if blocks == 0u64 { out.push("▏") }

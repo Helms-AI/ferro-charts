@@ -35,6 +35,8 @@ pub struct ChartBase {
     pub show_grid: bool,
     pub compact: bool,
     pub theme_id: str,
+    // Keep the optional snapshot out of line so unthemed charts stay small.
+    priv theme_tokens: Vec<ThemeTokens>,
     pub override_style: AtomThemeOverride,
 }
 
@@ -50,6 +52,7 @@ pub fn ChartBase.new(id: str, title: str) -> ChartBase {
         show_grid: true,
         compact: false,
         theme_id: "ferro",
+        theme_tokens: Vec.new(),
         override_style: AtomThemeOverride.none(),
     }
 }
@@ -104,20 +107,17 @@ impl ChartBase {
     @noinline
     pub fn with_theme(self, t: ThemeTokens) -> ChartBase {
         let next: ChartBase = self
-        next.theme_id = if t.id.len() > 0u64 { t.id } else { "ferro" }
-        if !is_official_theme_id(next.theme_id) {
-            next.override_style = next.override_style
-                .with_bg(t.bg_surface)
-                .with_fg(t.text_primary)
-                .with_border(t.border_subtle)
-                .with_accent(t.accent)
-        }
+        next.theme_id = if t.id.len() > 0u64 { t.id.clone() } else { "ferro" }
+        let snapshot: Vec<ThemeTokens> = Vec.new()
+        snapshot.push(t.clone())
+        next.theme_tokens = snapshot
         next
     }
 
     pub fn with_theme_id(self, id: str) -> ChartBase {
         let next: ChartBase = self
         next.theme_id = if id.len() > 0u64 { id } else { "ferro" }
+        next.theme_tokens = Vec.new()
         next
     }
 
@@ -130,7 +130,8 @@ impl ChartBase {
 
 @noinline
 pub fn chart_base_theme(base: ChartBase) -> ThemeTokens {
-    resolve_theme_by_id(if base.theme_id.len() > 0u64 { base.theme_id } else { "ferro" })
+    if base.theme_tokens.len() > 0u64 { return base.theme_tokens[0u64].clone() }
+    resolve_theme_by_id(base.theme_id)
 }
 
 // ---- Semantic Tone Resolution (Backed by @ferro/theme@2 ChartThemeTokens) ----
@@ -158,25 +159,34 @@ pub fn chart_tone_name(t: ChartTone) -> str {
 }
 
 pub fn chart_tone_rgb(t: ThemeTokens, tone: ChartTone) -> Rgb {
+    chart_palette_rgb(t.charts, tone)
+}
+
+priv fn chart_palette_rgb(palette: ChartThemeTokens, tone: ChartTone) -> Rgb {
     match tone {
-        .Accent => t.charts.series_1,
-        .Info => t.charts.series_2,
-        .Success => t.charts.series_3,
-        .Warning => t.charts.series_4,
-        .Danger => t.charts.series_6,
-        .Muted => t.charts.tick,
+        .Accent => palette.series_1,
+        .Info => palette.series_2,
+        .Success => palette.series_3,
+        .Warning => palette.series_4,
+        .Danger => palette.series_6,
+        .Muted => palette.tick,
     }
+}
+
+priv fn chart_palette(t: ThemeTokens, ov: AtomThemeOverride) -> ChartThemeTokens {
+    let palette: ChartThemeTokens = t.charts
+    if ov.has_accent { palette.series_1 = ov.accent }
+    palette
 }
 
 @noinline
 pub fn chart_tone_ansi_fg_for(t: ThemeTokens, tone: ChartTone) -> str {
-    chart_tone_truecolor_ansi(t, chart_tone_name(tone))
+    ansi_fg(chart_tone_rgb(t, tone))
 }
 
 @noinline
 pub fn chart_tone_ansi_fg(tone: ChartTone) -> str {
-    let t: ThemeTokens = resolve_theme_by_id("ferro")
-    chart_tone_truecolor_ansi(t, chart_tone_name(tone))
+    chart_tone_ansi_fg_for(resolve_theme_by_id("ferro"), tone)
 }
 
 pub fn chart_ansi_reset() -> str { "\x1b[0m" }
@@ -197,6 +207,20 @@ pub fn chart_gauge_threshold_tone(value: u32, warn_at: u32, danger_at: u32) -> C
 
 // ---- Scoped Theme Variable Emission & Shared Card, TUI & IR Helpers ----
 
+// Only a plain family name may enter the inline style. Host CSS supplies font stacks.
+priv fn chart_font_family_safe(name: str) -> bool {
+    if name.len() == 0u64 || name.len() > 64u64 { return false }
+    let i: u64 = 0u64
+    while i < name.len() {
+        let b: u8 = name.byte(i)
+        let letter: bool = (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8)
+        let digit: bool = b >= 48u8 && b <= 57u8
+        if !letter && !digit && b != 32u8 && b != 45u8 && b != 95u8 { return false }
+        i = i + 1u64
+    }
+    true
+}
+
 @noinline
 pub fn push_chart_theme_inline_vars(mut out: str, t: ThemeTokens, ov: AtomThemeOverride) {
     let bg: Rgb = resolve_atom_bg(t, ov, t.bg_surface)
@@ -211,7 +235,17 @@ pub fn push_chart_theme_inline_vars(mut out: str, t: ThemeTokens, ov: AtomThemeO
     out.push(";--ui-text-secondary:"); push_rgb_hex(mut out, t.text_secondary)
     out.push(";--ui-text-muted:"); push_rgb_hex(mut out, t.text_muted)
     out.push(";--ui-accent:"); push_rgb_hex(mut out, acc)
-    out.push(";--ui-chart-s1:"); push_rgb_hex(mut out, if ov.has_accent { ov.accent } else { t.charts.series_1 })
+    out.push(";--ui-info:"); push_rgb_hex(mut out, t.info)
+    out.push(";--ui-success:"); push_rgb_hex(mut out, t.success)
+    out.push(";--ui-warning:"); push_rgb_hex(mut out, t.warning)
+    out.push(";--ui-danger:"); push_rgb_hex(mut out, t.danger)
+    out.push(";--ui-radius-sm:"); out.push_u64(t.radius_sm.to_u64()); out.push("px")
+    out.push(";--ui-radius-md:"); out.push_u64(t.radius_md.to_u64()); out.push("px")
+    if chart_font_family_safe(t.font_mono) {
+        out.push(";--ui-font-mono:"); out.push(t.font_mono)
+    }
+    out.push(";--ui-chart-swatch-r:"); out.push_u64(t.charts.swatch_radius_px.to_u64()); out.push("px")
+    out.push(";--ui-chart-s1:"); push_rgb_hex(mut out, chart_palette(t, ov).series_1)
     out.push(";--ui-chart-s2:"); push_rgb_hex(mut out, t.charts.series_2)
     out.push(";--ui-chart-s3:"); push_rgb_hex(mut out, t.charts.series_3)
     out.push(";--ui-chart-s4:"); push_rgb_hex(mut out, t.charts.series_4)
@@ -242,9 +276,9 @@ pub fn push_chart_card_open(mut out: str, base: ChartBase, kind_cls: str) {
     out.push("\" data-theme=\"")
     push_chart_html_esc(mut out, tid)
     out.push("\"")
-    let custom_theme: bool = tid != "ferro" || !base.override_style.is_empty()
-    if custom_theme {
-        let t: ThemeTokens = resolve_theme_by_id(tid)
+    let supplied: bool = base.theme_tokens.len() > 0u64
+    if supplied || tid != "ferro" || !base.override_style.is_empty() {
+        let t: ThemeTokens = chart_base_theme(base)
         out.push(" style=\"")
         push_chart_theme_inline_vars(mut out, t, base.override_style)
         out.push("\"")
@@ -294,6 +328,12 @@ pub fn push_chart_ir_open(mut out: str, base: ChartBase, kind: str) {
 
 @noinline
 pub fn push_chart_tui_header(mut out: str, base: ChartBase) {
+    let _palette: ChartThemeTokens = push_chart_tui_open(mut out, base)
+}
+
+// Resolve once per chart so even long series never look up a theme per mark.
+@noinline
+priv fn push_chart_tui_open(mut out: str, base: ChartBase) -> ChartThemeTokens {
     let t: ThemeTokens = chart_base_theme(base)
     out.push(chart_ansi_bold())
     push_ansi_fg(mut out, resolve_atom_fg(t, base.override_style, t.text_primary))
@@ -307,6 +347,7 @@ pub fn push_chart_tui_header(mut out: str, base: ChartBase) {
         out.push(chart_ansi_reset())
     }
     out.push("\n")
+    chart_palette(t, base.override_style)
 }
 
 // ---- Precision Workstation Shared Stylesheet (ZERO <script>) ----

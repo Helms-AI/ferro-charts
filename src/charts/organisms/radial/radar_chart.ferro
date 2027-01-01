@@ -218,7 +218,7 @@ impl ChartRenderer for RadarChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let an: u64 = self.axes.len()
         let sn: u64 = self.series.len()
         if an < 3u64 || sn == 0u64 { out.push("  (no data)\n"); return out }
@@ -231,7 +231,7 @@ impl ChartRenderer for RadarChart {
             while si < sn {
                 let v: u32 = if ai < self.series[si].values.len() { rd_clamp_100(self.series[si].values[ai]) } else { 0u32 }
                 if si > 0u64 { out.push("  ") }
-                out.push(chart_tone_ansi_fg(self.series[si].tone))
+                push_ansi_fg(mut out, chart_palette_rgb(palette, self.series[si].tone))
                 out.push(self.series[si].name)
                 out.push("=")
                 out.push_u64(v.to_u64())

@@ -118,7 +118,7 @@ impl ChartRenderer for RadialBarChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.rings.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let i: u64 = 0u64
@@ -129,7 +129,7 @@ impl ChartRenderer for RadialBarChart {
             out.push("  ")
             out.push(rg.label)
             out.push("  [")
-            out.push(chart_tone_ansi_fg(rg.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, rg.tone))
             let k: u64 = 0u64
             while k < 20u64 {
                 if k < blocks { out.push("█") } else { out.push("░") }

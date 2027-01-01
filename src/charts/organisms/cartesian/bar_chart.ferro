@@ -337,7 +337,7 @@ impl ChartRenderer for BarChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let sn: u64 = self.series.len()
         if sn == 0u64 { out.push("  (no data)\n"); return out }
         let cn: u64 = if self.categories.len() > 0u64 { self.categories.len() } else { self.series[0u64].values.len() }
@@ -367,7 +367,7 @@ impl ChartRenderer for BarChart {
                     let a: i64 = if v < 0i64 { 0i64 - v } else { v }
                     let blocks: u64 = ((a * 24i64) / vmax).to_u64()
                     out.push("    ")
-                    out.push(chart_tone_ansi_fg(self.series[sj].tone))
+                    push_ansi_fg(mut out, chart_palette_rgb(palette, self.series[sj].tone))
                     let k: u64 = 0u64
                     while k < blocks { out.push("█"); k = k + 1u64 }
                     if blocks == 0u64 { out.push("▏") }

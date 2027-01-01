@@ -196,7 +196,7 @@ impl ChartRenderer for BoxPlotChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.groups.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let i: u64 = 0u64
@@ -205,7 +205,7 @@ impl ChartRenderer for BoxPlotChart {
             out.push("  ")
             out.push(g.label)
             out.push("  ")
-            out.push(chart_tone_ansi_fg(g.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, g.tone))
             out.push("├──[━━┃━━]──┤")
             out.push(chart_ansi_reset())
             out.push(" min="); push_chart_i64(mut out, g.min)

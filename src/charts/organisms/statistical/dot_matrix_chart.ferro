@@ -103,7 +103,7 @@ impl ChartRenderer for DotMatrixChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.categories.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let vals: Vec<u64> = Vec.new()
@@ -116,7 +116,7 @@ impl ChartRenderer for DotMatrixChart {
             let ct: DotCategory = self.categories[j]
             let count: u64 = dots_per[j] / 5u64
             out.push("  ")
-            out.push(chart_tone_ansi_fg(ct.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, ct.tone))
             let k: u64 = 0u64
             while k < count { out.push("●"); k = k + 1u64 }
             if count == 0u64 { out.push("·") }

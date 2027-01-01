@@ -1,6 +1,11 @@
 namespace charts.tests;
 
 test "ch_00_version_and_contract_id" {
-    assert ferro_charts_version() == "0.5.1"
+    assert ferro_charts_version() == "0.5.2"
     assert ferro_charts_contract_id() == "@ferro/charts@1"
+}
+
+test "chart_theme_resolves_published_portable_engine" {
+    assert theme_contract_id() == "@ferro/theme@2"
+    assert theme_version() == "0.4.0"
 }

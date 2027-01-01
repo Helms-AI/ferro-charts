@@ -113,13 +113,13 @@ impl ChartRenderer for ArcGauge {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let safe_max: u64 = if self.max_value > 0u32 { self.max_value.to_u64() } else { 100u64 }
         let clamped: u64 = if self.value.to_u64() > safe_max { safe_max } else { self.value.to_u64() }
         let filled: u64 = (clamped * 20u64) / safe_max
         let tone: ChartTone = ag_tone(self.value, self.warn_at, self.danger_at)
         out.push("  (")
-        out.push(chart_tone_ansi_fg(tone))
+        push_ansi_fg(mut out, chart_palette_rgb(palette, tone))
         let i: u64 = 0u64
         while i < 20u64 {
             if i < filled { out.push("█") } else { out.push("░") }

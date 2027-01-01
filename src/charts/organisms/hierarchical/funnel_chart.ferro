@@ -137,7 +137,7 @@ impl ChartRenderer for FunnelChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.stages.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let top_count: u64 = self.stages[0u64].count
@@ -150,7 +150,7 @@ impl ChartRenderer for FunnelChart {
             out.push("  ")
             let p: u64 = 0u64
             while p < pad { out.push(" "); p = p + 1u64 }
-            out.push(chart_tone_ansi_fg(st.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, st.tone))
             let b: u64 = 0u64
             while b < blocks { out.push("█"); b = b + 1u64 }
             if blocks == 0u64 { out.push("▏") }

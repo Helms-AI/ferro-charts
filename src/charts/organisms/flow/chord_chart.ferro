@@ -174,7 +174,7 @@ impl ChartRenderer for ChordChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         if self.flows.len() == 0u64 { out.push("  (no data)\n"); return out }
         let i: u64 = 0u64
         while i < self.flows.len() {
@@ -190,7 +190,7 @@ impl ChartRenderer for ChordChart {
             out.push("  ")
             out.push(sl)
             out.push(" ")
-            out.push(chart_tone_ansi_fg(fl.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, fl.tone))
             out.push("⇄")
             out.push(chart_ansi_reset())
             out.push(" ")

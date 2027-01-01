@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [0.5.2] - 2027-01-01
+### Fixed
+- `ChartBase.with_theme` retains the supplied tokens for custom themes and patched built-ins. Switching by ID clears the snapshot and keeps explicit overrides.
+- SVG cards and ANSI series use the supplied chart palette, including colors that differ from the UI accent.
+
+### Changed
+- Updated Ferro Theme to `v0.4.0` and verified portable theme snapshots against the published Midnight example.
+
 ## [0.5.1] - 2026-12-31
 ### Added
 - **Library Subdir Package Manifest (`src/charts/package.ferro`):** Added canonical `Package` manifest directly inside `src/charts/` (omitting `src`, `caps: []`, `theme` pinned to `github:Helms-AI/ferro-theme` tag `v0.3.1`) so consumers reference `.Git { url: "github:Helms-AI/ferro-charts", tag: "v0.5.1", path: "src/charts" }` with zero `examples/` or `tests/` bleed while keeping root `workspace.ferro` intact.

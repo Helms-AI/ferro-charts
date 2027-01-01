@@ -117,7 +117,7 @@ impl ChartRenderer for LinearGauge {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let safe_max: u64 = if self.max_value > 0u32 { self.max_value.to_u64() } else { 100u64 }
         let clamped: u64 = if self.value.to_u64() > safe_max { safe_max } else { self.value.to_u64() }
         let clamped_t: u64 = if self.target.to_u64() > safe_max { safe_max } else { self.target.to_u64() }
@@ -132,7 +132,7 @@ impl ChartRenderer for LinearGauge {
             if i == t_pos {
                 out.push("│")
             } else if i < filled {
-                out.push(chart_tone_ansi_fg_for(chart_base_theme(self.base), tone))
+                push_ansi_fg(mut out, chart_palette_rgb(palette, tone))
                 out.push("█")
                 out.push(chart_ansi_reset())
             } else {

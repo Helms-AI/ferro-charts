@@ -201,7 +201,7 @@ impl ChartRenderer for AreaRangeChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.points.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let i: u64 = 0u64
@@ -210,7 +210,7 @@ impl ChartRenderer for AreaRangeChart {
             out.push("  ")
             out.push(p.label)
             out.push("  ")
-            out.push(chart_tone_ansi_fg(self.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, self.tone))
             out.push("[")
             push_chart_i64(mut out, p.low)
             out.push(" .. ")

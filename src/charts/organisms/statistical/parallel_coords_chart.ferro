@@ -176,14 +176,14 @@ impl ChartRenderer for ParallelCoordsChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let an: u64 = self.axes.len()
         let sn: u64 = self.series.len()
         if an < 2u64 || sn == 0u64 { out.push("  (no data)\n"); return out }
         let si: u64 = 0u64
         while si < sn {
             out.push("  ")
-            out.push(chart_tone_ansi_fg(self.series[si].tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, self.series[si].tone))
             out.push(self.series[si].name)
             out.push(chart_ansi_reset())
             out.push("  ")
