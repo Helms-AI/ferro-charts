@@ -162,6 +162,16 @@ pub fn chart_tone_rgb(t: ThemeTokens, tone: ChartTone) -> Rgb {
     chart_palette_rgb(t.charts, tone)
 }
 
+/// The color for words in a tone. Plain accent words use the theme's readable accent text;
+/// a palette with its own first series color keeps it. Marks use `chart_tone_rgb`.
+pub fn chart_tone_text_rgb(t: ThemeTokens, tone: ChartTone) -> Rgb {
+    let c: Rgb = chart_tone_rgb(t, tone)
+    match tone {
+        .Accent => if rgb_eq(c, t.accent) { t.accent_text } else { c },
+        _ => c,
+    }
+}
+
 priv fn chart_palette_rgb(palette: ChartThemeTokens, tone: ChartTone) -> Rgb {
     match tone {
         .Accent => palette.series_1,
@@ -235,6 +245,8 @@ pub fn push_chart_theme_inline_vars(mut out: str, t: ThemeTokens, ov: AtomThemeO
     out.push(";--ui-text-secondary:"); push_rgb_hex(mut out, t.text_secondary)
     out.push(";--ui-text-muted:"); push_rgb_hex(mut out, t.text_muted)
     out.push(";--ui-accent:"); push_rgb_hex(mut out, acc)
+    // Set it with the accent, so a card never inherits the text color of a different host theme.
+    out.push(";--ui-accent-text:"); push_rgb_hex(mut out, if ov.has_accent { ov.accent } else { t.accent_text })
     out.push(";--ui-info:"); push_rgb_hex(mut out, t.info)
     out.push(";--ui-success:"); push_rgb_hex(mut out, t.success)
     out.push(";--ui-warning:"); push_rgb_hex(mut out, t.warning)
@@ -361,7 +373,7 @@ pub fn emit_charts_css() -> str {
     css.push(".fc-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:8px}\n")
     css.push(".fc-title{font-size:13px;font-weight:600;color:var(--ui-text-primary,#f1f5f9);line-height:1.3}\n")
     css.push(".fc-sub{font-size:11px;color:var(--ui-text-secondary,#a1adbf);margin-top:2px}\n")
-    css.push(".fc-hdr-metric{font-size:12px;font-weight:600;font-family:var(--ui-font-mono,ui-monospace,monospace);color:var(--ui-accent,#dc2626)}\n")
+    css.push(".fc-hdr-metric{font-size:12px;font-weight:600;font-family:var(--ui-font-mono,ui-monospace,monospace);color:var(--ui-accent-text,var(--ui-accent,#dc2626))}\n")
     css.push(".fc-svg{width:100%;height:auto;display:block;overflow:visible}\n")
     css.push(".fc-grid{stroke:var(--ui-chart-grid,var(--ui-border-subtle,#272e3f));stroke-width:1;stroke-dasharray:3 3;fill:none}\n")
     css.push(".fc-axis{stroke:var(--ui-chart-axis,var(--ui-border-strong,#3e4860));stroke-width:1;fill:none}\n")
