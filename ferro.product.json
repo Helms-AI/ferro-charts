@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "profile": "lib",
+  "name": "Ferro Charts",
+  "slug": "ferro-charts",
+  "version_files": ["src/charts/core/version.ferro", "src/charts/package.ferro", "tests/version_tests.ferro", "README.md"],
+  "pure_ferro": ["src", "tests"],
+  "tests": [
+    ["ferro", "check", "."],
+    ["ferro", "test", "."]
+  ]
+}

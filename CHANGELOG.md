@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+- This library is checked, tested and released with `ferro-kit` and the shared pipeline, like every other Ferro repository.
 ## [0.5.2] - 2027-01-01
 ### Fixed
 - `ChartBase.with_theme` retains the supplied tokens for custom themes and patched built-ins. Switching by ID clears the snapshot and keeps explicit overrides.
