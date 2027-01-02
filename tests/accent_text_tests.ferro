@@ -1,0 +1,45 @@
+namespace charts.tests;
+
+priv fn accent_metric(tone: ChartTone) -> ChartHeader {
+    ChartHeader.new("Edge Latency", "p50").with_metric("12.4 ms", tone)
+}
+
+test "accent_text_header_metric_rule_prefers_readable_text_and_keeps_old_fallback" {
+    let css: str = emit_charts_css()
+    assert css.contains("monospace);color:var(--ui-accent-text,var(--ui-accent,#dc2626))}")
+    // Borders and lines keep the plain accent.
+    assert css.contains(".fc-card:focus-within{border-color:var(--ui-accent,#dc2626)}")
+    assert css.contains(".fc-tl-today{stroke:var(--ui-accent,#dc2626)")
+}
+
+test "accent_text_header_metric_is_readable_in_dark_ferro" {
+    let t: ThemeTokens = resolve_theme_by_id("ferro")
+    let hd: ChartHeader = accent_metric(ChartTone.Accent)
+    assert hd.render_svg_html(t).contains("class=\"fc-hdr-metric\" style=\"color:#ff978b\"")
+    assert hd.render_tui_ansi(t).contains("\x1b[38;2;255;151;139m12.4 ms")
+}
+
+test "accent_text_leaves_series_and_other_tones_alone" {
+    let t: ThemeTokens = resolve_theme_by_id("ferro")
+    assert rgb_eq(chart_tone_rgb(t, ChartTone.Accent), t.charts.series_1)
+    assert rgb_eq(t.charts.series_1, t.accent)
+    assert !accent_metric(ChartTone.Info).render_svg_html(t).contains("#ff978b")
+    // A palette whose first series is not the accent keeps its own color.
+    t.charts.series_1 = Rgb.new(45u8, 212u8, 191u8)
+    assert accent_metric(ChartTone.Accent).render_svg_html(t).contains("color:#2dd4bf")
+}
+
+test "accent_text_card_theme_replaces_the_value_inherited_from_the_host" {
+    let paper: str = ""
+    push_chart_card_open(mut paper, ChartBase.new("m", "M").with_theme_id("paper"), "fc-gauge")
+    assert paper.contains("--ui-accent:#1d4ed8;--ui-accent-text:#1d4ed8;")
+    let dark: str = ""
+    push_chart_card_open(mut dark, ChartBase.new("m", "M").with_theme(resolve_theme_by_id("ferro")), "fc-gauge")
+    assert dark.contains("--ui-accent:#dc2626;--ui-accent-text:#ff978b;")
+    assert dark.contains("--ui-chart-s1:#dc2626;")
+    // An explicit accent override still decides the text color too.
+    let own: str = ""
+    let ov: AtomThemeOverride = AtomThemeOverride.none().with_accent(Rgb.new(45u8, 212u8, 191u8))
+    push_chart_card_open(mut own, ChartBase.new("m", "M").with_override(ov), "fc-gauge")
+    assert own.contains("--ui-accent:#2dd4bf;--ui-accent-text:#2dd4bf;")
+}
