@@ -219,14 +219,14 @@ impl ChartRenderer for ScatterChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.points.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let i: u64 = 0u64
         while i < n {
             let pt: ScatterPoint = self.points[i]
             out.push("  ")
-            out.push(chart_tone_ansi_fg(pt.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, pt.tone))
             out.push("●")
             out.push(chart_ansi_reset())
             out.push(" ")

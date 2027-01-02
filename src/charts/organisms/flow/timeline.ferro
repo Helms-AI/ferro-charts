@@ -207,7 +207,7 @@ impl ChartRenderer for TimelineChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let rn: u64 = self.rows.len()
         if rn == 0u64 { out.push("  (no data)\n"); return out }
         let today_col: u64 = (tl_clamp_100(self.today_pct).to_u64() * 24u64) / 100u64
@@ -229,11 +229,11 @@ impl ChartRenderer for TimelineChart {
                 if c == today_col {
                     out.push("│")
                 } else if c >= s_col && c < p_col {
-                    out.push(chart_tone_ansi_fg(row.tone))
+                    push_ansi_fg(mut out, chart_palette_rgb(palette, row.tone))
                     out.push("█")
                     out.push(chart_ansi_reset())
                 } else if c >= s_col && c < e_col {
-                    out.push(chart_tone_ansi_fg(row.tone))
+                    push_ansi_fg(mut out, chart_palette_rgb(palette, row.tone))
                     out.push("░")
                     out.push(chart_ansi_reset())
                 } else {

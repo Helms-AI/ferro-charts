@@ -195,7 +195,7 @@ impl ChartRenderer for Treemap {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let n: u64 = self.items.len()
         if n == 0u64 { out.push("  (no data)\n"); return out }
         let total: u64 = 0u64
@@ -207,7 +207,7 @@ impl ChartRenderer for Treemap {
             let pct: u64 = (self.items[j].weight * 100u64) / total
             let blocks: u64 = (pct * 24u64) / 100u64
             out.push("  ")
-            out.push(chart_tone_ansi_fg(self.items[j].tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, self.items[j].tone))
             let k: u64 = 0u64
             while k < blocks { out.push("█"); k = k + 1u64 }
             if blocks == 0u64 { out.push("▏") }

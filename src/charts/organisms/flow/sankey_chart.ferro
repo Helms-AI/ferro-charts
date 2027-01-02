@@ -248,7 +248,7 @@ impl ChartRenderer for SankeyChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         if self.links.len() == 0u64 { out.push("  (no data)\n"); return out }
         let i: u64 = 0u64
         while i < self.links.len() {
@@ -260,7 +260,7 @@ impl ChartRenderer for SankeyChart {
             out.push("  ")
             out.push(sl)
             out.push(" ")
-            out.push(chart_tone_ansi_fg(lk.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, lk.tone))
             out.push("──(")
             out.push_u64(lk.value)
             if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }

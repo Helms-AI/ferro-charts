@@ -175,7 +175,7 @@ impl ChartRenderer for Heatmap {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let rows: u64 = self.row_labels.len()
         let cols: u64 = self.col_labels.len()
         if rows == 0u64 || cols == 0u64 { out.push("  (no data)\n"); return out }
@@ -200,7 +200,7 @@ impl ChartRenderer for Heatmap {
             out.push("  ")
             out.push(self.row_labels[r])
             out.push("  ")
-            out.push(chart_tone_ansi_fg(self.tone))
+            push_ansi_fg(mut out, chart_palette_rgb(palette, self.tone))
             let cc: u64 = 0u64
             while cc < cols {
                 let idx: u64 = r * cols + cc

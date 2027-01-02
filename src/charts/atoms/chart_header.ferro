@@ -53,7 +53,7 @@ impl ChartHeader {
         out.push("</div>")
         if self.metric_text.len() > 0u64 {
             out.push("<span class=\"fc-hdr-metric\" style=\"color:")
-            push_rgb_hex(mut out, chart_tone_rgb(t, self.metric_tone))
+            push_rgb_hex(mut out, chart_tone_text_rgb(t, self.metric_tone))
             out.push("\">")
             push_chart_html_esc(mut out, self.metric_text)
             out.push("</span>")
@@ -78,7 +78,7 @@ impl ChartHeader {
         }
         if self.metric_text.len() > 0u64 {
             out.push(" [")
-            push_ansi_fg(mut out, chart_tone_rgb(t, self.metric_tone))
+            push_ansi_fg(mut out, chart_tone_text_rgb(t, self.metric_tone))
             out.push(self.metric_text)
             out.push(chart_ansi_reset())
             out.push("]")

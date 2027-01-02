@@ -3,7 +3,16 @@
 All notable changes to `Helms-AI/ferro-charts` will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.2] - 2027-01-02
+### Fixed
+- Accent-colored header metrics are readable in the dark `ferro` theme. They use `--ui-accent-text`, and fall back to `--ui-accent` in a host with an older theme. Chart series colors are unchanged.
+- A chart card with its own theme sets `--ui-accent-text` next to `--ui-accent`, so it does not inherit the host's value.
+- `ChartBase.with_theme` retains the supplied tokens for custom themes and patched built-ins. Switching by ID clears the snapshot and keeps explicit overrides.
+- SVG cards and ANSI series use the supplied chart palette, including colors that differ from the UI accent.
+
+### Changed
+- Updated Ferro Theme to `v0.6.1`. The published Midnight example is used to check portable theme snapshots.
+- This library is checked, tested and released with `ferro-kit` and the shared pipeline, like every other Ferro repository.
 
 ## [0.5.1] - 2026-12-31
 ### Added

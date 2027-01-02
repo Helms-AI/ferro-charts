@@ -208,7 +208,7 @@ impl ChartRenderer for StackedBarChart {
     @noinline
     fn render_tui_ansi(self) -> str {
         let out: str = ""
-        push_chart_tui_header(mut out, self.base)
+        let palette: ChartThemeTokens = push_chart_tui_open(mut out, self.base)
         let cn: u64 = self.categories.len()
         let sn: u64 = self.series.len()
         if cn == 0u64 || sn == 0u64 { out.push("  (no data)\n"); return out }
@@ -228,7 +228,7 @@ impl ChartRenderer for StackedBarChart {
             while si < sn {
                 let v: u64 = if c < self.series[si].values.len() { self.series[si].values[c] } else { 0u64 }
                 let blocks: u64 = (v * 20u64) / safe_tot
-                out.push(chart_tone_ansi_fg(self.series[si].tone))
+                push_ansi_fg(mut out, chart_palette_rgb(palette, self.series[si].tone))
                 let k: u64 = 0u64
                 while k < blocks { out.push("█"); k = k + 1u64 }
                 out.push(chart_ansi_reset())

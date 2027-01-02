@@ -1,0 +1,191 @@
+namespace charts.tests;
+
+priv fn patched_chart_theme(id: str) -> ThemeTokens {
+    let patch: AccentThemePatch = AccentThemePatch.new(
+        Rgb.new(29u8, 78u8, 216u8), Rgb.new(255u8, 255u8, 255u8),
+    )
+    patch.patch_tokens(resolve_theme_by_id(id))
+}
+
+priv fn installed_midnight(source: str, revision: u64) -> ThemeSnapshot {
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = "ada.midnight"
+    prefs.mode = ThemeMode.Dark
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    let snapshot: ThemeSnapshot = match validate_theme_package_json(source) {
+        .Ok(p) => resolve_theme_package_snapshot(prefs, env, "ada", p, revision),
+        .Err(message) => {
+            std.sys.Stdio.write_out(message)
+            resolve_theme_snapshot(prefs, env)
+        },
+    }
+    assert snapshot.fallback == ThemeFallback.None
+    assert snapshot.tokens.id == prefs.theme && snapshot.content_revision == revision
+    snapshot
+}
+
+// A new revision of Midnight with an independent series palette and tooltip colors.
+priv fn midnight_chart_theme() -> ThemeTokens {
+    let src: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\","
+    src.push("\"id\":\"midnight\",\"name\":\"Midnight\",\"version\":\"1.0.1\",")
+    src.push("\"variants\":[{\"mode\":\"dark\",\"base\":\"ferro\",\"tokens\":{")
+    src.push("\"accent\":\"#1d4ed8\",\"accent_fg\":\"#ffffff\",\"radius_sm\":6,")
+    src.push("\"text_secondary\":\"#c9d4e3\",\"chart_tick\":\"{text_secondary}\",")
+    src.push("\"chart_series_1\":\"#2dd4bf\",\"chart_series_2\":\"#7091f5\",")
+    src.push("\"chart_series_3\":\"#55e17d\",\"chart_grid\":\"#334155\",")
+    src.push("\"chart_tooltip_bg\":\"#0b0d12\"}}]}")
+    installed_midnight(src, 2u64).tokens
+}
+
+test "chart_theme_portable_midnight_replaces_palette_and_patches_under_the_same_id" {
+    let source: str = std.sys.Fs.read_str("examples/midnight.ferro-theme.json")
+    let first: ThemeSnapshot = installed_midnight(source, 1u64)
+    assert rgb_eq(first.tokens.focus_ring, first.tokens.accent)
+    let sp: Sparkline = Sparkline.new("jobs", "Jobs", SparkKind.Bar, ChartTone.Accent)
+    sp.values.push(3i64)
+    sp.base = sp.base.with_theme(first.tokens)
+    let original: ChartBase = sp.base
+    assert sp.render_svg_html().contains("--ui-chart-s1:#1d4ed8;")
+    assert sp.render_tui_ansi().contains("\x1b[38;2;29;78;216m")
+
+    let revised: ThemeTokens = midnight_chart_theme()
+    assert revised.id == first.tokens.id
+    sp.base = sp.base.with_theme(revised)
+    assert sp.render_svg_html().contains("--ui-chart-s1:#2dd4bf;")
+    assert sp.render_tui_ansi().contains("\x1b[38;2;45;212;191m")
+    assert !sp.render_tui_ansi().contains("\x1b[38;2;29;78;216m")
+
+    let patch: AccentThemePatch = AccentThemePatch.new(Rgb.new(99u8, 44u8, 171u8), revised.accent_fg)
+    let patched: ThemeTokens = match apply_theme_patch(PatchedThemeProvider { inner: revised }, patch) {
+        .Ok(tokens) => tokens,
+        .Err(_report) => revised,
+    }
+    assert rgb_eq(patched.accent, patch.accent) && patched.id == revised.id
+    sp.base = sp.base.with_theme(patched)
+    let html: str = sp.render_svg_html()
+    assert html.contains("data-theme=\"ada.midnight\"")
+    assert html.contains("--ui-chart-s1:#632cab;") && html.contains("--ui-chart-s2:#7091f5;")
+    assert sp.render_tui_ansi().contains("\x1b[38;2;99;44;171m")
+    assert sp.render_ir_json().contains("\"theme\":\"ada.midnight\"")
+    assert rgb_eq(chart_base_theme(original).charts.series_1, first.tokens.accent)
+}
+
+test "chart_theme_same_id_preserves_patched_default_in_card_and_sparkline" {
+    let t: ThemeTokens = patched_chart_theme("ferro")
+    assert run_theme_tck(PatchedThemeProvider { inner: t }).ok
+    let sp: Sparkline = Sparkline.new("load", "Load", SparkKind.Bar, ChartTone.Accent)
+    sp.base = sp.base.with_theme(t).with_compact(false)
+    sp.values.push(42i64)
+    let html: str = sp.render_svg_html()
+    assert html.contains("data-theme=\"ferro\"")
+    assert html.contains("--ui-accent:#1d4ed8;")
+    assert html.contains("--ui-chart-s1:#1d4ed8;")
+    assert sp.render_tui_ansi().contains("\x1b[38;2;29;78;216m")
+    assert rgb_eq(chart_base_theme(sp.base).terminal.cursor, t.accent)
+}
+
+test "chart_theme_nondefault_official_patch_survives_page_composition" {
+    let t: ThemeTokens = patched_chart_theme("cobalt-light")
+    assert run_theme_tck(PatchedThemeProvider { inner: t }).ok
+    let page: TelemetryOverviewPage = TelemetryOverviewPage.new("Compute", t)
+    assert page.render_svg_html().contains("--ui-chart-s1:#1d4ed8;")
+    assert page.render_tui_ansi().contains("\x1b[38;2;29;78;216m")
+    assert page.render_ir_json().contains("\"theme\":\"cobalt-light\"")
+}
+
+test "chart_theme_custom_tokens_reach_card_and_series_without_fabricating_overrides" {
+    let t: ThemeTokens = midnight_chart_theme()
+    assert run_theme_tck(PatchedThemeProvider { inner: t }).ok
+    let base: ChartBase = ChartBase.new("jobs", "Jobs").with_theme(t).with_subtitle("Hourly")
+    let bc: BarChart = BarChart.new(base, BarMode.Grouped, "jobs")
+    let s: ChartSeries = ChartSeries.new("Queue", ChartTone.Info, false)
+    s.values.push(8i64)
+    bc.series.push(s)
+    let html: str = bc.render_svg_html()
+    assert html.contains("data-theme=\"ada.midnight\"")
+    assert html.contains("--ui-accent:#1d4ed8;")
+    assert html.contains("--ui-chart-s1:#2dd4bf;")
+    assert html.contains("--ui-chart-s2:#7091f5;")
+    assert html.contains("--ui-chart-grid:#334155;")
+    assert html.contains("--ui-chart-tip-bg:#0b0d12;")
+    assert html.contains("--ui-radius-sm:6px;")
+    assert html.contains("--ui-radius-md:12px;")
+    let tui: str = bc.render_tui_ansi()
+    assert tui.contains("\x1b[38;2;201;212;227m· Hourly")
+    assert tui.contains("\x1b[38;2;112;145;245m█")
+    assert bc.render_ir_json().contains("\"theme\":\"ada.midnight\"")
+    assert base.override_style.is_empty()
+    let saved: ThemeTokens = chart_base_theme(base)
+    assert saved.id == "ada.midnight" && saved.name == "Midnight"
+    assert saved.atoms.button.radius_px == 6u32
+}
+
+test "chart_theme_ansi_uses_independent_chart_series_in_gauges_and_pages" {
+    let t: ThemeTokens = midnight_chart_theme()
+    let base: ChartBase = ChartBase.new("cpu", "CPU").with_theme(t)
+    let gauge: RadialGauge = RadialGauge.new(base, 50u32, 100u32, 70u32, 90u32, "%", "Load")
+    assert gauge.render_tui_ansi().contains("\x1b[38;2;85;225;125m")
+    let page: ChartsGalleryPage = ChartsGalleryPage.new(t)
+    let tui: str = page.render_tui_ansi()
+    assert tui.contains("\x1b[38;2;45;212;191m")
+    assert tui.contains("\x1b[38;2;112;145;245m")
+}
+
+test "chart_theme_override_wins_in_either_order_and_theme_id_clears_only_tokens" {
+    let t: ThemeTokens = midnight_chart_theme()
+    let ov: AtomThemeOverride = AtomThemeOverride.none().with_accent(Rgb.new(99u8, 44u8, 171u8)).with_radius(9u32)
+    let sp: Sparkline = Sparkline.new("runs", "Runs", SparkKind.Line, ChartTone.Accent)
+    sp.values.push(5i64)
+    sp.base = sp.base.with_override(ov).with_theme(t)
+    let html: str = sp.render_svg_html()
+    assert html.contains("--ui-chart-s1:#632cab;")
+    assert html.contains("--ui-chart-s2:#7091f5;")
+    assert html.contains("border-radius:9px")
+    assert sp.render_tui_ansi().contains("\x1b[38;2;99;44;171m")
+    assert rgb_eq(chart_base_theme(sp.base).charts.series_1, t.charts.series_1)
+    sp.base = sp.base.with_theme_id("cobalt-light")
+    assert chart_base_theme(sp.base).id == "cobalt-light"
+    assert !sp.render_svg_html().contains("--ui-chart-s2:#7091f5;")
+    assert sp.render_svg_html().contains("--ui-chart-s1:#632cab;")
+    sp.base = sp.base.with_theme(t).with_override(ov)
+    assert sp.render_svg_html() == html
+    sp.base = sp.base.with_override(AtomThemeOverride.none()).with_theme_id("")
+    assert sp.base.theme_id == "ferro"
+    assert !sp.render_svg_html().contains("--ui-chart-s1:")
+    assert sp.render_tui_ansi().contains(ansi_fg(resolve_theme_by_id("ferro").charts.series_1))
+}
+
+test "chart_theme_scopes_used_tokens_and_ignores_unsafe_font_text" {
+    let t: ThemeTokens = midnight_chart_theme()
+    t.font_mono = "Midnight Mono"
+    t.warning = Rgb.new(255u8, 209u8, 102u8)
+    let html: str = ""
+    push_chart_card_open(mut html, ChartBase.new("metric", "Metric").with_theme(t), "fc-gauge")
+    assert html.contains("--ui-font-mono:Midnight Mono;")
+    assert html.contains("--ui-warning:#ffd166;")
+    t.font_mono = "Mono; color:red\"><script>"
+    t.id = "bad\"><script>"
+    let unsafe_html: str = ""
+    push_chart_card_open(mut unsafe_html, ChartBase.new("metric", "Metric").with_theme(t), "fc-gauge")
+    assert !unsafe_html.contains("<script>")
+    assert !unsafe_html.contains("color:red")
+}
+
+test "chart_theme_id_selection_discards_custom_colors_and_still_themes_ansi" {
+    let sp: Sparkline = Sparkline.new("runs", "Runs", SparkKind.Line, ChartTone.Accent)
+    sp.values.push(5i64)
+    sp.base = sp.base.with_theme(midnight_chart_theme()).with_theme_id("cobalt-light")
+    let builtin: ThemeTokens = resolve_theme_by_id("cobalt-light")
+    assert sp.base.override_style.is_empty()
+    assert sp.render_tui_ansi().contains(ansi_fg(builtin.charts.series_1))
+    assert !sp.render_svg_html().contains("--ui-accent:#1d4ed8;")
+    sp.base = sp.base.with_theme(patched_chart_theme("cobalt-light")).with_theme_id("cobalt-light")
+    assert rgb_eq(chart_base_theme(sp.base).accent, builtin.accent)
+}
+
+test "chart_theme_tone_helpers_match_the_supplied_series_and_ticks" {
+    let t: ThemeTokens = midnight_chart_theme()
+    assert chart_tone_ansi_fg_for(t, ChartTone.Accent) == ansi_fg(t.charts.series_1)
+    assert chart_tone_ansi_fg_for(t, ChartTone.Info) == ansi_fg(t.charts.series_2)
+    assert chart_tone_ansi_fg_for(t, ChartTone.Muted) == ansi_fg(t.charts.tick)
+}
