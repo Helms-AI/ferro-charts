@@ -6,7 +6,7 @@ Ultra-low-memory, zero-vtable, zero-JS, zero-`unsafe` pure-Ferro Atomic Design d
 
 Strictly 1 component per `.ferro` file, which Ferro Architect checks with `ferro-ctl architecture check`:
 
-- **`src/charts/core/`** — `base.ferro` (`ChartBase` with `ThemeTokens` + `AtomThemeOverride`, 24-bit TrueColor ANSI, shared CSS), `renderer.ferro` (`ChartRenderer`), `formatters.ferro`, `export.ferro` (RFC-4180 CSV & standalone SVG XML), `version.ferro` (`0.5.2`).
+- **`src/charts/core/`** — `base.ferro` (`ChartBase` with `ThemeTokens` + `AtomThemeOverride`, 24-bit TrueColor ANSI, shared CSS), `renderer.ferro` (`ChartRenderer`), `formatters.ferro`, `export.ferro` (RFC-4180 CSV & standalone SVG XML), `version.ferro` (`0.5.3`).
 - **`src/charts/atoms/`** (10 theme-parameterized atoms, zero hardcoded `#RRGGBB` hex literals) — `ChartFrame`, `ChartHeader`, `ChartGrid`, `ChartAxis`, `ChartLegendItem`, `ChartSwatch`, `ChartTooltip`, `ChartEmptyState`, `ChartReferenceLine`, `ChartSparkGlyph`.
 - **`src/charts/molecules/`** (9 molecules) — `ChartLegend`, `Sparkline`, `RadialGauge`, `LinearGauge`, `ArcGauge`, `CircularGauge`, `BulletChart`, `BarcodeSvg`, `QrCodeSvg`.
 - **`src/charts/organisms/`** (30 domain organisms, 1 per file):
