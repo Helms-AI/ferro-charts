@@ -4,7 +4,7 @@ Ultra-low-memory, zero-vtable, zero-JS, zero-`unsafe` pure-Ferro Atomic Design d
 
 ## Atomic Design Architecture (`src/charts/`)
 
-Strictly 1 component per `.ferro` file, enforced by `ferro-architect audit-atomic --json .`:
+Strictly 1 component per `.ferro` file, which Ferro Architect checks with `ferro-ctl architecture check`:
 
 - **`src/charts/core/`** — `base.ferro` (`ChartBase` with `ThemeTokens` + `AtomThemeOverride`, 24-bit TrueColor ANSI, shared CSS), `renderer.ferro` (`ChartRenderer`), `formatters.ferro`, `export.ferro` (RFC-4180 CSV & standalone SVG XML), `version.ferro` (`0.5.2`).
 - **`src/charts/atoms/`** (10 theme-parameterized atoms, zero hardcoded `#RRGGBB` hex literals) — `ChartFrame`, `ChartHeader`, `ChartGrid`, `ChartAxis`, `ChartLegendItem`, `ChartSwatch`, `ChartTooltip`, `ChartEmptyState`, `ChartReferenceLine`, `ChartSparkGlyph`.
@@ -36,7 +36,7 @@ Use `.with_theme_id("paper")` to discard the snapshot and select a built-in them
 
 ```sh
 ferro pkg fetch --frozen
-ferro-architect audit-atomic --json .
+ferro-ctl architecture check
 ferro check --json .
 CI=true ferro test .
 node .rules/sync.mjs --check
