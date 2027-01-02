@@ -3,6 +3,14 @@
 All notable changes to `Helms-AI/ferro-charts` will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.5.3] - 2027-01-02
+
+### Changed
+- Updated Ferro Theme from `v0.6.1` to `v0.7.1`. Version 0.7.1 fixes a crash in native apps that use a theme style file.
+- Published under the MIT License.
+
 ## [0.5.2] - 2027-01-02
 ### Fixed
 - Accent-colored header metrics are readable in the dark `ferro` theme. They use `--ui-accent-text`, and fall back to `--ui-accent` in a host with an older theme. Chart series colors are unchanged.
