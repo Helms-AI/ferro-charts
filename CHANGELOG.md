@@ -9,7 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 - A chart card with its own theme sets `--ui-accent-text` next to `--ui-accent`, so it does not inherit the host's value.
 
 ### Changed
-- Updated Ferro Theme to `v0.6.0`.
+- Updated Ferro Theme to `v0.6.1`.
 
 ## [0.5.2] - 2027-01-01
 ### Fixed
